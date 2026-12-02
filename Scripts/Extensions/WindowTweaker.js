@@ -1,0 +1,23 @@
+
+var windowTweaker = {
+	/** @param {Dialog} dialog */
+	flipDialog: function(dialog) {
+		if (dialog.transform) dialog.transform.rotate(0, 180, 0, true);
+	}
+};
+
+// so I want this etensio to like flip windows or something if you do something like a shift click or something and then  you can set them on the back and it uses the OS UI builder classes to build a UI for the tweeaking. But also would ne nice to have an app like KWWin has to set rules for all windows?
+window.windowManager.registerExtension({
+	id: "window-tweaker",
+	name: "Window Tweaker",
+	description: "Lets you override the constraints of Windows with rulesets. Similar to KWin advanced window settings!",
+	enabled: true,
+	onWindowLaunch: function(dialog) {
+		var tb = dialog.titleBar;
+		if (tb) {
+			var btn = document.createElement("button");
+			btn.textContent = "Hi";
+			tb.appendChild(btn);
+		}
+	},
+});
