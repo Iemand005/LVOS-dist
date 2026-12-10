@@ -12,6 +12,8 @@ if (self.name?.startsWith("em-pthread")) {
     let session;
     let initializing;
     let mountedFile;
+    let ttsModule;
+    let tts;
 
     let operationQueue = Promise.resolve();
 
@@ -79,7 +81,7 @@ if (self.name?.startsWith("em-pthread")) {
         if (!initializing && !module) {
             initializing = (async () => {
                 const moduleOptions = {
-                    workerFile: file
+                    workerFiles: [file]
                 };
 
                 if (WASM_OVERRIDE || !HAS_EXTERNAL_RUNTIME) {
@@ -109,10 +111,139 @@ if (self.name?.startsWith("em-pthread")) {
         );
     }
 
+    async function initializeTts(files, options, onProgress) {
+        if (tts) {
+            throw new Error("A TTS model is already loaded");
+        }
+
+        const startedAt = performance.now();
+        const reportProgress = (stage, progress = null, details = {}) => {
+            const elapsedSeconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+            console.info(`[AIOne TTS] ${stage}`, {
+                elapsedSeconds,
+                progress,
+                ...details
+            });
+            onProgress?.({ stage, progress, elapsedSeconds, ...details });
+        };
+
+        reportProgress("initializing-runtime", null, {
+            model: files[0].name,
+            modelBytes: files[0].size,
+            mmproj: files[1].name,
+            mmprojBytes: files[1].size
+        });
+
+        try {
+            if (!ttsModule) {
+                const moduleOptions = {
+                    workerFiles: files
+                };
+
+                if (WASM_OVERRIDE || !HAS_EXTERNAL_RUNTIME) {
+                    moduleOptions.locateFile = locateFile;
+                }
+
+                ttsModule = await Module(moduleOptions);
+                tts = new ttsModule.TtsModel();
+            }
+
+            reportProgress("loading-model", 0);
+            const modelPath = "/models/" + files[0].name;
+            const mmprojPath = "/models/" + files[1].name;
+            const lastReportedPercent = { backbone: -1, mmproj: -1 };
+            const loaded = await tts.loadModel(
+                modelPath,
+                mmprojPath,
+                options ?? {},
+                (stage, progress) => {
+                    const percent = Math.floor(progress * 100);
+                    if (percent === lastReportedPercent[stage]) return;
+                    lastReportedPercent[stage] = percent;
+                    if (stage === "backbone-ready") {
+                        reportProgress("backbone-ready", 100);
+                    } else if (stage === "mmproj-ready") {
+                        reportProgress("mmproj-ready", 100);
+                    } else {
+                        reportProgress(
+                            stage === "backbone" ? "loading-backbone" : "loading-mmproj",
+                            percent
+                        );
+                    }
+                }
+            );
+            if (!loaded) {
+                throw new Error(tts.lastError() || "Failed to load TTS model");
+            }
+            reportProgress("loaded", 100);
+        } catch (error) {
+            console.error("[AIOne TTS] Model load failed", error);
+            tts?.delete();
+            tts = undefined;
+            ttsModule = undefined;
+            throw error;
+        }
+    }
+
     async function invoke(method, args, callbacks) {
         switch (method) {
             case "loadModel":
                 return initialize(args.file, callbacks.onProgress);
+
+            case "ttsLoadModel":
+                return initializeTts(args.files, args.options, callbacks.onTtsProgress);
+
+            case "ttsSynthesize": {
+                if (!tts?.isLoaded()) {
+                    throw new Error("No TTS model is loaded");
+                }
+
+                console.info("[AIOne TTS] Starting synthesis", {
+                    promptLength: args.prompt.length,
+                    options: args.options ?? {}
+                });
+                callbacks.onTtsProgress?.({
+                    stage: "processing-prompt",
+                    progress: null,
+                    elapsedSeconds: "0.0"
+                });
+                const onProgress = callbacks.onTtsProgress
+                    ? (stage, progress) => callbacks.onTtsProgress({
+                        stage,
+                        progress,
+                        elapsedSeconds: callbacks.synthesisStartedAt
+                            ? ((performance.now() - callbacks.synthesisStartedAt) / 1000).toFixed(1)
+                            : undefined
+                    })
+                    : undefined;
+                const result = await tts.synthesize(args.prompt, args.options ?? {}, onProgress);
+                console.info("[AIOne TTS] Synthesis complete", {
+                    samples: result.samples,
+                    sampleRate: result.sampleRate,
+                    stats: result.stats
+                });
+                if (!result.ok) {
+                    throw new Error(result.error || tts.lastError() || "Failed to synthesize speech");
+                }
+
+                return result;
+            }
+
+            case "ttsUnloadModel":
+                if (tts) {
+                    tts.unloadModel();
+                    tts.delete();
+                    tts = undefined;
+                }
+                return;
+
+            case "ttsVoices": {
+                if (!tts?.isLoaded()) return "[]";
+                return tts.voicesJson();
+            }
+
+            case "ttsIsLoaded":
+                return Boolean(tts?.isLoaded());
 
             case "generate":
                 if (!session?.isLoaded()) {
@@ -181,8 +312,18 @@ if (self.name?.startsWith("em-pthread")) {
                 });
             }
 
+            if (data.args?.progress) {
+                callbacks.onTtsProgress = progress => port.postMessage({
+                    id: data.id,
+                    ttsProgress: progress
+                });
+            }
+
             const execute = operationQueue.then(() =>
-                invoke(data.method, data.args ?? {}, callbacks)
+                invoke(data.method, data.args ?? {}, {
+                    ...callbacks,
+                    synthesisStartedAt: data.method === "ttsSynthesize" ? performance.now() : undefined
+                })
             );
 
             operationQueue = execute.catch(() => {});

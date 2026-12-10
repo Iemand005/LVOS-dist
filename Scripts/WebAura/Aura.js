@@ -14,7 +14,7 @@ class Aura {
 		if (!('hid' in navigator)) throw new Error("This browser does not support WebHID.");
 	}
 
-	async init(requestPermission = false) {
+	async init(requestPermission = true) {
 		await this.getAuraDevice(requestPermission);
 		await this.sendAuraInitReport();
 	}
