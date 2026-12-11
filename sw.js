@@ -1,138 +1,154 @@
-const CACHE_VERSION = 'lvos-v3';
-const STATIC_CACHE = 'lvos-static-' + CACHE_VERSION;
-const PAGE_CACHE = 'lvos-pages-' + CACHE_VERSION;
+// lvos service worker
+//
+// Strategy
+//  - Shell (HTML, bundles, manifests, icons): precached into a cache named after the build and
+//    served cache-first. On Chrome 123+ the static routing API answers these straight from that
+//    cache without even starting this worker. Other browsers go through the fetch handler below.
+//  - Other same-origin static files (Assets, Applications, ...): stale-while-revalidate in an
+//    unversioned runtime cache, so big files survive deploys and refresh in the background.
+//  - Not handled: cross-origin, non-GET and Range requests (media seeking).
+//  - Updates: the build step stamps BUILD_ID, so every build produces a different sw.js, which
+//    installs a new worker with a fresh shell cache. The shell is never patched in place, so the
+//    HTML and the bundles always come from the same build.
+//  - Unstamped (BUILD_ID still starts with "__"): dev mode. The worker does no caching at all.
 
-const precacheUrls = [
+const BUILD_ID = '3f76f90728';
+const DEV = BUILD_ID.indexOf('__') === 0;
+
+const STATIC_CACHE = 'lvos-static-' + BUILD_ID;
+const RUNTIME_CACHE = 'lvos-runtime';
+
+// If any of these fail, install fails and the previous worker stays in charge.
+const REQUIRED = [
 	'./',
-	'./index.html',
+	'./index.html', // drop if nothing ever navigates to /index.html, it duplicates './'
 	'./mobile.html',
 	'./manifest.json',
-	'./manifest-mobile.json',
-	'./icon-192.png',
-	'./icon-512.png',
 	'./desktop.dist.js',
 	'./mobile.dist.js'
 ];
 
-const staticRoutePatterns = [
-	'/Styles/*',
-	'/Scripts/*',
-	'/Assets/*',
-	'/Applications/*',
-	'/**/*.css',
-	'/**/*.js',
-	'/**/*.mjs',
-	'/**/*.json',
-	'/**/*.png',
-	'/**/*.jpg',
-	'/**/*.jpeg',
-	'/**/*.gif',
-	'/**/*.svg',
-	'/**/*.webp',
-	'/**/*.avif',
-	'/**/*.ico',
-	'/**/*.woff',
-	'/**/*.woff2',
-	'/**/*.ttf',
-	'/**/*.otf',
-	'/**/*.mp3',
-	'/**/*.ogg',
-	'/**/*.wav',
-	'/**/*.mp4',
-	'/**/*.webm'
+// A failure here does not block install.
+const OPTIONAL = [
+	'./manifest-mobile.json',
+	'./icon-192.png',
+	'./icon-512.png'
 ];
 
 function isStaticAsset(url) {
-	return url.pathname.includes('/Styles/') ||
-		url.pathname.includes('/Applications/') ||
-		url.pathname.includes('/Assets/') ||
-		/.(css|js|mjs|json|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|mp3|ogg|wav|mp4|webm)(\?.*)?$/i.test(url.pathname);
+	return /\/(Styles|Scripts|Assets|Applications)\//.test(url.pathname) ||
+		/\.(css|js|mjs|json|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|mp3|ogg|wav|mp4|webm)$/i.test(url.pathname);
 }
 
-async function networkFirst(request, preload) {
-	var cache = await caches.open(PAGE_CACHE);
+// Static routing rules for the precached shell only. Paths come from the registration scope, so
+// this also works when the app is deployed under a subpath. Anything not listed here (runtime
+// assets, unknown navigations) is deliberately left to the fetch handler so it can cache it.
+function escapePattern(path) {
+	return path.replace(/[+*?(){}:\\]/g, '\\$&');
+}
+
+function buildRoutes() {
+	return REQUIRED.concat(OPTIONAL).map(function (url) {
+		var pathname = escapePattern(new URL(url, self.registration.scope).pathname);
+		var condition = { requestMethod: 'get', urlPattern: pathname };
+		if (/(\/|\.html)$/.test(pathname)) {
+			condition.requestMode = 'navigate';
+		}
+		return { condition: condition, source: { cacheName: STATIC_CACHE } };
+	});
+}
+
+async function precache() {
+	var cache = await caches.open(STATIC_CACHE);
+	// cache: 'reload' bypasses the HTTP cache so we never precache a stale copy
+	var add = function (url) { return cache.add(new Request(url, { cache: 'reload' })); };
+	await Promise.all(REQUIRED.map(add));
+	await Promise.allSettled(OPTIONAL.map(add));
+}
+
+async function handleNavigation(request) {
+	var cache = await caches.open(STATIC_CACHE);
+	// ignoreSearch: /?source=pwa and similar still get the shell
+	var cached = await cache.match(request, { ignoreSearch: true });
+	if (cached) return cached;
 	try {
-		var response = null;
-		if (preload) {
-			try { response = await preload; } catch (error) {}
-		}
-		if (!response) response = await fetch(request);
-		if (response.ok) {
-			await cache.put(request, response.clone());
-		}
-		return response;
+		return await fetch(request);
 	} catch (error) {
-		return await caches.match(request) || await caches.match('./index.html') || Response.error();
+		return (await cache.match('./index.html')) || Response.error();
 	}
 }
 
-self.addEventListener('install', function (event) {
-	event.waitUntil(caches.open(STATIC_CACHE).then(function (cache) {
-		return Promise.allSettled(precacheUrls.map(function (url) {
-			return cache.add(url);
-		}));
-	}));
+async function handleAsset(event) {
+	var request = event.request;
 
-	// Chrome 123+ Static Routing: route navigation requests to cache for instant loads
-	// This serves index.html from cache without running the service worker fetch handler
-	if (typeof event.addRoutes === 'function') {
-		installRoutes = [
-			// First: route navigation requests to the static cache
-			{ condition: { requestMode: 'navigate' }, source: { cacheName: STATIC_CACHE } },
-			...staticRoutePatterns.map(function (pattern) {
-				return {
-					condition: {
-						urlPattern: pattern,
-						requestMethod: 'get',
-						runningStatus: 'not-running'
-					},
-					source: { cacheName: STATIC_CACHE }
-				};
-			})
-		];
-		event.waitUntil(event.addRoutes(installRoutes)).catch(function (e) {
-			console.warn('Static route registration failed:', e);
-		});
+	// Precached shell files (reached here only when static routing is unavailable)
+	var precached = await (await caches.open(STATIC_CACHE)).match(request);
+	if (precached) return precached;
+
+	var cache = await caches.open(RUNTIME_CACHE);
+	var cached = await cache.match(request);
+	var refresh = fetch(request).then(function (response) {
+		// 200 only: Cache.put rejects partial (206) responses, and errors shouldn't be kept
+		if (response.status === 200) {
+			event.waitUntil(cache.put(request, response.clone()).catch(function () {}));
+		}
+		return response;
+	});
+	if (cached) {
+		event.waitUntil(refresh.catch(function () {}));
+		return cached;
+	}
+	return refresh;
+}
+
+self.addEventListener('install', function (event) {
+	if (!DEV) {
+		event.waitUntil(precache());
+		// Must be called while the install event is dispatching, so it is not placed after an await
+		if (typeof event.addRoutes === 'function') {
+			try {
+				event.waitUntil(event.addRoutes(buildRoutes()).catch(function (error) {
+					console.warn('Static route registration failed:', error);
+				}));
+			} catch (error) {
+				console.warn('Static route registration failed:', error);
+			}
+		}
 	}
 	self.skipWaiting();
 });
 
 self.addEventListener('activate', function (event) {
 	event.waitUntil((async function () {
+		// Earlier versions enabled navigation preload and the setting persists on the registration.
+		// Answering navigations from cache would make every preload request wasted bandwidth.
 		var preload = self.registration.navigationPreload;
-		if (preload && typeof preload.enable === 'function') {
-			try { await preload.enable(); }
-			catch (error) { console.warn('Navigation preload enable failed:', error); }
+		if (preload && typeof preload.disable === 'function') {
+			try { await preload.disable(); } catch (error) {}
 		}
-		await caches.keys().then(function (keys) {
-			return Promise.all(keys.filter(function (key) {
-				return key !== STATIC_CACHE && key !== PAGE_CACHE;
-			}).map(function (key) {
-				return caches.delete(key);
-			}));
-		});
+		var keys = await caches.keys();
+		await Promise.all(keys.filter(function (key) {
+			return key.indexOf('lvos-') === 0 && key !== STATIC_CACHE && key !== RUNTIME_CACHE;
+		}).map(function (key) {
+			return caches.delete(key);
+		}));
 		await self.clients.claim();
 	})());
 });
 
 self.addEventListener('fetch', function (event) {
+	if (DEV) return;
 	var request = event.request;
 	if (request.method !== 'GET') return;
+	if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return;
 	var url = new URL(request.url);
 	if (url.origin !== self.location.origin) return;
 	if (request.mode === 'navigate') {
-		event.respondWith(networkFirst(request, event.preloadResponse));
+		event.respondWith(handleNavigation(request));
 		return;
 	}
+	if (request.headers.has('range')) return;
 	if (isStaticAsset(url)) {
-		event.respondWith(fetch(request)
-			.then(function (response) {
-				var clone = response.clone();
-				caches.open(STATIC_CACHE).then(function (cache) { cache.put(request, clone); });
-				return response;
-			})
-			.catch(function () {
-				return caches.match(request);
-			}));
+		event.respondWith(handleAsset(event));
 	}
 });
