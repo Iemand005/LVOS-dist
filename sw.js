@@ -2,9 +2,9 @@ const CACHE_VERSION = 'lvos-v3';
 const STATIC_CACHE = 'lvos-static-' + CACHE_VERSION;
 const PAGE_CACHE = 'lvos-pages-' + CACHE_VERSION;
 
-// Precache URLs: ./ maps to / which is the navigation we route
 const precacheUrls = [
 	'./',
+	'./index.html',
 	'./mobile.html',
 	'./manifest.json',
 	'./manifest-mobile.json',
