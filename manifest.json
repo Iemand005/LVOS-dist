@@ -1,5 +1,8 @@
 {
+	"id": "Foxyz.VulpOS",
 	"name": "VulpOS",
+	"description": "A full fledged operating system running in your browser. Built with vanilla JavaScript!",
+	"orientation": "any",
 	"short_name": "VulpOS",
 	"start_url": "./index.html",
 	"display": "standalone",
@@ -17,9 +20,9 @@
 			"type": "image/png"
 		}
 	],
-  "display_override": [
-    "window-controls-overlay",
-	"fullscreen",
-	"minimal-ui"
-  ]
+	"display_override": [
+		"window-controls-overlay",
+		"fullscreen",
+		"minimal-ui"
+	]
 }
