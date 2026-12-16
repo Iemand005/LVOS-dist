@@ -3041,7 +3041,9 @@ Object.defineProperties(Dialog.prototype, {
     get: function() {
       return this._minWidth;
     },
-    set: Dialog.prototype.setMinSize
+    set: function(width) {
+      this.setMinSize(width, this.minHeight);
+    }
   },
   minHeight: {
     get: function() {
@@ -3055,7 +3057,9 @@ Object.defineProperties(Dialog.prototype, {
     get: function() {
       return this._maxWidth;
     },
-    set: Dialog.prototype.setMaxSize
+    set: function(width) {
+      this.setMaxSize(width, this.maxHeight);
+    }
   },
   maxHeight: {
     get: function() {
