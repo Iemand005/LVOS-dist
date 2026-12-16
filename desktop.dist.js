@@ -238,7 +238,28 @@ function messageReceived(type, data, source) {
       mounted.launch();
       return true;
     case "get-mounted-directory":
+      if (dialog && dialog._mountedDirectory) return dialog._mountedDirectory;
+      if (dialog && dialog._pendingFiles && dialog._pendingFiles.length) {
+        var pending = dialog._pendingFiles[0];
+        if (pending && pending.path === "applications:///") return { kind: "applications", name: "Applications" };
+      }
       return dialog && dialog._mountedDirectory || null;
+    case "get-application-shortcuts":
+      if (dialog && dialog._applicationShortcuts && dialog._applicationShortcuts.length) return dialog._applicationShortcuts;
+      if (typeof window.desktopManager !== "undefined" && window.desktopManager && typeof window.desktopManager.getApplicationShortcutItems === "function")
+        return window.desktopManager.getApplicationShortcutItems();
+      if (typeof appManager !== "undefined" && appManager && typeof appManager.forEachApp === "function") {
+        var list = [];
+        appManager.forEachApp(function(app) {
+          if (!app || app.hidden) return;
+          list.push({ name: app.title || app.id, icon: app.iconUrl || (typeof Helpers !== "undefined" && Helpers.getDomain ? "https://" + Helpers.getDomain(app.distSrc || app.src || "") + "/favicon.ico" : "") || "Assets/icon-192.png", appId: app.id });
+        });
+        list.sort(function(a, b) {
+          return String(a.name || "").localeCompare(String(b.name || ""));
+        });
+        return list;
+      }
+      return [];
     case "launchOverlay":
       if (dialog) {
         var overlay = Helpers.getOverlay();
@@ -284,6 +305,1179 @@ LVMessenger.messageReceived = messageReceived;
 window.__LVMessengerReceive = messageReceived;
 window.__LVMessenger = window.__LVMessenger || {};
 LVMessenger.receive(messageReceived);
+function probeAllStorage() {
+  return {
+    OPFS: !!navigator.storage && typeof navigator.storage.getDirectory === "function",
+    CacheAPI: "caches" in window,
+    IndexedDB: !!window.indexedDB,
+    ChromeFileSystem: "webkitRequestFileSystem" in window,
+    LocalStorage: "localStorage" in window,
+    WebSQL: "openDatabase" in window,
+    GoogleGears: typeof window.GearsFactory !== "undefined",
+    FlashBridge: (function() {
+      try {
+        return !!new ActiveXObject("ShockwaveFlash.ShockwaveFlash");
+      } catch (e) {
+        return !!navigator.plugins && !!navigator.plugins["Shockwave Flash"];
+      }
+    })(),
+    IE_userData: (function() {
+      try {
+        return !!document.createElement("div").addBehavior;
+      } catch (e) {
+        return false;
+      }
+    })(),
+    ActiveX_FSO: (function() {
+      try {
+        return !!new ActiveXObject("Scripting.FileSystemObject");
+      } catch (e) {
+        return false;
+      }
+    })(),
+    JavaApplets: typeof navigator.javaEnabled === "function" && navigator.javaEnabled()
+  };
+}
+function VfsError(code, path) {
+  this.code = code;
+  this.path = path;
+  this.message = code + (path ? ": " + path : "");
+}
+function FSDriver() {
+  this.readOnly = false;
+}
+FSDriver.prototype.init = function(cb) {
+  cb(null);
+};
+FSDriver.prototype.stat = function(path, cb) {
+  cb(new VfsError("ENOSYS", path));
+};
+FSDriver.prototype.readdir = function(path, cb) {
+  cb(new VfsError("ENOSYS", path));
+};
+FSDriver.prototype.read = function(path, cb) {
+  cb(new VfsError("ENOSYS", path));
+};
+FSDriver.prototype.write = function(path, data, meta, cb) {
+  cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path));
+};
+FSDriver.prototype.mkdir = function(path, cb) {
+  cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path));
+};
+FSDriver.prototype.remove = function(path, cb) {
+  cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path));
+};
+FSDriver.prototype.rename = null;
+function vfsDefer(cb) {
+  return function(err, res) {
+    setTimeout(function() {
+      cb(err, res);
+    }, 0);
+  };
+}
+function vfsNow() {
+  return Date.now ? Date.now() : +/* @__PURE__ */ new Date();
+}
+function vfsBasename(path) {
+  var p = String(path || "/");
+  if (p === "/") return "";
+  return p.slice(p.lastIndexOf("/") + 1);
+}
+function vfsParent(path) {
+  var p = String(path || "/");
+  return p.slice(0, p.lastIndexOf("/")) || "/";
+}
+function vfsNormalize(path) {
+  var out = [];
+  var parts = String(path || "/").split("/");
+  var i, part;
+  for (i = 0; i < parts.length; i++) {
+    part = parts[i];
+    if (part === "..") out.pop();
+    else if (part !== "" && part !== ".") out.push(part);
+  }
+  return "/" + out.join("/");
+}
+function vfsJoin(base, name) {
+  return vfsNormalize((base === "/" ? "" : base) + "/" + name);
+}
+function vfsFileInfo(type, kind, size, meta, created, modified) {
+  var now = vfsNow();
+  return {
+    type,
+    kind: kind || (type === "dir" ? "dir" : "file"),
+    size: typeof size === "number" ? size : 0,
+    created: typeof created === "number" ? created : now,
+    modified: typeof modified === "number" ? modified : now,
+    meta: meta || {}
+  };
+}
+function vfsClone(value) {
+  if (value === null || typeof value === "undefined") return value;
+  if (typeof JSON !== "undefined" && JSON && typeof JSON.stringify === "function") {
+    try {
+      return JSON.parse(JSON.stringify(value));
+    } catch (ex) {
+    }
+  }
+  if (value instanceof Array) {
+    var arr = [];
+    var i;
+    for (i = 0; i < value.length; i++) arr.push(vfsClone(value[i]));
+    return arr;
+  }
+  if (typeof value === "object") {
+    var copy = {};
+    var key;
+    for (key in value) if (Object.prototype.hasOwnProperty.call(value, key)) copy[key] = vfsClone(value[key]);
+    return copy;
+  }
+  return value;
+}
+function vfsSize(data) {
+  if (typeof data === "string") return data.length;
+  if (typeof data === "undefined" || data === null) return 0;
+  if (typeof JSON !== "undefined" && JSON && typeof JSON.stringify === "function") {
+    try {
+      return JSON.stringify(data).length;
+    } catch (ex) {
+      return 0;
+    }
+  }
+  return 0;
+}
+function vfsFail(code, path, cb) {
+  cb(new VfsError(code, path));
+}
+function createMemoryDriver() {
+  var root = { type: "dir", created: vfsNow(), modified: vfsNow(), meta: {}, children: {} };
+  function getNode(path) {
+    var p = vfsNormalize(path);
+    var parts = p === "/" ? [] : p.slice(1).split("/");
+    var node = root;
+    var i;
+    for (i = 0; i < parts.length; i++) {
+      if (!node || node.type !== "dir" || !node.children || !Object.prototype.hasOwnProperty.call(node.children, parts[i])) return null;
+      node = node.children[parts[i]];
+    }
+    return node;
+  }
+  function getParent(path) {
+    var p = vfsNormalize(path);
+    if (p === "/") return { parent: null, name: "" };
+    var name = vfsBasename(p);
+    return { parent: getNode(vfsParent(p)), name, path: p };
+  }
+  var driver = new FSDriver();
+  driver.readOnly = false;
+  driver.init = function(cb) {
+    cb(null);
+  };
+  driver.stat = function(path, cb) {
+    var node = getNode(path);
+    if (!node) return vfsFail("ENOENT", path, cb);
+    cb(null, vfsFileInfo(node.type, node.kind, node.type === "dir" ? 0 : vfsSize(node.data), node.meta, node.created, node.modified));
+  };
+  driver.readdir = function(path, cb) {
+    var node = getNode(path);
+    if (!node) return vfsFail("ENOENT", path, cb);
+    if (node.type !== "dir") return vfsFail("ENOTDIR", path, cb);
+    var names = [];
+    var key;
+    for (key in node.children) if (Object.prototype.hasOwnProperty.call(node.children, key)) names.push(key);
+    cb(null, names);
+  };
+  driver.read = function(path, cb) {
+    var node = getNode(path);
+    if (!node) return vfsFail("ENOENT", path, cb);
+    if (node.type === "dir") return vfsFail("EISDIR", path, cb);
+    cb(null, vfsClone(node.data));
+  };
+  driver.write = function(path, data, meta, cb) {
+    var p = vfsNormalize(path);
+    var info = getParent(p);
+    if (!info.parent || info.parent.type !== "dir") return vfsFail("ENOENT", p, cb);
+    var existing = info.parent.children[info.name];
+    if (existing && existing.type === "dir") return vfsFail("EISDIR", p, cb);
+    var now = vfsNow();
+    info.parent.children[info.name] = {
+      type: "file",
+      kind: meta && meta.kind || existing && existing.kind || "file",
+      data: vfsClone(data),
+      meta: meta || existing && existing.meta || {},
+      created: existing && existing.created ? existing.created : now,
+      modified: now
+    };
+    info.parent.modified = now;
+    cb(null);
+  };
+  driver.mkdir = function(path, cb) {
+    var p = vfsNormalize(path);
+    if (p === "/") return cb(null);
+    var info = getParent(p);
+    if (!info.parent || info.parent.type !== "dir") return vfsFail("ENOENT", p, cb);
+    var existing = info.parent.children[info.name];
+    if (existing) return vfsFail("EEXIST", p, cb);
+    var now = vfsNow();
+    info.parent.children[info.name] = { type: "dir", kind: "dir", meta: {}, created: now, modified: now, children: {} };
+    info.parent.modified = now;
+    cb(null);
+  };
+  driver.remove = function(path, cb) {
+    var p = vfsNormalize(path);
+    if (p === "/") return vfsFail("EPERM", p, cb);
+    var info = getParent(p);
+    if (!info.parent || info.parent.type !== "dir" || !Object.prototype.hasOwnProperty.call(info.parent.children, info.name))
+      return vfsFail("ENOENT", p, cb);
+    var node = info.parent.children[info.name];
+    if (node.type === "dir") {
+      var key;
+      for (key in node.children) if (Object.prototype.hasOwnProperty.call(node.children, key)) return vfsFail("ENOTEMPTY", p, cb);
+    }
+    delete info.parent.children[info.name];
+    info.parent.modified = vfsNow();
+    cb(null);
+  };
+  driver.rename = function(oldPath, newPath, cb) {
+    var oldP = vfsNormalize(oldPath);
+    var newP = vfsNormalize(newPath);
+    var src = getParent(oldP);
+    var dest = getParent(newP);
+    if (!src.parent || !Object.prototype.hasOwnProperty.call(src.parent.children, src.name)) return vfsFail("ENOENT", oldP, cb);
+    if (!dest.parent || dest.parent.type !== "dir") return vfsFail("ENOENT", newP, cb);
+    if (Object.prototype.hasOwnProperty.call(dest.parent.children, dest.name)) return vfsFail("EEXIST", newP, cb);
+    dest.parent.children[dest.name] = src.parent.children[src.name];
+    delete src.parent.children[src.name];
+    src.parent.modified = vfsNow();
+    dest.parent.modified = vfsNow();
+    cb(null);
+  };
+  return driver;
+}
+function createAppFS(getApps) {
+  var SUFFIX = ".app";
+  function appFileName(app) {
+    var id = app && (app.id || app.title) ? String(app.id || app.title) : "app";
+    return id + SUFFIX;
+  }
+  function find(path) {
+    var apps = typeof getApps === "function" ? getApps() : {};
+    var key, app;
+    for (key in apps) {
+      if (!Object.prototype.hasOwnProperty.call(apps, key)) continue;
+      app = apps[key];
+      if (app && "/" + appFileName(app) === path) return app;
+    }
+    return null;
+  }
+  function readOnly(path, cb) {
+    vfsFail("EROFS", path, cb);
+  }
+  var driver = new FSDriver();
+  driver.readOnly = true;
+  driver.init = function(cb) {
+    cb(null);
+  };
+  driver.stat = function(path, cb) {
+    var p = vfsNormalize(path);
+    if (p === "/") return cb(null, vfsFileInfo("dir", "dir", 0, {}));
+    var app = find(p);
+    if (!app) return vfsFail("ENOENT", p, cb);
+    cb(null, vfsFileInfo("file", "app", vfsSize(app), { id: app.id, name: app.title || app.id, title: app.title || app.id, iconUrl: app.iconUrl || "" }));
+  };
+  driver.readdir = function(path, cb) {
+    var p = vfsNormalize(path);
+    if (p !== "/") return vfsFail(find(p) ? "ENOTDIR" : "ENOENT", p, cb);
+    var apps = typeof getApps === "function" ? getApps() : {};
+    var names = [];
+    var key, app;
+    for (key in apps) {
+      if (!Object.prototype.hasOwnProperty.call(apps, key)) continue;
+      app = apps[key];
+      if (app) names.push(appFileName(app));
+    }
+    cb(null, names);
+  };
+  driver.read = function(path, cb) {
+    var p = vfsNormalize(path);
+    var app = find(p);
+    if (!app) return vfsFail("ENOENT", p, cb);
+    cb(null, app);
+  };
+  driver.write = function(path, data, meta, cb) {
+    readOnly(path, cb);
+  };
+  driver.mkdir = function(path, cb) {
+    readOnly(path, cb);
+  };
+  driver.remove = function(path, cb) {
+    readOnly(path, cb);
+  };
+  driver.rename = null;
+  return driver;
+}
+function createLocalStorageDriver(prefix) {
+  var base = String(prefix || "vfs:");
+  function storage() {
+    try {
+      return window.localStorage;
+    } catch (ex) {
+      return null;
+    }
+  }
+  function key(path) {
+    return base + vfsNormalize(path);
+  }
+  function load(path) {
+    var store = storage();
+    if (!store) return null;
+    var raw = store.getItem(key(path));
+    if (raw === null || typeof raw === "undefined") return null;
+    try {
+      return JSON.parse(raw);
+    } catch (ex) {
+      return null;
+    }
+  }
+  function save(path, node, cb) {
+    var store = storage();
+    if (!store) return vfsFail("ENOSPC", path, cb);
+    try {
+      store.setItem(key(path), JSON.stringify(node));
+    } catch (ex) {
+      return vfsFail("ENOSPC", path, cb);
+    }
+    cb(null);
+  }
+  function ensureRoot(cb) {
+    var root = load("/");
+    if (root && root.type === "dir") return cb(null);
+    save("/", { type: "dir", kind: "dir", meta: {}, created: vfsNow(), modified: vfsNow() }, cb);
+  }
+  function listChildren(path) {
+    var store = storage();
+    var names = [];
+    var p = vfsNormalize(path);
+    var prefixKey = key(p === "/" ? "/" : p + "/");
+    var i, k, rest, name, slash;
+    if (!store) return names;
+    for (i = 0; i < store.length; i++) {
+      k = store.key(i);
+      if (!k || k.indexOf(prefixKey) !== 0) continue;
+      rest = k.slice(prefixKey.length);
+      if (!rest) continue;
+      slash = rest.indexOf("/");
+      name = slash === -1 ? rest : rest.slice(0, slash);
+      if (name && names.indexOf(name) === -1) names.push(name);
+    }
+    return names;
+  }
+  var driver = new FSDriver();
+  driver.readOnly = false;
+  driver.init = function(cb) {
+    ensureRoot(cb);
+  };
+  driver.stat = function(path, cb) {
+    var p = vfsNormalize(path);
+    var node = load(p);
+    if (!node) return vfsFail("ENOENT", p, cb);
+    cb(null, vfsFileInfo(node.type, node.kind, node.type === "dir" ? 0 : vfsSize(node.data), node.meta, node.created, node.modified));
+  };
+  driver.readdir = function(path, cb) {
+    var p = vfsNormalize(path);
+    var node = load(p);
+    if (!node) return vfsFail("ENOENT", p, cb);
+    if (node.type !== "dir") return vfsFail("ENOTDIR", p, cb);
+    cb(null, listChildren(p));
+  };
+  driver.read = function(path, cb) {
+    var p = vfsNormalize(path);
+    var node = load(p);
+    if (!node) return vfsFail("ENOENT", p, cb);
+    if (node.type === "dir") return vfsFail("EISDIR", p, cb);
+    cb(null, vfsClone(node.data));
+  };
+  driver.write = function(path, data, meta, cb) {
+    var p = vfsNormalize(path);
+    var parent = load(vfsParent(p));
+    if (!parent || parent.type !== "dir") return vfsFail("ENOENT", p, cb);
+    var existing = load(p);
+    if (existing && existing.type === "dir") return vfsFail("EISDIR", p, cb);
+    var now = vfsNow();
+    save(p, { type: "file", kind: meta && meta.kind || existing && existing.kind || "file", data: vfsClone(data), meta: meta || existing && existing.meta || {}, created: existing && existing.created ? existing.created : now, modified: now }, cb);
+  };
+  driver.mkdir = function(path, cb) {
+    var p = vfsNormalize(path);
+    if (p === "/") return ensureRoot(cb);
+    var parent = load(vfsParent(p));
+    if (!parent || parent.type !== "dir") return vfsFail("ENOENT", p, cb);
+    if (load(p)) return vfsFail("EEXIST", p, cb);
+    var now = vfsNow();
+    save(p, { type: "dir", kind: "dir", meta: {}, created: now, modified: now }, cb);
+  };
+  driver.remove = function(path, cb) {
+    var p = vfsNormalize(path);
+    if (p === "/") return vfsFail("EPERM", p, cb);
+    var node = load(p);
+    var store = storage();
+    if (!node) return vfsFail("ENOENT", p, cb);
+    if (!store) return vfsFail("ENOSPC", p, cb);
+    if (node.type === "dir" && listChildren(p).length) return vfsFail("ENOTEMPTY", p, cb);
+    store.removeItem(key(p));
+    cb(null);
+  };
+  driver.rename = null;
+  return driver;
+}
+function createIndexedDBDriver(dbName, storeName) {
+  var db = null;
+  var DB_NAME = String(dbName || "VulpOS_FS");
+  var STORE_NAME = String(storeName || "nodes");
+  function openDb(cb) {
+    if (db) return cb(null, db);
+    var idb = window.indexedDB || window.webkitIndexedDB || window.mozIndexedDB || window.msIndexedDB;
+    if (!idb) return cb(new VfsError("ENOSYS", "/"));
+    var req;
+    try {
+      req = idb.open(DB_NAME, 1);
+    } catch (ex) {
+      return cb(new VfsError("ENOSYS", "/"));
+    }
+    req.onupgradeneeded = function(event2) {
+      var database = req.result || event2 && event2.target && event2.target.result;
+      if (database && !database.objectStoreNames.contains(STORE_NAME)) database.createObjectStore(STORE_NAME);
+    };
+    req.onsuccess = function() {
+      db = req.result;
+      cb(null, db);
+    };
+    req.onerror = function() {
+      cb(new VfsError("EIO", "/"));
+    };
+  }
+  function withStore(mode, cb, fn) {
+    openDb(function(err, database) {
+      if (err) return cb(err);
+      var tx, store;
+      try {
+        tx = database.transaction([STORE_NAME], mode);
+        store = tx.objectStore(STORE_NAME);
+      } catch (ex) {
+        return cb(new VfsError("EIO", "/"));
+      }
+      fn(store, tx);
+    });
+  }
+  function get(store, path, cb) {
+    var req = store.get(vfsNormalize(path));
+    req.onsuccess = function() {
+      cb(null, req.result || null);
+    };
+    req.onerror = function() {
+      cb(new VfsError("EIO", path));
+    };
+  }
+  function put(store, path, value, cb) {
+    var req = store.put(value, vfsNormalize(path));
+    req.onsuccess = function() {
+      cb(null);
+    };
+    req.onerror = function() {
+      cb(new VfsError("EIO", path));
+    };
+  }
+  function del(store, path, cb) {
+    var req = store["delete"](vfsNormalize(path));
+    req.onsuccess = function() {
+      cb(null);
+    };
+    req.onerror = function() {
+      cb(new VfsError("EIO", path));
+    };
+  }
+  function allKeys(store, cb) {
+    var keys = [];
+    if (store.getAllKeys) {
+      var req = store.getAllKeys();
+      req.onsuccess = function() {
+        cb(null, req.result || []);
+      };
+      req.onerror = function() {
+        cb(new VfsError("EIO", "/"));
+      };
+      return;
+    }
+    var cursorReq = store.openCursor();
+    cursorReq.onsuccess = function(event2) {
+      var cursor = event2 && event2.target ? event2.target.result : cursorReq.result;
+      if (cursor) {
+        keys.push(cursor.key);
+        cursor["continue"]();
+        return;
+      }
+      cb(null, keys);
+    };
+    cursorReq.onerror = function() {
+      cb(new VfsError("EIO", "/"));
+    };
+  }
+  function ensureRoot(cb) {
+    withStore("readwrite", cb, function(store) {
+      get(store, "/", function(err, node) {
+        if (err) return cb(err);
+        if (node && node.type === "dir") return cb(null);
+        put(store, "/", { type: "dir", kind: "dir", meta: {}, created: vfsNow(), modified: vfsNow() }, cb);
+      });
+    });
+  }
+  function listChildren(path, cb) {
+    withStore("readonly", cb, function(store) {
+      allKeys(store, function(err, keys) {
+        if (err) return cb(err);
+        var names = [];
+        var p = vfsNormalize(path);
+        var prefix = p === "/" ? "/" : p + "/";
+        var i, k, rest, name, slash;
+        for (i = 0; i < keys.length; i++) {
+          k = String(keys[i]);
+          if (k.indexOf(prefix) !== 0) continue;
+          rest = k.slice(prefix.length);
+          if (!rest) continue;
+          slash = rest.indexOf("/");
+          name = slash === -1 ? rest : rest.slice(0, slash);
+          if (name && names.indexOf(name) === -1) names.push(name);
+        }
+        cb(null, names);
+      });
+    });
+  }
+  var driver = new FSDriver();
+  driver.readOnly = false;
+  driver.init = function(cb) {
+    ensureRoot(cb);
+  };
+  driver.stat = function(path, cb) {
+    var p = vfsNormalize(path);
+    withStore("readonly", cb, function(store) {
+      get(store, p, function(err, node) {
+        if (err) return cb(err);
+        if (!node) return vfsFail("ENOENT", p, cb);
+        cb(null, vfsFileInfo(node.type, node.kind, node.type === "dir" ? 0 : vfsSize(node.data), node.meta, node.created, node.modified));
+      });
+    });
+  };
+  driver.readdir = function(path, cb) {
+    var p = vfsNormalize(path);
+    withStore("readonly", cb, function(store) {
+      get(store, p, function(err, node) {
+        if (err) return cb(err);
+        if (!node) return vfsFail("ENOENT", p, cb);
+        if (node.type !== "dir") return vfsFail("ENOTDIR", p, cb);
+        listChildren(p, cb);
+      });
+    });
+  };
+  driver.read = function(path, cb) {
+    var p = vfsNormalize(path);
+    withStore("readonly", cb, function(store) {
+      get(store, p, function(err, node) {
+        if (err) return cb(err);
+        if (!node) return vfsFail("ENOENT", p, cb);
+        if (node.type === "dir") return vfsFail("EISDIR", p, cb);
+        cb(null, vfsClone(node.data));
+      });
+    });
+  };
+  driver.write = function(path, data, meta, cb) {
+    var p = vfsNormalize(path);
+    withStore("readwrite", cb, function(store) {
+      get(store, vfsParent(p), function(err, parent) {
+        if (err) return cb(err);
+        if (!parent || parent.type !== "dir") return vfsFail("ENOENT", p, cb);
+        get(store, p, function(err2, existing) {
+          if (err2) return cb(err2);
+          if (existing && existing.type === "dir") return vfsFail("EISDIR", p, cb);
+          var now = vfsNow();
+          put(store, p, { type: "file", kind: meta && meta.kind || existing && existing.kind || "file", data: vfsClone(data), meta: meta || existing && existing.meta || {}, created: existing && existing.created ? existing.created : now, modified: now }, cb);
+        });
+      });
+    });
+  };
+  driver.mkdir = function(path, cb) {
+    var p = vfsNormalize(path);
+    if (p === "/") return ensureRoot(cb);
+    withStore("readwrite", cb, function(store) {
+      get(store, vfsParent(p), function(err, parent) {
+        if (err) return cb(err);
+        if (!parent || parent.type !== "dir") return vfsFail("ENOENT", p, cb);
+        get(store, p, function(err2, existing) {
+          if (err2) return cb(err2);
+          if (existing) return vfsFail("EEXIST", p, cb);
+          var now = vfsNow();
+          put(store, p, { type: "dir", kind: "dir", meta: {}, created: now, modified: now }, cb);
+        });
+      });
+    });
+  };
+  driver.remove = function(path, cb) {
+    var p = vfsNormalize(path);
+    if (p === "/") return vfsFail("EPERM", p, cb);
+    withStore("readwrite", cb, function(store) {
+      get(store, p, function(err, node) {
+        if (err) return cb(err);
+        if (!node) return vfsFail("ENOENT", p, cb);
+        if (node.type !== "dir") return del(store, p, cb);
+        listChildren(p, function(err2, children) {
+          if (err2) return cb(err2);
+          if (children.length) return vfsFail("ENOTEMPTY", p, cb);
+          del(store, p, cb);
+        });
+      });
+    });
+  };
+  driver.rename = null;
+  return driver;
+}
+function createWebKitFSDriver(omni, name) {
+  var fileName = String(name || "vfs.json");
+  function readState(cb) {
+    if (!omni || !omni.webkitFs) return cb(new VfsError("ENOSYS", "/"));
+    omni.readFromChromeLegacyFS(fileName).then(function(result) {
+      try {
+        cb(null, JSON.parse(String(result || "")));
+      } catch (ex) {
+        cb(null, { "/": { type: "dir", kind: "dir", meta: {}, created: vfsNow(), modified: vfsNow() } });
+      }
+    }, function() {
+      cb(null, { "/": { type: "dir", kind: "dir", meta: {}, created: vfsNow(), modified: vfsNow() } });
+    });
+  }
+  function writeState(state, cb) {
+    if (!omni || !omni.webkitFs) return cb(new VfsError("ENOSYS", "/"));
+    omni.writeToChromeLegacyFS(fileName, JSON.stringify(state)).then(function() {
+      cb(null);
+    }, function() {
+      cb(new VfsError("EIO", "/"));
+    });
+  }
+  function listChildren(state, path) {
+    var names = [];
+    var p = vfsNormalize(path);
+    var prefix = p === "/" ? "/" : p + "/";
+    var key, rest, name2, slash;
+    for (key in state) {
+      if (!Object.prototype.hasOwnProperty.call(state, key)) continue;
+      if (key.indexOf(prefix) !== 0) continue;
+      rest = key.slice(prefix.length);
+      if (!rest) continue;
+      slash = rest.indexOf("/");
+      name2 = slash === -1 ? rest : rest.slice(0, slash);
+      if (name2 && names.indexOf(name2) === -1) names.push(name2);
+    }
+    return names;
+  }
+  var driver = new FSDriver();
+  driver.readOnly = false;
+  driver.init = function(cb) {
+    if (!omni) return cb(new VfsError("ENOSYS", "/"));
+    omni.init("WebKitFS", function(err) {
+      if (err) return cb(err);
+      readState(function(err2, state) {
+        if (err2) return cb(err2);
+        if (!state["/"]) state["/"] = { type: "dir", kind: "dir", meta: {}, created: vfsNow(), modified: vfsNow() };
+        writeState(state, cb);
+      });
+    });
+  };
+  driver.stat = function(path, cb) {
+    readState(function(err, state) {
+      var p = vfsNormalize(path);
+      var node = state[p];
+      if (err) return cb(err);
+      if (!node) return vfsFail("ENOENT", p, cb);
+      cb(null, vfsFileInfo(node.type, node.kind, node.type === "dir" ? 0 : vfsSize(node.data), node.meta, node.created, node.modified));
+    });
+  };
+  driver.readdir = function(path, cb) {
+    readState(function(err, state) {
+      var p = vfsNormalize(path);
+      var node = state[p];
+      if (err) return cb(err);
+      if (!node) return vfsFail("ENOENT", p, cb);
+      if (node.type !== "dir") return vfsFail("ENOTDIR", p, cb);
+      cb(null, listChildren(state, p));
+    });
+  };
+  driver.read = function(path, cb) {
+    readState(function(err, state) {
+      var p = vfsNormalize(path);
+      var node = state[p];
+      if (err) return cb(err);
+      if (!node) return vfsFail("ENOENT", p, cb);
+      if (node.type === "dir") return vfsFail("EISDIR", p, cb);
+      cb(null, vfsClone(node.data));
+    });
+  };
+  driver.write = function(path, data, meta, cb) {
+    readState(function(err, state) {
+      var p = vfsNormalize(path);
+      if (err) return cb(err);
+      if (!state[vfsParent(p)] || state[vfsParent(p)].type !== "dir") return vfsFail("ENOENT", p, cb);
+      var existing = state[p];
+      if (existing && existing.type === "dir") return vfsFail("EISDIR", p, cb);
+      var now = vfsNow();
+      state[p] = { type: "file", kind: meta && meta.kind || existing && existing.kind || "file", data: vfsClone(data), meta: meta || existing && existing.meta || {}, created: existing && existing.created ? existing.created : now, modified: now };
+      writeState(state, cb);
+    });
+  };
+  driver.mkdir = function(path, cb) {
+    readState(function(err, state) {
+      var p = vfsNormalize(path);
+      if (err) return cb(err);
+      if (p === "/") {
+        if (!state["/"]) state["/"] = { type: "dir", kind: "dir", meta: {}, created: vfsNow(), modified: vfsNow() };
+        return writeState(state, cb);
+      }
+      if (!state[vfsParent(p)] || state[vfsParent(p)].type !== "dir") return vfsFail("ENOENT", p, cb);
+      if (state[p]) return vfsFail("EEXIST", p, cb);
+      var now = vfsNow();
+      state[p] = { type: "dir", kind: "dir", meta: {}, created: now, modified: now };
+      writeState(state, cb);
+    });
+  };
+  driver.remove = function(path, cb) {
+    readState(function(err, state) {
+      var p = vfsNormalize(path);
+      if (err) return cb(err);
+      if (p === "/") return vfsFail("EPERM", p, cb);
+      var node = state[p];
+      if (!node) return vfsFail("ENOENT", p, cb);
+      if (node.type === "dir" && listChildren(state, p).length) return vfsFail("ENOTEMPTY", p, cb);
+      delete state[p];
+      writeState(state, cb);
+    });
+  };
+  driver.rename = null;
+  return driver;
+}
+function OmniFS() {
+  this.webkitSize = 5 * 1024 * 1024;
+  this.webkitFs = null;
+  this.apis = [];
+  this.mounts = {};
+  this.watchers = {};
+}
+OmniFS.prototype.normalize = function(path) {
+  return vfsNormalize(path);
+};
+OmniFS.prototype._emit = function(path, type) {
+  var p = this.normalize(path);
+  var list = this.watchers[p];
+  var evt = { type: type || "change", path: p };
+  var i;
+  if (!list) return;
+  for (i = 0; i < list.length; i++) {
+    try {
+      list[i](evt);
+    } catch (ex) {
+    }
+  }
+};
+OmniFS.prototype._notify = function(path, type) {
+  this._emit(path, type);
+};
+OmniFS.prototype.watch = function(path, fn) {
+  var p = this.normalize(path);
+  if (typeof fn !== "function") return;
+  if (!this.watchers[p]) this.watchers[p] = [];
+  this.watchers[p].push(fn);
+};
+OmniFS.prototype.unwatch = function(path, fn) {
+  var p = this.normalize(path);
+  var list = this.watchers[p];
+  var next = [];
+  var i;
+  if (!list) return;
+  if (!fn) {
+    delete this.watchers[p];
+    return;
+  }
+  for (i = 0; i < list.length; i++) if (list[i] !== fn) next.push(list[i]);
+  if (next.length) this.watchers[p] = next;
+  else delete this.watchers[p];
+};
+OmniFS.prototype.init = function(api, cb) {
+  var self2 = this;
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  if (typeof api === "function") {
+    callback = api;
+    api = "WebKitFS";
+  }
+  if (!api) api = "WebKitFS";
+  if (this.apis.indexOf(api) !== -1) {
+    vfsDefer(callback)(null);
+    return typeof Promise !== "undefined" ? Promise.resolve() : { then: function(ok) {
+      if (ok) ok();
+      return this;
+    }, "catch": function() {
+      return this;
+    } };
+  }
+  function run(resolve, reject) {
+    switch (api) {
+      case "WebKitFS":
+        if (!window.webkitRequestFileSystem) {
+          self2.apis.push(api);
+          reject("webkitRequestFileSystem not supported here.");
+          return;
+        }
+        window.webkitRequestFileSystem(window.PERSISTENT, self2.webkitSize, function(fs) {
+          self2.webkitFs = fs;
+          self2.apis.push(api);
+          resolve(fs);
+        }, function(err) {
+          reject(err);
+        });
+        return;
+      default:
+        self2.apis.push(api);
+        resolve(null);
+        return;
+    }
+  }
+  if (typeof Promise !== "undefined") {
+    var promise = new Promise(function(resolve, reject) {
+      run(resolve, reject);
+    });
+    promise.then(function(v) {
+      callback(null, v);
+    }, function(e) {
+      callback(e);
+    });
+    return promise;
+  }
+  run(function(v) {
+    vfsDefer(callback)(null, v);
+  }, function(e) {
+    vfsDefer(callback)(e);
+  });
+  return { then: function() {
+    return this;
+  }, "catch": function() {
+    return this;
+  } };
+};
+OmniFS.prototype.writeToChromeLegacyFS = function(fileName, textData) {
+  var self2 = this;
+  return new Promise(function(resolve, reject) {
+    if (!self2.webkitFs) return reject("webkitRequestFileSystem not initialized.");
+    self2.webkitFs.root.getFile(fileName, { create: true }, function(fileEntry) {
+      fileEntry.createWriter(function(fileWriter) {
+        fileWriter.onwriteend = function() {
+          resolve("Saved via Chrome Legacy FS to" + fileEntry.toURL());
+        };
+        fileWriter.onerror = reject;
+        var blob = new Blob([textData], { type: "text/plain" });
+        fileWriter.write(blob);
+      }, reject);
+    }, reject);
+  });
+};
+OmniFS.prototype.readFromChromeLegacyFS = function(fileName) {
+  var self2 = this;
+  return new Promise(function(resolve, reject) {
+    if (!self2.webkitFs) return reject("webkitRequestFileSystem not initialized.");
+    self2.webkitFs.root.getFile(fileName, { create: false }, function(fileEntry) {
+      fileEntry.file(function(file) {
+        var reader = new FileReader();
+        reader.onloadend = function() {
+          resolve(this.result);
+        };
+        reader.onerror = reject;
+        reader.readAsText(file);
+      }, reject);
+    }, reject);
+  });
+};
+OmniFS.prototype.prototypewriteToOPFS = function(fileName, content) {
+  return new Promise(function(resolve, reject) {
+    if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") {
+      return reject(new Error("OPFS wordt niet ondersteund door deze browser."));
+    }
+    navigator.storage.getDirectory().then(function(root) {
+      return root.getFileHandle(fileName, { create: true });
+    }).then(function(fileHandle) {
+      var currentWritable;
+      return fileHandle.createWritable().then(function(writable) {
+        currentWritable = writable;
+        return writable.write(content);
+      }).then(function() {
+        return currentWritable.close();
+      });
+    }).then(function() {
+      resolve("Data veilig opgeslagen in OPFS sandbox!");
+    })["catch"](function(error) {
+      reject(error);
+    });
+  });
+};
+OmniFS.prototype.resolve = function(path) {
+  var p = this.normalize(path);
+  var hops, at, mount, rest;
+  for (hops = 0; hops < 16; hops++) {
+    at = p;
+    while (!Object.prototype.hasOwnProperty.call(this.mounts, at)) {
+      if (at === "/") return { err: new VfsError("ENOENT", path) };
+      at = vfsParent(at);
+    }
+    mount = this.mounts[at];
+    rest = at === "/" ? p : p.slice(at.length) || "/";
+    if (mount && mount.driver) return { driver: mount.driver, path: rest, mount: at };
+    if (mount && typeof mount.source === "string") {
+      p = this.normalize(mount.source + (rest === "/" ? "" : rest));
+      continue;
+    }
+    return { err: new VfsError("ENOENT", path) };
+  }
+  return { err: new VfsError("ELOOP", path) };
+};
+OmniFS.prototype.mount = function(point, driver, cb) {
+  var self2 = this;
+  var p = this.normalize(point);
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  if (!driver || typeof driver.init !== "function") return vfsDefer(callback)(new VfsError("EINVAL", p));
+  driver.init(vfsDefer(function(err) {
+    if (!err) self2.mounts[p] = { driver };
+    callback(err || null);
+  }));
+};
+OmniFS.prototype.bind = function(source, target, cb) {
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  this.mounts[this.normalize(target)] = { source: this.normalize(source) };
+  vfsDefer(callback)(null);
+};
+OmniFS.prototype._withResolved = function(path, cb, fn) {
+  var resolved = this.resolve(path);
+  if (resolved.err) return vfsDefer(cb)(resolved.err);
+  fn(resolved);
+};
+OmniFS.prototype.stat = function(path, cb) {
+  var self2 = this;
+  var p = this.normalize(path);
+  this._withResolved(p, cb, function(resolved) {
+    resolved.driver.stat(resolved.path, vfsDefer(function(err, info) {
+      if (!err) return cb(null, info);
+      if (err.code === "ENOENT" && self2._isMountPoint(p)) return cb(null, vfsFileInfo("dir", "dir", 0, {}));
+      cb(err);
+    }));
+  });
+};
+OmniFS.prototype._isMountPoint = function(path) {
+  var p = this.normalize(path);
+  var point;
+  for (point in this.mounts) {
+    if (!Object.prototype.hasOwnProperty.call(this.mounts, point)) continue;
+    if (point === p) return true;
+  }
+  return false;
+};
+OmniFS.prototype._hasMountedChild = function(path) {
+  var p = this.normalize(path);
+  var point;
+  for (point in this.mounts) {
+    if (!Object.prototype.hasOwnProperty.call(this.mounts, point)) continue;
+    if (point !== "/" && vfsParent(point) === p) return true;
+  }
+  return false;
+};
+OmniFS.prototype.readdir = function(path, cb) {
+  var self2 = this;
+  var p = this.normalize(path);
+  var resolved = this.resolve(p);
+  function merge(err, names) {
+    var out = err ? [] : names.slice();
+    var point, name, i, found;
+    if (err && !(err.code === "ENOENT" && self2._hasMountedChild(p))) return cb(err);
+    for (point in self2.mounts) {
+      if (!Object.prototype.hasOwnProperty.call(self2.mounts, point)) continue;
+      if (point === "/" || vfsParent(point) !== p) continue;
+      name = vfsBasename(point);
+      found = false;
+      for (i = 0; i < out.length; i++) if (out[i] === name) {
+        found = true;
+        break;
+      }
+      if (!found) out.push(name);
+    }
+    cb(null, out);
+  }
+  if (resolved.err) return merge(resolved.err, []);
+  resolved.driver.readdir(resolved.path, vfsDefer(merge));
+};
+OmniFS.prototype.read = function(path, cb) {
+  this._withResolved(path, cb, function(resolved) {
+    resolved.driver.read(resolved.path, vfsDefer(cb));
+  });
+};
+OmniFS.prototype.write = function(path, data, meta, cb) {
+  var self2 = this;
+  var p = this.normalize(path);
+  var callback = typeof cb === "function" ? cb : typeof meta === "function" ? meta : function() {
+  };
+  var m = typeof meta === "function" ? {} : meta || {};
+  this._withResolved(p, callback, function(resolved) {
+    resolved.driver.write(resolved.path, data, m, vfsDefer(function(err, res) {
+      if (!err) self2._notify(p, "write");
+      callback(err, res);
+    }));
+  });
+};
+OmniFS.prototype.mkdir = function(path, cb) {
+  var self2 = this;
+  var p = this.normalize(path);
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  this._withResolved(p, callback, function(resolved) {
+    resolved.driver.mkdir(resolved.path, vfsDefer(function(err, res) {
+      if (!err) self2._notify(p, "mkdir");
+      callback(err, res);
+    }));
+  });
+};
+OmniFS.prototype.remove = function(path, cb) {
+  var self2 = this;
+  var p = this.normalize(path);
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  if (this._isMountPoint(p)) return vfsDefer(callback)(new VfsError("EBUSY", p));
+  if (this._hasMountedChild(p)) return vfsDefer(callback)(new VfsError("EBUSY", p));
+  this._withResolved(p, callback, function(resolved) {
+    resolved.driver.remove(resolved.path, vfsDefer(function(err, res) {
+      if (!err) self2._notify(p, "remove");
+      callback(err, res);
+    }));
+  });
+};
+OmniFS.prototype.rename = function(oldPath, newPath, cb) {
+  var self2 = this;
+  var src = this.normalize(oldPath);
+  var dest = this.normalize(newPath);
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  if (this._isMountPoint(src) || this._isMountPoint(dest)) return vfsDefer(callback)(new VfsError("EBUSY", this._isMountPoint(src) ? src : dest));
+  var rs = this.resolve(src);
+  var rd = this.resolve(dest);
+  if (rs.err) return vfsDefer(callback)(rs.err);
+  if (rd.err) return vfsDefer(callback)(rd.err);
+  if (rs.driver === rd.driver && typeof rs.driver.rename === "function") {
+    return rs.driver.rename(rs.path, rd.path, vfsDefer(function(err, res) {
+      if (!err) {
+        self2._notify(src, "rename");
+        self2._notify(dest, "rename");
+      }
+      callback(err, res);
+    }));
+  }
+  this.copy(src, dest, function(err) {
+    if (err) return callback(err);
+    self2.rm(src, function(err2) {
+      if (err2) return callback(err2);
+      self2._notify(src, "rename");
+      self2._notify(dest, "rename");
+      callback(null);
+    });
+  });
+};
+OmniFS.prototype.exists = function(path, cb) {
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  this.stat(path, function(err) {
+    if (!err) return callback(null, true);
+    if (err && err.code === "ENOENT") return callback(null, false);
+    callback(err);
+  });
+};
+OmniFS.prototype.mkdirp = function(path, cb) {
+  var self2 = this;
+  var p = this.normalize(path);
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  if (p === "/") return vfsDefer(callback)(null);
+  this.stat(p, function(err, info) {
+    if (!err) return info && info.type === "dir" ? callback(null) : callback(new VfsError("ENOTDIR", p));
+    if (err.code !== "ENOENT") return callback(err);
+    self2.mkdirp(vfsParent(p), function(err2) {
+      if (err2) return callback(err2);
+      self2.mkdir(p, function(err3) {
+        if (!err3 || err3.code === "EEXIST") return callback(null);
+        callback(err3);
+      });
+    });
+  });
+};
+OmniFS.prototype.copy = function(src, dest, cb) {
+  var self2 = this;
+  var source = this.normalize(src);
+  var target = this.normalize(dest);
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  this.stat(source, function(err, info) {
+    if (err) return callback(err);
+    if (!info) return callback(new VfsError("ENOENT", source));
+    if (info.type === "dir") {
+      self2.mkdir(target, function(err2) {
+        if (err2 && err2.code !== "EEXIST") return callback(err2);
+        self2.readdir(source, function(err3, names) {
+          var i = 0;
+          if (err3) return callback(err3);
+          function next() {
+            if (i >= names.length) return callback(null);
+            var name = names[i++];
+            self2.copy(vfsJoin(source, name), vfsJoin(target, name), function(err4) {
+              if (err4) return callback(err4);
+              next();
+            });
+          }
+          next();
+        });
+      });
+      return;
+    }
+    self2.read(source, function(err2, data) {
+      if (err2) return callback(err2);
+      self2.write(target, data, info.meta || {}, callback);
+    });
+  });
+};
+OmniFS.prototype.move = function(src, dest, cb) {
+  this.rename(src, dest, cb);
+};
+OmniFS.prototype.rm = function(path, cb) {
+  var self2 = this;
+  var p = this.normalize(path);
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  this.stat(p, function(err, info) {
+    if (err) return callback(err);
+    if (!info || info.type !== "dir") return self2.remove(p, callback);
+    self2.readdir(p, function(err2, names) {
+      var i = 0;
+      if (err2) return callback(err2);
+      function next() {
+        if (i >= names.length) return self2.remove(p, callback);
+        var name = names[i++];
+        self2.rm(vfsJoin(p, name), function(err3) {
+          if (err3) return callback(err3);
+          next();
+        });
+      }
+      next();
+    });
+  });
+};
 var isBlink = "chrome" in window;
 var isIE = typeof window !== "undefined" && typeof document !== "undefined" && !!window.MSInputMethodContext && document.documentMode === 11;
 var transitionEndEvent = "transition" in document.documentElement.style ? "transitionend" : "webkitTransition" in document.documentElement.style ? "webkitTransitionEnd" : "transitionend";
@@ -569,6 +1763,7 @@ UIBuilder.prototype.addFileView = function(files, onFileClick, onFileDoubleClick
     return {
       label: file.name,
       icon: file.icon,
+      file,
       onFileClick: file.onFileClick || onFileClick,
       onFileDoubleClick: file.onFileDoubleClick || onFileDoubleClick
     };
@@ -587,10 +1782,45 @@ UIBuilder.prototype.addNotificationView = function(n) {
 };
 function VulpOS(flags2) {
   this.wm = new WindowManager();
+  this.fs = new OmniFS();
+  this.am = window.appManager;
   this.flags = flags2;
   this.Helpers = Helpers;
   this.UIBuilder = UIBuilder;
+  this._initFileSystem();
 }
+VulpOS.prototype._initFileSystem = function() {
+  var self2 = this;
+  var fs = this.fs;
+  if (!fs) return;
+  fs.mount("/", createMemoryDriver(), function() {
+    fs.mkdirp("/apps", function() {
+      fs.mount("/apps", createAppFS(function() {
+        return self2.am && self2.am.apps || window.appManager && window.appManager.apps || {};
+      }), function() {
+      });
+    });
+    fs.mkdirp("/home", function() {
+      var driver = null;
+      try {
+        if (window.indexedDB) driver = createIndexedDBDriver("VulpOS_FS", "nodes");
+      } catch (ex) {
+        driver = null;
+      }
+      if (!driver) {
+        try {
+          if (window.localStorage) driver = createLocalStorageDriver("vfs:");
+        } catch (ex2) {
+          driver = null;
+        }
+      }
+      if (!driver && window.webkitRequestFileSystem) driver = createWebKitFSDriver(fs, "vfs.json");
+      if (!driver) driver = createMemoryDriver();
+      fs.mount("/home", driver, function() {
+      });
+    });
+  });
+};
 VulpOS.prototype.to = function(element) {
   if (typeof element === "string") element = document.getElementById(element);
   if (!element) throw new Error("Unable to find elementby ID");
@@ -600,6 +1830,19 @@ VulpOS.prototype.newTag = function(type) {
   return new UIBuilder(document.createElement(type || "section"));
 };
 VulpOS.prototype.open = function(path) {
+  if (path && typeof path === "object" && typeof path.appId === "string") {
+    return !!this.openAppById(path.appId);
+  }
+  if (typeof path === "string" && path.indexOf("app:") === 0) {
+    return !!this.openAppById(path.substring(4));
+  }
+  if (typeof path === "string" && this.fs && path.charAt(0) === "/") {
+    var ok = false;
+    this.openFile(path, void 0, function(err) {
+      ok = !err;
+    });
+    return ok;
+  }
   var extension = Helpers.getFileExtension(path);
   var appId = appManager.getAppForFileType(extension);
   if (!appId) return false;
@@ -610,11 +1853,67 @@ VulpOS.prototype.open = function(path) {
   if (!dialog._pendingFiles) dialog._pendingFiles = [];
   dialog._pendingFiles.push({
     file: path,
-    path: typeof path === "string" ? path : path.name || String(path)
+    path: typeof path === "string" ? path : path && path.name ? path.name : String(path)
   });
   dialog.launch();
   VulpOS.deliverPendingFiles(dialog);
   return true;
+};
+VulpOS.prototype.openFile = function(path, args, cb) {
+  var self2 = this;
+  var callback = typeof cb === "function" ? cb : function() {
+  };
+  var p = String(path || "");
+  var wm = this.wm || window.windowManager;
+  var am = this.am || window.appManager;
+  if (!p) return callback(new VfsError("EINVAL", p));
+  if (!this.fs) return callback(new VfsError("ENOSYS", p));
+  this.fs.stat(p, function(err, info) {
+    if (err) return callback(err);
+    if (!info) return callback(new VfsError("ENOENT", p));
+    function openAppObject(app2) {
+      var dialog2;
+      if (!app2) return callback(new VfsError("ENOENT", p));
+      dialog2 = app2.multiple ? wm.spawnApp(app2) : wm.windows[app2.id] || wm.loadApp(app2);
+      if (!dialog2) return callback(new VfsError("ENOENT", p));
+      if (typeof dialog2.launch === "function") dialog2.launch();
+      callback(null, dialog2);
+    }
+    if (info.type === "dir") {
+      var filesApp = am && typeof am.getApp === "function" ? am.getApp("files") : null;
+      if (!filesApp) return callback(new VfsError("ENOHANDLER", p));
+      return openAppObject(filesApp);
+    }
+    if (info.kind === "app" || /\.app$/i.test(p)) {
+      return self2.fs.read(p, function(readErr, app2) {
+        if (readErr) return callback(readErr);
+        openAppObject(app2);
+      });
+    }
+    var ext = "";
+    if (typeof Helpers !== "undefined" && Helpers.getFileExtension) ext = Helpers.getFileExtension(p);
+    var appId = am && typeof am.getAppForFileType === "function" ? am.getAppForFileType(ext) : null;
+    var app = appId && am && typeof am.getApp === "function" ? am.getApp(appId) : null;
+    var dialog;
+    if (!app) return callback(new VfsError("ENOHANDLER", p));
+    dialog = app.multiple ? wm.spawnApp(app) : wm.windows[app.id] || wm.loadApp(app);
+    if (!dialog) return callback(new VfsError("ENOENT", p));
+    if (!dialog._pendingFiles) dialog._pendingFiles = [];
+    dialog._pendingFiles.push({ file: p, path: p, args });
+    if (typeof dialog.launch === "function") dialog.launch();
+    VulpOS.deliverPendingFiles(dialog);
+    callback(null, dialog);
+  });
+};
+VulpOS.prototype.openAppById = function(appId) {
+  if (!appId || typeof appManager === "undefined") return null;
+  var app = appManager.getApp(appId);
+  if (!app) return null;
+  var wm = this.wm || window.windowManager;
+  if (!wm) return null;
+  var dialog = app.multiple ? wm.spawnApp(app) : wm.windows[app.id] || wm.launchApp(app);
+  if (dialog && typeof dialog.launch === "function") dialog.launch();
+  return dialog;
 };
 VulpOS.deliverPendingFiles = function(dialog) {
   if (!dialog.fileOpenHandler || !dialog._pendingFiles || !dialog._pendingFiles.length) return;
@@ -778,6 +2077,14 @@ function placeFileElement(element, folder, clientX, clientY) {
 }
 function defaultFileDoubleClick(file) {
   console.log(file);
+  if (file && typeof file === "object" && typeof file.appId === "string" && typeof os !== "undefined" && os && typeof os.openAppById === "function") {
+    os.openAppById(file.appId);
+    return;
+  }
+  if (typeof file === "string" && file.indexOf("app:") === 0 && typeof os !== "undefined" && os && typeof os.openAppById === "function") {
+    os.openAppById(file.substring(4));
+    return;
+  }
   if (typeof os !== "undefined" && os && typeof os.open === "function") os.open(file);
 }
 Helpers.addDesktopFile = function(file, clientX, clientY, onFileClick, onFileDoubleClick, folder) {
@@ -965,6 +2272,7 @@ Helpers.prepareFileItem = function(element, item) {
   var downEvent = capabilities.supportsPointer ? "pointerdown" : "mousedown";
   element.id = "lv-file-" + ++fileItemCounter;
   element.draggable = true;
+  if (item && item.file !== void 0) element.lvFile = item.file;
   element.addEventListener(downEvent, function(ev) {
     if (ev.button !== void 0 && ev.button !== 0) return;
     ev.stopPropagation();
@@ -1053,11 +2361,13 @@ Helpers.createList = function(items) {
       var label = document.createElement("label");
       label.textContent = item.label;
       li.className = "file-item";
+      if (item.file && item.file.appId) li.setAttribute("data-app-id", item.file.appId);
       li.appendChild(image);
       li.appendChild(label);
       Helpers.prepareFileItem(li, {
         label: item.label,
         icon: item.icon,
+        file: item.file,
         onFileClick: item.onFileClick,
         onFileDoubleClick: item.onFileDoubleClick
       });
@@ -1179,6 +2489,14 @@ Launchpad.prototype.addApp = function(app) {
   } else {
     openButton = this._createMobileButton(app);
     openButton.onclick = function() {
+      var wm = window.windowManager;
+      if (wm && typeof wm.launchApp === "function") {
+        var dialog = app && app.multiple ? wm.spawnApp(app) : wm.windows && app && app.id ? wm.windows[app.id] : null;
+        if (!dialog) dialog = wm.launchApp(app);
+        if (dialog && typeof dialog.launch === "function") dialog.launch();
+        if (launchpad) launchpad.close();
+        return;
+      }
       mobileFrameManager.open(app);
     };
     var appLabel = document.createElement("label");
@@ -4309,6 +5627,9 @@ ElementPicker.prototype.status = function(msg) {
 };
 function UI() {
 }
+UI.escapeHTML = function(value) {
+  return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
+};
 UI.toggleList = function(items) {
   const list = document.createElement("ul");
   items.forEach((item) => {
@@ -4320,6 +5641,7 @@ UI.toggleList = function(items) {
     checkbox.ontoggle = () => item.onToggle(checkbox.checked);
     listItem.appendChild(label);
     label.appendChild(checkbox);
+    list.appendChild(listItem);
   });
   return list;
 };
@@ -4338,6 +5660,55 @@ UI.sections = function(sections) {
   });
   return article;
 };
+UI.html = {
+  /** Start button + clock for the desktop dock. */
+  dockControls: function() {
+    return '<button id="start-button">Start</button>\n						<time id="clock" is="odometer-time"></time>';
+  },
+  /** Settings button for the app list. */
+  settingsButton: function() {
+    return '<button type="button" id="settings-button">Settings</button>';
+  }
+};
+UI.mountDockControls = function(container) {
+  if (!container) return { startButton: null, clock: null };
+  var startButton = container.querySelector("#start-button");
+  if (!startButton) {
+    startButton = document.createElement("button");
+    startButton.id = "start-button";
+    startButton.textContent = "Start";
+    container.appendChild(startButton);
+  }
+  var clock = container.querySelector("#clock");
+  if (!clock) {
+    clock = document.createElement("time", { is: "odometer-time" });
+    clock.id = "clock";
+    container.appendChild(clock);
+  }
+  return { startButton: (
+    /** @type {HTMLButtonElement} */
+    startButton
+  ), clock: (
+    /** @type {HTMLElement} */
+    clock
+  ) };
+};
+UI.mountSettingsButton = function(container) {
+  if (!container) return null;
+  var button = container.querySelector("#settings-button");
+  if (!button) {
+    button = document.createElement("button");
+    button.type = "button";
+    button.id = "settings-button";
+    button.textContent = "Settings";
+    container.appendChild(button);
+  }
+  return (
+    /** @type {HTMLButtonElement} */
+    button
+  );
+};
+if (typeof module !== "undefined" && module.exports) module.exports = UI;
 function Tab(content, id) {
   this.content = document.createElement("section");
   this.content.className = "tab-page";
@@ -4674,15 +6045,23 @@ var onLoad = function() {
     applist.onsubmit = eventPrevent;
   var appButtons = document.getElementById("dockapplist");
   if (appButtons) {
-    var startButton = document.createElement("button");
-    startButton.innerHTML = "Start";
-    startButton.id = "start-button";
+    var controls = typeof UI !== "undefined" && UI.mountDockControls ? UI.mountDockControls(appButtons) : null;
+    var startButton = controls && controls.startButton || document.getElementById("start-button");
+    if (!startButton) {
+      startButton = document.createElement("button");
+      startButton.innerHTML = "Start";
+      startButton.id = "start-button";
+      appButtons.appendChild(startButton);
+    }
     startButton.addEventListener("click", function() {
       if (launchpad) launchpad.open();
     }, false);
-    appButtons.appendChild(startButton);
-    var clock = document.createElement("time", { is: "odometer-time" });
-    clock.id = "clock";
+    var clock = controls && controls.clock || document.getElementById("clock");
+    if (!clock) {
+      clock = document.createElement("time", { is: "odometer-time" });
+      clock.id = "clock";
+      appButtons.appendChild(clock);
+    }
     var updateClock = function() {
       var date = /* @__PURE__ */ new Date();
       clock.dateTime = date.toISOString();
@@ -4691,7 +6070,6 @@ var onLoad = function() {
       setTimeout(updateClock, 1e3 - Date.now() % 1e3);
     };
     updateClock();
-    appButtons.appendChild(clock);
   }
   document.body.ondragover = window.ondragover = function(ev) {
     Helpers.cancelDomEvent(ev);
@@ -4801,12 +6179,15 @@ var onLoad = function() {
     return !!(event2 && event2.ctrlKey);
   };
   if (window.desktopManager) window.desktopManager.init();
-  window.os.to("desktop-folder").addFileView([
-    { name: "Konk", icon: "Assets/icon-192.png" },
-    { name: "Kink", icon: "Assets/icon-192.png" },
-    { name: "Kenk", icon: "Assets/icon-192.png" },
-    { name: "Kank", icon: "Assets/icon-192.png" }
-  ]);
+  if (window.desktopManager && typeof window.desktopManager.populateDesktopShortcuts === "function")
+    window.desktopManager.populateDesktopShortcuts();
+  else
+    window.os.to("desktop-folder").addFileView([
+      { name: "Konk", icon: "Assets/icon-192.png" },
+      { name: "Kink", icon: "Assets/icon-192.png" },
+      { name: "Kenk", icon: "Assets/icon-192.png" },
+      { name: "Kank", icon: "Assets/icon-192.png" }
+    ]);
   contextMenu = new ContextMenu();
   var launchpadElement = document.getElementById("launchpad");
   if (launchpad && launchpadElement) {
@@ -5051,6 +6432,79 @@ function setTheme(theme) {
   document.body.classList.add(theme);
   window.windowManager.synchronizeStates();
 }
+DesktopManager.supportsFileView = function() {
+  return !!(document && document.body && document.body.classList && document.getElementById && typeof Helpers !== "undefined" && typeof Helpers.createList === "function");
+};
+DesktopManager.prototype.getAppShortcutIcon = function(app) {
+  if (app && app.iconUrl) return app.iconUrl;
+  if (app && (app.src || app.distSrc) && typeof Helpers !== "undefined" && typeof Helpers.getDomain === "function") {
+    var domain = Helpers.getDomain(app.distSrc || app.src || "");
+    if (domain) return "https://" + domain + "/favicon.ico";
+  }
+  return "Assets/icon-192.png";
+};
+DesktopManager.prototype.openApplicationsFolder = function() {
+  var wm = window.windowManager;
+  if (!wm || typeof appManager === "undefined") return null;
+  var app = appManager.getApp("files");
+  if (!app) return null;
+  var dialog = wm.windows[app.id] || wm.launchApp(app);
+  if (!dialog) return null;
+  dialog._mountedDirectory = { kind: "applications", name: "Applications" };
+  dialog._pendingFiles = [{ file: "applications:///", path: "applications:///" }];
+  dialog.launch();
+  try {
+    if (dialog.frame && typeof LVMessenger !== "undefined" && typeof LVMessenger.broadcastToChild === "function")
+      LVMessenger.broadcastToChild("show-applications", dialog.frame, {});
+  } catch (ex) {
+  }
+  return dialog;
+};
+DesktopManager.prototype.getApplicationShortcutItems = function() {
+  var self2 = this;
+  var items = [];
+  if (typeof appManager === "undefined") return items;
+  appManager.forEachApp(function(app) {
+    if (!app || app.hidden) return;
+    items.push({
+      name: app.title || app.id,
+      icon: self2.getAppShortcutIcon(app),
+      appId: app.id
+    });
+  });
+  items.sort(function(a, b) {
+    return String(a.name).localeCompare(String(b.name));
+  });
+  return items;
+};
+DesktopManager.prototype.populateDesktopShortcuts = function() {
+  var folder = document.getElementById("desktop-folder");
+  if (!folder || typeof window.os === "undefined" || !window.os) return;
+  while (folder.firstChild) folder.removeChild(folder.firstChild);
+  var self2 = this;
+  var items = [{
+    name: "Applications",
+    icon: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill='%23f4c542' d='M3 11h15l4 5h23v25H3z'/><path fill='%23fff3b0' d='M8 20h10v8H8zm12 0h10v8H20zM8 30h10v8H8zm12 0h10v8H20z' opacity='.85'/></svg>",
+    onFileDoubleClick: function() {
+      self2.openApplicationsFolder();
+    }
+  }];
+  if (typeof appManager !== "undefined" && appManager.installedApps) {
+    appManager.installedApps.forEach(function(app) {
+      if (!app || !app.id) return;
+      var full = appManager.getApp(app.id) || app;
+      if (full.hidden) return;
+      items.push({
+        name: full.title || full.id,
+        icon: self2.getAppShortcutIcon(full),
+        appId: full.id
+      });
+    });
+  }
+  window.os.to(folder).addFileView(items);
+  var applist = document.getElementById("applist");
+  if (applist && DesktopManager.supportsFileView()) applist.style.display = "none";
+};
 DesktopManager.removeTheme = function(theme) {
   document.body.classList.remove(theme);
 };
@@ -5681,7 +7135,7 @@ function loadElements() {
   if (typeof flags !== "undefined") settings.loadFlags(flags);
   if (!flags.bootAnimation) {
     var logo = document.getElementById("overlay");
-    logo.style.display = "none";
+    if (logo) logo.style.display = "none";
   }
   elements.color = document.getElementById("color");
   elements.accent = document.getElementById("accent");
@@ -5697,8 +7151,8 @@ function loadElements() {
   elements.wallpaperInput = document.getElementById("wallpaper-input");
   elements.wallpaperImageButton = document.getElementById("wallpaper-image-button");
   var applist = document.getElementById("applist");
-  var charmsButton = applist ? applist.appendChild(document.createElement("button")) : document.createElement("button");
-  charmsButton.textContent = "Settings";
+  var charmsButton = typeof UI !== "undefined" && UI.mountSettingsButton ? UI.mountSettingsButton(applist) : applist ? applist.appendChild(document.createElement("button")) : document.createElement("button");
+  if (charmsButton && !charmsButton.textContent) charmsButton.textContent = "Settings";
   if (charmsButton) charmsButton.onclick = function() {
     DesktopManager.toggleCharms();
   };
@@ -5980,113 +7434,3 @@ interceptor.bindage();
 window.addEventListener("load", function() {
   if (bindConsole) interceptor.init();
 }, false);
-function probeAllStorage() {
-  return {
-    OPFS: !!navigator.storage && typeof navigator.storage.getDirectory == "function",
-    CacheAPI: "caches" in window,
-    IndexedDB: !!window.indexedDB,
-    ChromeFileSystem: "webkitRequestFileSystem" in window,
-    LocalStorage: "localStorage" in window,
-    WebSQL: "openDatabase" in window,
-    GoogleGears: typeof window.GearsFactory != "undefined",
-    FlashBridge: (function() {
-      try {
-        return !!new ActiveXObject("ShockwaveFlash.ShockwaveFlash");
-      } catch (e) {
-        return !!navigator.plugins && !!navigator.plugins["Shockwave Flash"];
-      }
-    })(),
-    IE_userData: (function() {
-      try {
-        return !!document.createElement("div").addBehavior;
-      } catch (e) {
-        return false;
-      }
-    })(),
-    ActiveX_FSO: (function() {
-      try {
-        return !!new ActiveXObject("Scripting.FileSystemObject");
-      } catch (e) {
-        return false;
-      }
-    })(),
-    JavaApplets: typeof navigator.javaEnabled == "function" && navigator.javaEnabled()
-  };
-}
-function OmniFS() {
-  this.webkitSize = 5 * 1024 * 1024;
-  this.webkitFs = null;
-  this.apis = [];
-}
-OmniFS.prototype.init = function(api) {
-  var self2 = this;
-  if (this.apis.indexOf(api) !== -1) return;
-  this.apis.push(api);
-  return new Promise(function(resolve, reject) {
-    switch (api) {
-      case "WebKitFS":
-        if (!window.webkitRequestFileSystem)
-          return reject("webkitRequestFileSystem not supported here.");
-        window.webkitRequestFileSystem(window.PERSISTENT, this.webkitSize, function(fs) {
-          self2.webkitFs = fs;
-        }, reject);
-        break;
-    }
-  });
-};
-OmniFS.prototype.writeToChromeLegacyFS = function(fileName, textData) {
-  var self2 = this;
-  return new Promise(function(resolve, reject) {
-    if (!self2.webkitFs)
-      return reject("webkitRequestFileSystem not initialized.");
-    self2.webkitFs.root.getFile(fileName, { create: true }, function(fileEntry) {
-      fileEntry.createWriter(function(fileWriter) {
-        fileWriter.onwriteend = function() {
-          resolve("Saved via Chrome Legacy FS to" + fileEntry.toURL());
-        };
-        fileWriter.onerror = reject;
-        var blob = new Blob([textData], { type: "text/plain" });
-        fileWriter.write(blob);
-      }, reject);
-    }, reject);
-  });
-};
-OmniFS.prototype.readFromChromeLegacyFS = function(fileName) {
-  var self2 = this;
-  return new Promise(function(resolve, reject) {
-    if (!self2.webkitFs)
-      return reject("webkitRequestFileSystem not initialized.");
-    self2.webkitFs.root.getFile(fileName, { create: false }, function(fileEntry) {
-      fileEntry.file(function(file) {
-        var reader = new FileReader();
-        reader.onloadend = function() {
-          resolve(this.result);
-        };
-        reader.onerror = reject;
-        reader.readAsText(file);
-      }, reject);
-    }, reject);
-  });
-};
-OmniFS.prototype.prototypewriteToOPFS = function(fileName, content) {
-  return new Promise(function(resolve, reject) {
-    if (!navigator.storage || typeof navigator.storage.getDirectory != "function") {
-      return reject(new Error("OPFS wordt niet ondersteund door deze browser."));
-    }
-    navigator.storage.getDirectory().then(function(root) {
-      return root.getFileHandle(fileName, { create: true });
-    }).then(function(fileHandle) {
-      var currentWritable;
-      return fileHandle.createWritable().then(function(writable) {
-        currentWritable = writable;
-        return writable.write(content);
-      }).then(function() {
-        return currentWritable.close();
-      });
-    }).then(function() {
-      resolve("Data veilig opgeslagen in OPFS sandbox!");
-    })["catch"](function(error) {
-      reject(error);
-    });
-  });
-};
