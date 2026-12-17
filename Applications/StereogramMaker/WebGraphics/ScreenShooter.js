@@ -92,9 +92,19 @@ class ScreenShooter extends CanvasMaker {
 			mount.remove();
 		}
 	}
+}
 
-	ScreenShooter.CAPTURE_CLASS = "screenshooter-capture";
-	ScreenShooter.isInCapture = function (element) {
-		if (!element || typeof element.closest !== "function") return false;
-		return !!element.closest("." + ScreenShooter.CAPTURE_CLASS);
-	};}
+ScreenShooter.CAPTURE_CLASS = "screenshooter-capture";
+ScreenShooter.isInCapture = function (element) {
+	if (!element || typeof element.closest !== "function") return false;
+	return !!element.closest("." + ScreenShooter.CAPTURE_CLASS);
+};
+
+(function () {
+	var api = window.os && window.os.graphics;
+	if (api) {
+		api.ScreenShooter = ScreenShooter;
+		if (typeof api._resolveScreenshot === "function") api._resolveScreenshot();
+	}
+	if (window) window.ScreenShooter = ScreenShooter;
+})();
