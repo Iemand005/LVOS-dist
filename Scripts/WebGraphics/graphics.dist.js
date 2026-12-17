@@ -1,1 +1,507 @@
-function GraphicsBase(t,e){var r=null;if(t instanceof HTMLCanvasElement)r=t;else if(typeof t=="string"){var i=document.getElementById(t);i instanceof HTMLCanvasElement&&(r=i)}else r=document.createElement("canvas");if(!r)throw new Error("Object does not resolve to a canvas!");this.canvas=r;var n=this;this.canvas.onresize=function(){n.resize()},this.ctx=e?r.getContext(e):null}Object.defineProperties(GraphicsBase.prototype,{width:{get:function(){return this.canvas.width},set:function(t){typeof t=="number"&&(this.canvas.width=t)}},height:{get:function(){return this.canvas.height},set:function(t){typeof t=="number"&&(this.canvas.height=t)}}}),GraphicsBase.prototype.resize=function(t,e){if(typeof t>"u"||typeof e>"u"){const i=this.canvas.getBoundingClientRect();t=i.width,e=i.height}const r=window.devicePixelRatio||1;return this.width=t*r,this.height=e*r,r},GraphicsBase.prototype.downloadImage=function(t,e){var r=document.createElement("a");r.href=t,r.download=e||"untitled.jpeg",document.body.appendChild(r),r.click()},GraphicsBase.prototype.getDataUrl=function(t,e){return this.canvas.toDataURL("image/"+(t||"png"),e||1)},GraphicsBase.prototype.downloadCanvas=function(t){this.downloadImage(this.getDataUrl(),t)};function Graphics2D(t,e){GraphicsBase.call(this,t,e);const r=this.canvas.getContext("2d");if(!r)throw new Error("No 2d graphics??");this.ctx=r}Graphics2D.prototype=Object.create(GraphicsBase.prototype),Graphics2D.prototype.constructor=Graphics2D,Graphics2D.prototype.resize=function(t,e){const r=GraphicsBase.prototype.resize.call(this,t,e);return this.ctx.scale(r,r),r};function Graphics3D(t,e){if(GraphicsBase.call(this,t,e),e!=="2d"){if(this.gl=e==="webgl2"&&this.canvas.getContext("webgl2")||this.canvas.getContext("webgl")||this.canvas.getContext("experimental-webgl"),!this.gl)throw new Error("WebGL not supported!");this.gl.clearColor(0,0,0,0),this.buffers={position:[],indices:[],color:[]},this.renderTarget=null,this.blitProgram=null,this.blitBuffer=null,this.blitAttribLocation=-1,this.blitTextureLocation=null,this.hasDepthBuffer=!1,this.onrender=function(){}}}Graphics3D.prototype=Object.create(GraphicsBase.prototype),Graphics3D.prototype.constructor=Graphics3D;var mat4={create:function(){return[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},multiply:function(t,e,r){var i=e[0],n=e[1],o=e[2],s=e[3],g=e[4],h=e[5],l=e[6],a=e[7],p=e[8],v=e[9],u=e[10],T=e[11],y=e[12],c=e[13],f=e[14],d=e[15],m=r[0],b=r[1],L=r[2],B=r[3],U=r[4],I=r[5],_=r[6],C=r[7],A=r[8],R=r[9],E=r[10],P=r[11],F=r[12],S=r[13],x=r[14],w=r[15];return t[0]=i*m+g*b+p*L+y*B,t[1]=n*m+h*b+v*L+c*B,t[2]=o*m+l*b+u*L+f*B,t[3]=s*m+a*b+T*L+d*B,t[4]=i*U+g*I+p*_+y*C,t[5]=n*U+h*I+v*_+c*C,t[6]=o*U+l*I+u*_+f*C,t[7]=s*U+a*I+T*_+d*C,t[8]=i*A+g*R+p*E+y*P,t[9]=n*A+h*R+v*E+c*P,t[10]=o*A+l*R+u*E+f*P,t[11]=s*A+a*R+T*E+d*P,t[12]=i*F+g*S+p*x+y*w,t[13]=n*F+h*S+v*x+c*w,t[14]=o*F+l*S+u*x+f*w,t[15]=s*F+a*S+T*x+d*w,t},perspective:function(t,e,r,i,n){var o=1/Math.tan(e/2);if(t[0]=o/r,t[1]=0,t[2]=0,t[3]=0,t[4]=0,t[5]=o,t[6]=0,t[7]=0,t[8]=0,t[9]=0,t[11]=-1,t[12]=0,t[13]=0,t[15]=0,n==null||n===1/0)t[10]=-1,t[14]=-2*i;else{var s=1/(i-n);t[10]=(n+i)*s,t[14]=2*n*i*s}return t},translate:function(t,e,r){var i=r[0],n=r[1],o=r[2];return e===t?(t[12]=e[0]*i+e[4]*n+e[8]*o+e[12],t[13]=e[1]*i+e[5]*n+e[9]*o+e[13],t[14]=e[2]*i+e[6]*n+e[10]*o+e[14],t[15]=e[3]*i+e[7]*n+e[11]*o+e[15],t):(t[0]=e[0],t[1]=e[1],t[2]=e[2],t[3]=e[3],t[4]=e[4],t[5]=e[5],t[6]=e[6],t[7]=e[7],t[8]=e[8],t[9]=e[9],t[10]=e[10],t[11]=e[11],t[12]=e[0]*i+e[4]*n+e[8]*o+e[12],t[13]=e[1]*i+e[5]*n+e[9]*o+e[13],t[14]=e[2]*i+e[6]*n+e[10]*o+e[14],t[15]=e[3]*i+e[7]*n+e[11]*o+e[15],t)},rotate:function(t,e,r,i){var n=i[0],o=i[1],s=i[2],g=Math.sqrt(n*n+o*o+s*s);if(!g)return null;n/=g,o/=g,s/=g;var h=Math.sin(r),l=Math.cos(r),a=1-l,p=e[0],v=e[1],u=e[2],T=e[3],y=e[4],c=e[5],f=e[6],d=e[7],m=e[8],b=e[9],L=e[10],B=e[11],U=e[12],I=e[13],_=e[14],C=e[15],A=n*n*a+l,R=o*n*a+s*h,E=s*n*a-o*h,P=n*o*a-s*h,F=o*o*a+l,S=s*o*a+n*h,x=n*s*a+o*h,w=o*s*a-n*h,D=s*s*a+l;return t[0]=p*A+y*R+m*E,t[1]=v*A+c*R+b*E,t[2]=u*A+f*R+L*E,t[3]=T*A+d*R+B*E,t[4]=p*P+y*F+m*S,t[5]=v*P+c*F+b*S,t[6]=u*P+f*F+L*S,t[7]=T*P+d*F+B*S,t[8]=p*x+y*w+m*D,t[9]=v*x+c*w+b*D,t[10]=u*x+f*w+L*D,t[11]=T*x+d*w+B*D,t[12]=U,t[13]=I,t[14]=_,t[15]=C,t}};function Vector3D(t,e,r){this.x=0,this.y=0,this.z=0,typeof t=="number"?(this.x=t,e===void 0||r===void 0?(this.y=t,this.z=t):(this.y=e,this.z=r)):typeof t=="object"&&t.x&&t.y&&t.z&&(this.x=t.x,this.y=t.y,this.z=t.z)}Vector3D.prototype.div=function(t){return this.x/=t,this.y/=t,this.z/=t,this},Vector3D.prototype.normalize=function(){return this.div(this.x+this.y+this.z)},Graphics3D.prototype.clear=function(){var t=this.gl.COLOR_BUFFER_BIT;this.hasDepthBuffer&&(t|=this.gl.DEPTH_BUFFER_BIT),this.gl.clear(t)},Graphics3D.prototype.setClearColor=function(t,e,r,i){this.gl.clearColor(t,e,r,i)},Graphics3D.prototype.setRenderTarget=function(t){this.renderTarget=t},Graphics3D.prototype.initBlitResources=function(){if(this.blitProgram)return;const t=this.gl,e="attribute vec2 aPosition; varying vec2 vUv; void main() { vUv = aPosition * 0.5 + 0.5; gl_Position = vec4(aPosition, 0.0, 1.0); }",r="precision mediump float; uniform sampler2D uTexture; varying vec2 vUv; void main() { gl_FragColor = texture2D(uTexture, vUv); }",i=this.loadShader(t.VERTEX_SHADER,e),n=this.loadShader(t.FRAGMENT_SHADER,r);if(!i||!n)return console.warn("Failed to load shaders");const o=t.createProgram();if(t.attachShader(o,i),t.attachShader(o,n),t.linkProgram(o),!t.getProgramParameter(o,t.LINK_STATUS)){alert("Unable to initialize the blit shader program: "+t.getProgramInfoLog(o));return}this.blitProgram=o,this.blitAttribLocation=t.getAttribLocation(o,"aPosition"),this.blitTextureLocation=t.getUniformLocation(o,"uTexture"),this.blitBuffer=t.createBuffer(),t.bindBuffer(t.ARRAY_BUFFER,this.blitBuffer),t.bufferData(t.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),t.STATIC_DRAW)},Graphics3D.prototype.presentRenderTarget=function(){const t=this.gl;!this.renderTarget||!t||(this.blitProgram||this.initBlitResources(),!(!this.blitProgram||this.blitAttribLocation===-1)&&(t.bindFramebuffer(t.FRAMEBUFFER,null),t.viewport(0,0,t.canvas.width,t.canvas.height),t.disable(t.DEPTH_TEST),t.useProgram(this.blitProgram),t.bindBuffer(t.ARRAY_BUFFER,this.blitBuffer),t.vertexAttribPointer(this.blitAttribLocation,2,t.FLOAT,!1,0,0),t.enableVertexAttribArray(this.blitAttribLocation),t.activeTexture(t.TEXTURE0),t.bindTexture(t.TEXTURE_2D,this.renderTarget.colorTexture),t.uniform1i(this.blitTextureLocation,0),t.drawArrays(t.TRIANGLES,0,6)))},Graphics3D.prototype.loadShader=function(t,e){const r=this.gl.createShader(t);return r?(this.gl.shaderSource(r,e),this.gl.compileShader(r),this.gl.getShaderParameter(r,this.gl.COMPILE_STATUS)?r:(alert("An error occurred compiling the shaders: "+this.gl.getShaderInfoLog(r)),this.gl.deleteShader(r),null)):null},Graphics3D.prototype.initShaderProgram=function(t,e){const r=this.loadShader(this.gl.VERTEX_SHADER,t),i=this.loadShader(this.gl.FRAGMENT_SHADER,e);if(!r||!i)return;const n=this.gl.createProgram();return this.gl.attachShader(n,r),this.gl.attachShader(n,i),this.gl.linkProgram(n),this.gl.getProgramParameter(n,this.gl.LINK_STATUS)?n:(alert("Unable to initialize the shader program: "+this.gl.getProgramInfoLog(n)),null)},Graphics3D.prototype.loadShaders=function(t,e){const r=this.gl;this.shaderProgram=this.initShaderProgram(t,e);const i=r.createBuffer();r.bindBuffer(r.ARRAY_BUFFER,i);const n=[1,1,-1,1,1,-1,-1,-1];r.bufferData(r.ARRAY_BUFFER,new Float32Array(n),r.STATIC_DRAW),this.programInfo={program:this.shaderProgram,attribLocations:{vertexPosition:this.gl.getAttribLocation(this.shaderProgram,"aVertexPosition"),vertexColor:this.gl.getAttribLocation(this.shaderProgram,"aVertexColor")},uniformLocations:{projectionMatrix:this.gl.getUniformLocation(this.shaderProgram,"uProjectionMatrix"),modelViewMatrix:this.gl.getUniformLocation(this.shaderProgram,"uModelViewMatrix")}}};let deltaTime=0,then=0;function Camera(){this.rotation=new Vector3D}Graphics3D.prototype.drawScene=function(t,e,r){const i=this.gl;this.renderTarget?(i.bindFramebuffer(i.FRAMEBUFFER,this.renderTarget.framebuffer),i.viewport(0,0,this.renderTarget.width,this.renderTarget.height)):(i.bindFramebuffer(i.FRAMEBUFFER,null),i.viewport(0,0,i.canvas.width,i.canvas.height)),i.clearDepth(1),i.enable(i.DEPTH_TEST),i.depthFunc(i.LEQUAL),i.clear(i.COLOR_BUFFER_BIT|i.DEPTH_BUFFER_BIT),i.clearDepth(1);const o=45*Math.PI/180,s=i.canvas.clientWidth/i.canvas.clientHeight,g=.1,h=100,l=mat4.create();mat4.perspective(l,o,s,g,h);const a=mat4.create();mat4.translate(a,a,[-0,0,-6]),mat4.rotate(a,a,r.rotation.z,[0,0,1]),mat4.rotate(a,a,r.rotation.y,[0,1,0]),mat4.rotate(a,a,r.rotation.x,[1,0,0]);{const f=i.FLOAT,d=!1,m=0,b=0;i.bindBuffer(i.ARRAY_BUFFER,this.buffers.position),i.vertexAttribPointer(this.programInfo.attribLocations.vertexPosition,3,f,d,m,b),i.enableVertexAttribArray(this.programInfo.attribLocations.vertexPosition)}const p=4,v=i.FLOAT;this.programInfo.attribLocations.vertexColor!==-1&&(i.bindBuffer(i.ARRAY_BUFFER,this.buffers.color),i.vertexAttribPointer(this.programInfo.attribLocations.vertexColor,p,v,!1,0,0),i.enableVertexAttribArray(this.programInfo.attribLocations.vertexColor)),i.useProgram(this.programInfo.program),i.uniformMatrix4fv(this.programInfo.uniformLocations.projectionMatrix,!1,l),i.uniformMatrix4fv(this.programInfo.uniformLocations.modelViewMatrix,!1,a);{const f=i.UNSIGNED_SHORT;i.drawElements(i.TRIANGLES,36,f,0)}if(this.renderTarget&&typeof uploadDepthFrame=="function"&&typeof stereogramState<"u"&&stereogramState.depthSource==="generated"){const c=new Uint8Array(this.renderTarget.width*this.renderTarget.height*4);i.readPixels(0,0,this.renderTarget.width,this.renderTarget.height,i.RGBA,i.UNSIGNED_BYTE,c),uploadDepthFrame(c,this.renderTarget.width,this.renderTarget.height)}this.renderTarget&&this.presentRenderTarget()},Graphics3D.prototype.render=function(t){t*=.001,deltaTime=t-then,then=t,this.drawScene(this.programInfo,deltaTime),requestAnimationFrame(Graphics3D.prototype.render.bind(this))},Graphics3D.prototype.startRendering=function(){requestAnimationFrame(Graphics3D.prototype.render.bind(this))},Graphics3D.prototype.resize=function(t,e){const r=GraphicsBase.prototype.resize.call(this,t,e);return this.gl&&this.gl.viewport(0,0,this.canvas.width,this.canvas.height),r},(function(){var t=window.os&&window.os.graphics;t&&(t.GraphicsBase=GraphicsBase,t.Graphics=GraphicsBase,t.Graphics2D=Graphics2D,t.Graphics3D=Graphics3D,t._resolve())})();
+function GraphicsBase(element, context) {
+  var canvas = null;
+  if (element instanceof HTMLCanvasElement) canvas = element;
+  else if (typeof element === "string") {
+    var c = document.getElementById(element);
+    if (c instanceof HTMLCanvasElement) canvas = c;
+  } else canvas = document.createElement("canvas");
+  if (!canvas) throw new Error("Object does not resolve to a canvas!");
+  this.canvas = canvas;
+  var self = this;
+  this.canvas.onresize = function() {
+    self.resize();
+  };
+  this.ctx = context ? canvas.getContext(context) : null;
+}
+Object.defineProperties(GraphicsBase.prototype, {
+  width: {
+    get: function() {
+      return this.canvas.width;
+    },
+    set: function(width) {
+      if (typeof width === "number")
+        this.canvas.width = width;
+    }
+  },
+  height: {
+    get: function() {
+      return this.canvas.height;
+    },
+    set: function(height) {
+      if (typeof height === "number")
+        this.canvas.height = height;
+    }
+  }
+});
+GraphicsBase.prototype.resize = function(width, height) {
+  if (typeof width === "undefined" || typeof height === "undefined") {
+    const rect = this.canvas.getBoundingClientRect();
+    width = rect.width;
+    height = rect.height;
+  }
+  const dpr = window.devicePixelRatio || 1;
+  this.width = width * dpr;
+  this.height = height * dpr;
+  return dpr;
+};
+GraphicsBase.prototype.downloadImage = function(data, filename) {
+  var a = document.createElement("a");
+  a.href = data;
+  a.download = filename || "untitled.jpeg";
+  document.body.appendChild(a);
+  a.click();
+};
+GraphicsBase.prototype.getDataUrl = function(type, quality) {
+  return this.canvas.toDataURL("image/" + (type || "png"), quality || 1);
+};
+GraphicsBase.prototype.downloadCanvas = function(filename) {
+  this.downloadImage(this.getDataUrl(), filename);
+};
+function Graphics2D(element, context) {
+  GraphicsBase.call(this, element, context);
+  const ctx = this.canvas.getContext("2d");
+  if (!ctx) throw new Error("No 2d graphics??");
+  this.ctx = ctx;
+}
+Graphics2D.prototype = Object.create(GraphicsBase.prototype);
+Graphics2D.prototype.constructor = Graphics2D;
+Graphics2D.prototype.resize = function(width, height) {
+  const dpr = GraphicsBase.prototype.resize.call(this, width, height);
+  this.ctx.scale(dpr, dpr);
+  return dpr;
+};
+function Graphics3D(element, context) {
+  GraphicsBase.call(this, element, context);
+  if (context === "2d") return;
+  this.gl = context === "webgl2" && this.canvas.getContext("webgl2") || this.canvas.getContext("webgl") || this.canvas.getContext("experimental-webgl");
+  if (!this.gl) throw new Error("WebGL not supported!");
+  this.gl.clearColor(0, 0, 0, 0);
+  this.buffers = {
+    position: [],
+    indices: [],
+    color: []
+  };
+  this.renderTarget = null;
+  this.blitProgram = null;
+  this.blitBuffer = null;
+  this.blitAttribLocation = -1;
+  this.blitTextureLocation = null;
+  this.hasDepthBuffer = false;
+  this.onrender = function() {
+  };
+}
+Graphics3D.prototype = Object.create(GraphicsBase.prototype);
+Graphics3D.prototype.constructor = Graphics3D;
+var mat4 = {
+  create: function() {
+    return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  },
+  multiply: function(out, a, b) {
+    var a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+    var a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+    var a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+    var a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+    var b00 = b[0], b01 = b[1], b02 = b[2], b03 = b[3];
+    var b10 = b[4], b11 = b[5], b12 = b[6], b13 = b[7];
+    var b20 = b[8], b21 = b[9], b22 = b[10], b23 = b[11];
+    var b30 = b[12], b31 = b[13], b32 = b[14], b33 = b[15];
+    out[0] = a00 * b00 + a10 * b01 + a20 * b02 + a30 * b03;
+    out[1] = a01 * b00 + a11 * b01 + a21 * b02 + a31 * b03;
+    out[2] = a02 * b00 + a12 * b01 + a22 * b02 + a32 * b03;
+    out[3] = a03 * b00 + a13 * b01 + a23 * b02 + a33 * b03;
+    out[4] = a00 * b10 + a10 * b11 + a20 * b12 + a30 * b13;
+    out[5] = a01 * b10 + a11 * b11 + a21 * b12 + a31 * b13;
+    out[6] = a02 * b10 + a12 * b11 + a22 * b12 + a32 * b13;
+    out[7] = a03 * b10 + a13 * b11 + a23 * b12 + a33 * b13;
+    out[8] = a00 * b20 + a10 * b21 + a20 * b22 + a30 * b23;
+    out[9] = a01 * b20 + a11 * b21 + a21 * b22 + a31 * b23;
+    out[10] = a02 * b20 + a12 * b21 + a22 * b22 + a32 * b23;
+    out[11] = a03 * b20 + a13 * b21 + a23 * b22 + a33 * b23;
+    out[12] = a00 * b30 + a10 * b31 + a20 * b32 + a30 * b33;
+    out[13] = a01 * b30 + a11 * b31 + a21 * b32 + a31 * b33;
+    out[14] = a02 * b30 + a12 * b31 + a22 * b32 + a32 * b33;
+    out[15] = a03 * b30 + a13 * b31 + a23 * b32 + a33 * b33;
+    return out;
+  },
+  perspective: function(out, fovy, aspect, near, far) {
+    var f = 1 / Math.tan(fovy / 2);
+    out[0] = f / aspect;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    out[4] = 0;
+    out[5] = f;
+    out[6] = 0;
+    out[7] = 0;
+    out[8] = 0;
+    out[9] = 0;
+    out[11] = -1;
+    out[12] = 0;
+    out[13] = 0;
+    out[15] = 0;
+    if (far == null || far === Infinity) {
+      out[10] = -1;
+      out[14] = -2 * near;
+    } else {
+      var nf = 1 / (near - far);
+      out[10] = (far + near) * nf;
+      out[14] = 2 * far * near * nf;
+    }
+    return out;
+  },
+  translate: function(out, a, v) {
+    var x = v[0], y = v[1], z = v[2];
+    if (a === out) {
+      out[12] = a[0] * x + a[4] * y + a[8] * z + a[12];
+      out[13] = a[1] * x + a[5] * y + a[9] * z + a[13];
+      out[14] = a[2] * x + a[6] * y + a[10] * z + a[14];
+      out[15] = a[3] * x + a[7] * y + a[11] * z + a[15];
+      return out;
+    }
+    out[0] = a[0];
+    out[1] = a[1];
+    out[2] = a[2];
+    out[3] = a[3];
+    out[4] = a[4];
+    out[5] = a[5];
+    out[6] = a[6];
+    out[7] = a[7];
+    out[8] = a[8];
+    out[9] = a[9];
+    out[10] = a[10];
+    out[11] = a[11];
+    out[12] = a[0] * x + a[4] * y + a[8] * z + a[12];
+    out[13] = a[1] * x + a[5] * y + a[9] * z + a[13];
+    out[14] = a[2] * x + a[6] * y + a[10] * z + a[14];
+    out[15] = a[3] * x + a[7] * y + a[11] * z + a[15];
+    return out;
+  },
+  rotate: function(out, a, rad, axis) {
+    var x = axis[0], y = axis[1], z = axis[2];
+    var len = Math.sqrt(x * x + y * y + z * z);
+    if (!len) return null;
+    x /= len;
+    y /= len;
+    z /= len;
+    var s = Math.sin(rad);
+    var c = Math.cos(rad);
+    var t = 1 - c;
+    var a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+    var a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+    var a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+    var a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+    var b00 = x * x * t + c;
+    var b01 = y * x * t + z * s;
+    var b02 = z * x * t - y * s;
+    var b10 = x * y * t - z * s;
+    var b11 = y * y * t + c;
+    var b12 = z * y * t + x * s;
+    var b20 = x * z * t + y * s;
+    var b21 = y * z * t - x * s;
+    var b22 = z * z * t + c;
+    out[0] = a00 * b00 + a10 * b01 + a20 * b02;
+    out[1] = a01 * b00 + a11 * b01 + a21 * b02;
+    out[2] = a02 * b00 + a12 * b01 + a22 * b02;
+    out[3] = a03 * b00 + a13 * b01 + a23 * b02;
+    out[4] = a00 * b10 + a10 * b11 + a20 * b12;
+    out[5] = a01 * b10 + a11 * b11 + a21 * b12;
+    out[6] = a02 * b10 + a12 * b11 + a22 * b12;
+    out[7] = a03 * b10 + a13 * b11 + a23 * b12;
+    out[8] = a00 * b20 + a10 * b21 + a20 * b22;
+    out[9] = a01 * b20 + a11 * b21 + a21 * b22;
+    out[10] = a02 * b20 + a12 * b21 + a22 * b22;
+    out[11] = a03 * b20 + a13 * b21 + a23 * b22;
+    out[12] = a30;
+    out[13] = a31;
+    out[14] = a32;
+    out[15] = a33;
+    return out;
+  }
+};
+function Vector3D(x, y, z) {
+  this.x = 0;
+  this.y = 0;
+  this.z = 0;
+  if (typeof x === "number") {
+    this.x = x;
+    if (y === void 0 || z === void 0)
+      this.y = x, this.z = x;
+    else this.y = y, this.z = z;
+  } else if (typeof x == "object" && x.x && x.y && x.z) {
+    this.x = x.x, this.y = x.y, this.z = x.z;
+  }
+}
+Vector3D.prototype.div = function(amount) {
+  this.x /= amount, this.y /= amount, this.z /= amount;
+  return this;
+};
+Vector3D.prototype.normalize = function() {
+  return this.div(this.x + this.y + this.z);
+};
+Graphics3D.prototype.clear = function() {
+  var mask = this.gl.COLOR_BUFFER_BIT;
+  if (this.hasDepthBuffer) mask |= this.gl.DEPTH_BUFFER_BIT;
+  this.gl.clear(mask);
+};
+Graphics3D.prototype.setClearColor = function(red, green, blue, alpha) {
+  this.gl.clearColor(red, green, blue, alpha);
+};
+Graphics3D.prototype.setRenderTarget = function(renderTarget) {
+  this.renderTarget = renderTarget;
+};
+Graphics3D.prototype.initBlitResources = function() {
+  if (this.blitProgram) return;
+  const gl = this.gl;
+  const vsSource = "attribute vec2 aPosition; varying vec2 vUv; void main() { vUv = aPosition * 0.5 + 0.5; gl_Position = vec4(aPosition, 0.0, 1.0); }";
+  const fsSource = "precision mediump float; uniform sampler2D uTexture; varying vec2 vUv; void main() { gl_FragColor = texture2D(uTexture, vUv); }";
+  const vertexShader = this.loadShader(gl.VERTEX_SHADER, vsSource);
+  const fragmentShader = this.loadShader(gl.FRAGMENT_SHADER, fsSource);
+  if (!vertexShader || !fragmentShader) return console.warn("Failed to load shaders");
+  const program = gl.createProgram();
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    alert(
+      "Unable to initialize the blit shader program: " + gl.getProgramInfoLog(program)
+    );
+    return;
+  }
+  this.blitProgram = program;
+  this.blitAttribLocation = gl.getAttribLocation(program, "aPosition");
+  this.blitTextureLocation = gl.getUniformLocation(program, "uTexture");
+  this.blitBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, this.blitBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+};
+Graphics3D.prototype.presentRenderTarget = function() {
+  const gl = this.gl;
+  if (!this.renderTarget || !gl) return;
+  if (!this.blitProgram) this.initBlitResources();
+  if (!this.blitProgram || this.blitAttribLocation === -1) return;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(this.blitProgram);
+  gl.bindBuffer(gl.ARRAY_BUFFER, this.blitBuffer);
+  gl.vertexAttribPointer(this.blitAttribLocation, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(this.blitAttribLocation);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, this.renderTarget.colorTexture);
+  gl.uniform1i(this.blitTextureLocation, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+};
+Graphics3D.prototype.loadShader = function(type, source) {
+  const shader = this.gl.createShader(type);
+  if (!shader) return null;
+  this.gl.shaderSource(shader, source);
+  this.gl.compileShader(shader);
+  if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
+    alert(
+      "An error occurred compiling the shaders: " + this.gl.getShaderInfoLog(shader)
+    );
+    this.gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+};
+Graphics3D.prototype.initShaderProgram = function(vsSource, fsSource) {
+  const vertexShader = this.loadShader(this.gl.VERTEX_SHADER, vsSource);
+  const fragmentShader = this.loadShader(this.gl.FRAGMENT_SHADER, fsSource);
+  if (!vertexShader || !fragmentShader) return;
+  const shaderProgram = this.gl.createProgram();
+  this.gl.attachShader(shaderProgram, vertexShader);
+  this.gl.attachShader(shaderProgram, fragmentShader);
+  this.gl.linkProgram(shaderProgram);
+  if (!this.gl.getProgramParameter(shaderProgram, this.gl.LINK_STATUS)) {
+    alert(
+      "Unable to initialize the shader program: " + this.gl.getProgramInfoLog(shaderProgram)
+    );
+    return null;
+  }
+  return shaderProgram;
+};
+Graphics3D.prototype.loadShaders = function(vsSource, fsSource) {
+  const gl = this.gl;
+  this.shaderProgram = this.initShaderProgram(vsSource, fsSource);
+  const positionBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+  const positions = [1, 1, -1, 1, 1, -1, -1, -1];
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+  this.programInfo = {
+    program: this.shaderProgram,
+    attribLocations: {
+      vertexPosition: this.gl.getAttribLocation(
+        this.shaderProgram,
+        "aVertexPosition"
+      ),
+      vertexColor: this.gl.getAttribLocation(this.shaderProgram, "aVertexColor")
+    },
+    uniformLocations: {
+      projectionMatrix: this.gl.getUniformLocation(
+        this.shaderProgram,
+        "uProjectionMatrix"
+      ),
+      modelViewMatrix: this.gl.getUniformLocation(
+        this.shaderProgram,
+        "uModelViewMatrix"
+      )
+    }
+  };
+};
+let deltaTime = 0;
+let then = 0;
+function Camera() {
+  this.rotation = new Vector3D();
+}
+Graphics3D.prototype.drawScene = function(programInfo, deltaTime2, camera) {
+  const gl = this.gl;
+  if (this.renderTarget) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.renderTarget.framebuffer);
+    gl.viewport(0, 0, this.renderTarget.width, this.renderTarget.height);
+  } else {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+  }
+  gl.clearDepth(1);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearDepth(1);
+  const fov = 45;
+  const fieldOfView = fov * Math.PI / 180;
+  const aspect = gl.canvas.clientWidth / gl.canvas.clientHeight;
+  const zNear = 0.1;
+  const zFar = 100;
+  const projectionMatrix = mat4.create();
+  mat4.perspective(projectionMatrix, fieldOfView, aspect, zNear, zFar);
+  const modelViewMatrix = mat4.create();
+  mat4.translate(
+    modelViewMatrix,
+    // destination matrix
+    modelViewMatrix,
+    // matrix to translate
+    [-0, 0, -6]
+  );
+  mat4.rotate(
+    modelViewMatrix,
+    // destination matrix
+    modelViewMatrix,
+    // matrix to rotate
+    camera.rotation.z,
+    // amount to rotate in radians
+    [0, 0, 1]
+  );
+  mat4.rotate(
+    modelViewMatrix,
+    // destination matrix
+    modelViewMatrix,
+    // matrix to rotate
+    camera.rotation.y,
+    // amount to rotate in radians
+    [0, 1, 0]
+  );
+  mat4.rotate(
+    modelViewMatrix,
+    // destination matrix
+    modelViewMatrix,
+    // matrix to rotate
+    camera.rotation.x,
+    // amount to rotate in radians
+    [1, 0, 0]
+  );
+  {
+    const numComponents2 = 3;
+    const type2 = gl.FLOAT;
+    const normalize2 = false;
+    const stride2 = 0;
+    const offset2 = 0;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers.position);
+    gl.vertexAttribPointer(
+      this.programInfo.attribLocations.vertexPosition,
+      numComponents2,
+      type2,
+      normalize2,
+      stride2,
+      offset2
+    );
+    gl.enableVertexAttribArray(this.programInfo.attribLocations.vertexPosition);
+  }
+  const numComponents = 4;
+  const type = gl.FLOAT;
+  const normalize = false;
+  const stride = 0;
+  const offset = 0;
+  if (this.programInfo.attribLocations.vertexColor !== -1) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers.color);
+    gl.vertexAttribPointer(
+      this.programInfo.attribLocations.vertexColor,
+      numComponents,
+      type,
+      normalize,
+      stride,
+      offset
+    );
+    gl.enableVertexAttribArray(this.programInfo.attribLocations.vertexColor);
+  }
+  gl.useProgram(this.programInfo.program);
+  gl.uniformMatrix4fv(
+    this.programInfo.uniformLocations.projectionMatrix,
+    false,
+    projectionMatrix
+  );
+  gl.uniformMatrix4fv(
+    this.programInfo.uniformLocations.modelViewMatrix,
+    false,
+    modelViewMatrix
+  );
+  {
+    const vertexCount = 36;
+    const type2 = gl.UNSIGNED_SHORT;
+    const offset2 = 0;
+    gl.drawElements(gl.TRIANGLES, vertexCount, type2, offset2);
+  }
+  if (this.renderTarget && typeof uploadDepthFrame === "function" && typeof stereogramState !== "undefined" && stereogramState.depthSource === "generated") {
+    const pixels = new Uint8Array(
+      this.renderTarget.width * this.renderTarget.height * 4
+    );
+    gl.readPixels(
+      0,
+      0,
+      this.renderTarget.width,
+      this.renderTarget.height,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      pixels
+    );
+    uploadDepthFrame(pixels, this.renderTarget.width, this.renderTarget.height);
+  }
+  if (this.renderTarget) {
+    this.presentRenderTarget();
+  }
+};
+Graphics3D.prototype.render = function(now) {
+  now *= 1e-3;
+  deltaTime = now - then;
+  then = now;
+  this.drawScene(this.programInfo, deltaTime);
+  requestAnimationFrame(Graphics3D.prototype.render.bind(this));
+};
+Graphics3D.prototype.startRendering = function() {
+  requestAnimationFrame(Graphics3D.prototype.render.bind(this));
+};
+Graphics3D.prototype.resize = function(width, height) {
+  const dpr = GraphicsBase.prototype.resize.call(this, width, height);
+  if (this.gl)
+    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+  return dpr;
+};
+(function() {
+  var api = window.os && window.os.graphics;
+  if (!api) return;
+  api.GraphicsBase = GraphicsBase;
+  api.Graphics = GraphicsBase;
+  api.Graphics2D = Graphics2D;
+  api.Graphics3D = Graphics3D;
+  api._resolve();
+})();
