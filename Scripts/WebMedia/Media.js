@@ -28,17 +28,34 @@ function Media() {
  * @param {(stream:MediaStream)=>void} callback
  * @param {(exception:any)=>void} [onError]
  */
-Media.prototype.getMicrophoneStream = function(callback, onError) {
+Media.prototype.getMicrophoneStream = function(callback, onError, deviceId) {
 	if (typeof onError !== "function") onError = function(ex) {
 		console.error("Failed to get microphone stream", ex);
 	}
+	var audioConstraints = true;
+	if (deviceId) audioConstraints = { deviceId: { exact: deviceId } };
 	try {
 		if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
-			navigator.mediaDevices.getUserMedia({ audio: true }).then(callback).catch(onError);
-		else if (navigator.getUserMedia) navigator.getUserMedia({audio: true, video: false}, callback, onError);
+			navigator.mediaDevices.getUserMedia({ audio: audioConstraints }).then(callback).catch(onError);
+		else if (navigator.getUserMedia) navigator.getUserMedia({audio: audioConstraints, video: false}, callback, onError);
 	} catch (error) {
 		console.error("Microphone access denied or failed:", error);
 	}
+}
+
+Media.prototype.enumerateAudioInputs = function(callback) {
+	if (typeof callback !== "function") return;
+	if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== "function") {
+		callback([]);
+		return;
+	}
+	navigator.mediaDevices.enumerateDevices().then(function(devices) {
+		var inputs = [];
+		for (var i = 0; i < devices.length; i++) {
+			if (devices[i].kind === "audioinput") inputs.push(devices[i]);
+		}
+		callback(inputs);
+	}).catch(function() { callback([]); });
 }
 
 Media.prototype.getDisplayStream = function() {
