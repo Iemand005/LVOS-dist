@@ -156,5 +156,3 @@ class CanvasMaker extends Graphics3D {
 		if (this.onDraw) this.onDraw(t);
 	}
 }
-
-const canvasMaker = new CanvasMaker;
