@@ -1,1 +1,104 @@
-class ScreenShooter extends CanvasMaker{constructor(){super(new OffscreenCanvas(1e3,1e3),"2d")}async screenshotElement(t,{debug:v=!1}={}){if(typeof CanvasRenderingContext2D.prototype.drawElementImage!="function")throw new Error("html-in-canvas unavailable");const r=t.getBoundingClientRect(),o=Math.max(1,Math.ceil(r.width)),n=Math.max(1,Math.ceil(r.height)),c=this.resize(o,n),h=this.canvas.width,d=this.canvas.height,e=document.createElement("canvas");e.setAttribute("layoutsubtree",""),e.width=h,e.height=d,e.style.cssText=`position:fixed;top:0;left:0;width:${o}px;height:${n}px;z-index:-2147483647;pointer-events:none`,document.body.appendChild(e);const l=e.getContext("2d"),f=t.parentNode,i=document.createComment("screenshot-placeholder");f.insertBefore(i,t);const u=t.getAttribute("style"),p=t.hasAttribute("drawable"),w=(a,x)=>{if(typeof a.moveBefore!="function")throw new Error("moveBefore() unavailable");a.moveBefore(t,x)},m=()=>new Promise(a=>{requestAnimationFrame(()=>{setTimeout(a,50)})});try{w(e,null),t.setAttribute("drawable",""),t instanceof HTMLElement&&Object.assign(t.style,{boxSizing:"border-box",width:`${o}px`,height:`${n}px`,minWidth:`${o}px`,maxWidth:`${o}px`,minHeight:`${n}px`,maxHeight:`${n}px`,margin:"0",flex:"none"}),await document.fonts.ready,await m(),await m(),l.setTransform(c,0,0,c,0,0),l.drawElementImage(t,0,0,o,n),this.ctx.setTransform(1,0,0,1,0,0),this.ctx.clearRect(0,0,h,d),this.ctx.drawImage(e,0,0),this.downloadCanvas()}finally{w(f,i),i.remove(),u===null?t.removeAttribute("style"):t.setAttribute("style",u),p||t.removeAttribute("drawable"),e.remove()}}}(function(){var s=window.os&&window.os.graphics;s&&(s.ScreenShooter=ScreenShooter,typeof s._resolveScreenshot=="function"&&s._resolveScreenshot()),window&&(window.ScreenShooter=ScreenShooter)})();
+class ScreenShooter extends CanvasMaker {
+  constructor() {
+    super(new OffscreenCanvas(1e3, 1e3), "2d");
+  }
+  async screenshotElement(element, { debug = false } = {}) {
+    if (typeof CanvasRenderingContext2D.prototype.drawElementImage !== "function")
+      throw new Error("html-in-canvas unavailable");
+    const rect = element.getBoundingClientRect();
+    const cssW = Math.max(1, Math.ceil(rect.width));
+    const cssH = Math.max(1, Math.ceil(rect.height));
+    const dpr = this.resize(cssW, cssH);
+    const outW = this.canvas.width;
+    const outH = this.canvas.height;
+    const mount = document.createElement("canvas");
+    mount.setAttribute("layoutsubtree", "");
+    mount.width = outW;
+    mount.height = outH;
+    mount.style.cssText = `position:fixed;top:0;left:0;width:${cssW}px;height:${cssH}px;z-index:-2147483647;pointer-events:none`;
+    document.body.appendChild(mount);
+    const mountCtx = mount.getContext("2d");
+    const parent = element.parentNode;
+    const placeholder = document.createComment("screenshot-placeholder");
+    parent.insertBefore(placeholder, element);
+    const savedStyle = element.getAttribute("style");
+    const hadDrawable = element.hasAttribute("drawable");
+    const hiddenFaces = [];
+    function hideInactiveFaces(root) {
+      if (!root || typeof root.querySelectorAll !== "function") return;
+      var flippers = root.querySelectorAll(".window-tweaker-flipper");
+      for (var i = 0; i < flippers.length; i++) {
+        var flipper = flippers[i];
+        var flipped = flipper.classList.contains("flipped");
+        var front = flipper.querySelector(".window-tweaker-front");
+        var back = flipper.querySelector(".window-tweaker-back");
+        if (!flipped && back) {
+          hiddenFaces.push({ el: back, prev: back.style.visibility });
+          back.style.visibility = "hidden";
+        }
+        if (flipped && front) {
+          hiddenFaces.push({ el: front, prev: front.style.visibility });
+          front.style.visibility = "hidden";
+        }
+      }
+    }
+    const move = (to, ref) => {
+      if (typeof to.moveBefore !== "function")
+        throw new Error("moveBefore() unavailable");
+      to.moveBefore(element, ref);
+    };
+    const frame = () => new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        setTimeout(resolve, 50);
+      });
+    });
+    try {
+      move(mount, null);
+      element.setAttribute("drawable", "");
+      hideInactiveFaces(element);
+      if (element instanceof HTMLElement) {
+        Object.assign(element.style, {
+          boxSizing: "border-box",
+          width: `${cssW}px`,
+          height: `${cssH}px`,
+          minWidth: `${cssW}px`,
+          maxWidth: `${cssW}px`,
+          minHeight: `${cssH}px`,
+          maxHeight: `${cssH}px`,
+          margin: "0",
+          flex: "none"
+        });
+      }
+      await document.fonts.ready;
+      await frame();
+      await frame();
+      mountCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mountCtx.drawElementImage(element, 0, 0, cssW, cssH);
+      this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      this.ctx.clearRect(0, 0, outW, outH);
+      this.ctx.drawImage(mount, 0, 0);
+      this.downloadCanvas();
+    } finally {
+      for (var hf = 0; hf < hiddenFaces.length; hf++) {
+        hiddenFaces[hf].el.style.visibility = hiddenFaces[hf].prev;
+      }
+      move(parent, placeholder);
+      placeholder.remove();
+      if (savedStyle === null)
+        element.removeAttribute("style");
+      else
+        element.setAttribute("style", savedStyle);
+      if (!hadDrawable)
+        element.removeAttribute("drawable");
+      mount.remove();
+    }
+  }
+}
+(function() {
+  var api = window.os && window.os.graphics;
+  if (api) {
+    api.ScreenShooter = ScreenShooter;
+    if (typeof api._resolveScreenshot === "function") api._resolveScreenshot();
+  }
+  if (window) window.ScreenShooter = ScreenShooter;
+})();

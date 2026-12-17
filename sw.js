@@ -12,7 +12,7 @@
 //    HTML and the bundles always come from the same build.
 //  - Unstamped (BUILD_ID still starts with "__"): dev mode. The worker does no caching at all.
 
-const BUILD_ID = 'b8d60adc8a';
+const BUILD_ID = 'd318ab70e4';
 const DEV = BUILD_ID.indexOf('__') === 0;
 
 const STATIC_CACHE = 'lvos-static-' + BUILD_ID;

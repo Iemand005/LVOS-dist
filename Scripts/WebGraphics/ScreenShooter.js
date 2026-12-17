@@ -32,6 +32,29 @@ class ScreenShooter extends CanvasMaker {
 		const savedStyle = element.getAttribute("style");
 		const hadDrawable = element.hasAttribute("drawable");
 
+		// WindowTweaker keeps a back face in the DOM that is normally hidden by
+		// 3D backface-visibility. Canvas capture can flatten that transform and
+		// show the back face, so hide the inactive face while capturing.
+		const hiddenFaces = [];
+		function hideInactiveFaces(root) {
+			if (!root || typeof root.querySelectorAll !== "function") return;
+			var flippers = root.querySelectorAll(".window-tweaker-flipper");
+			for (var i = 0; i < flippers.length; i++) {
+				var flipper = flippers[i];
+				var flipped = flipper.classList.contains("flipped");
+				var front = flipper.querySelector(".window-tweaker-front");
+				var back = flipper.querySelector(".window-tweaker-back");
+				if (!flipped && back) {
+					hiddenFaces.push({ el: back, prev: back.style.visibility });
+					back.style.visibility = "hidden";
+				}
+				if (flipped && front) {
+					hiddenFaces.push({ el: front, prev: front.style.visibility });
+					front.style.visibility = "hidden";
+				}
+			}
+		}
+
 		const move = (to, ref) => {
 			if (typeof to.moveBefore !== "function")
 				throw new Error("moveBefore() unavailable");
@@ -49,6 +72,8 @@ class ScreenShooter extends CanvasMaker {
 			move(mount, null);
 
 			element.setAttribute("drawable", "");
+
+			hideInactiveFaces(element);
 
 			if (element instanceof HTMLElement) {
 				Object.assign(element.style, {
@@ -77,6 +102,9 @@ class ScreenShooter extends CanvasMaker {
 
 			this.downloadCanvas();
 		} finally {
+			for (var hf = 0; hf < hiddenFaces.length; hf++) {
+				hiddenFaces[hf].el.style.visibility = hiddenFaces[hf].prev;
+			}
 			move(parent, placeholder);
 			placeholder.remove();
 
