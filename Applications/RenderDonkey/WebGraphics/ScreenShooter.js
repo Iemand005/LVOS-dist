@@ -92,3 +92,12 @@ class ScreenShooter extends CanvasMaker {
 		}
 	}
 }
+
+(function () {
+	var api = window.os && window.os.graphics;
+	if (api) {
+		api.ScreenShooter = ScreenShooter;
+		if (typeof api._resolveScreenshot === "function") api._resolveScreenshot();
+	}
+	if (window) window.ScreenShooter = ScreenShooter;
+})();
