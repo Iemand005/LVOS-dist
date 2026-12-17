@@ -23,6 +23,7 @@ class ScreenShooter extends CanvasMaker {
 			`z-index:-2147483647;pointer-events:none`;
 
 		document.body.appendChild(mount);
+		mount.classList.add("screenshooter-capture");
 
 		const mountCtx = mount.getContext("2d");
 		const parent = element.parentNode;
@@ -31,28 +32,6 @@ class ScreenShooter extends CanvasMaker {
 
 		const savedStyle = element.getAttribute("style");
 		const hadDrawable = element.hasAttribute("drawable");
-
-		// WindowTweaker keeps a back face in the DOM that is normally hidden by
-		// 3D backface-visibility. Canvas capture can flatten that transform and
-		// show the back face, so hide the inactive face while capturing.
-		const hiddenFaces = [];
-		function hideInactiveFaces(root) {
-			if (!root || typeof root.querySelectorAll !== "function") return;
-			const flippers = root.querySelectorAll(".window-tweaker-flipper");
-			flippers.forEach(flipper => {
-				const flipped = flipper.classList.contains("flipped");
-				const front = flipper.querySelector(".window-tweaker-front");
-				const back = flipper.querySelector(".window-tweaker-back");
-				if (!flipped && back) {
-					hiddenFaces.push({ el: back, prev: back.style.visibility });
-					back.style.visibility = "hidden";
-				}
-				if (flipped && front) {
-					hiddenFaces.push({ el: front, prev: front.style.visibility });
-					front.style.visibility = "hidden";
-				}
-			});
-		}
 
 		const move = (to, ref) => {
 			if (typeof to.moveBefore !== "function")
@@ -71,8 +50,6 @@ class ScreenShooter extends CanvasMaker {
 			move(mount, null);
 
 			element.setAttribute("drawable", "");
-
-			hideInactiveFaces(element);
 
 			if (element instanceof HTMLElement) {
 				Object.assign(element.style, {
@@ -101,7 +78,6 @@ class ScreenShooter extends CanvasMaker {
 
 			this.downloadCanvas();
 		} finally {
-			hiddenFaces.forEach(item => { item.el.style.visibility = item.prev; });
 			move(parent, placeholder);
 			placeholder.remove();
 
@@ -116,4 +92,9 @@ class ScreenShooter extends CanvasMaker {
 			mount.remove();
 		}
 	}
-}
+
+	ScreenShooter.CAPTURE_CLASS = "screenshooter-capture";
+	ScreenShooter.isInCapture = function (element) {
+		if (!element || typeof element.closest !== "function") return false;
+		return !!element.closest("." + ScreenShooter.CAPTURE_CLASS);
+	};}
