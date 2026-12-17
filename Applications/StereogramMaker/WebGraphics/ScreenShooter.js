@@ -2,6 +2,16 @@ class ScreenShooter extends CanvasMaker {
 	constructor() {
 		super(new OffscreenCanvas(1000, 1000), "2d");
 	}
+}
+
+// Attach to global window object so DesktopManager.getScreenShooter() can find it
+window.ScreenShooter = ScreenShooter;
+
+	// Attach to global window object so DesktopManager.getScreenShooter() can find it
+	window.ScreenShooter = ScreenShooter;
+
+	// Attach to global window object so DesktopManager.getScreenShooter() can find it
+	window.ScreenShooter = ScreenShooter;
 
 	async screenshotElement(element, { debug = false } = {}) {
 		if (typeof CanvasRenderingContext2D.prototype.drawElementImage !== "function")

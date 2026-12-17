@@ -157,4 +157,9 @@ class CanvasMaker extends Graphics3D {
 	}
 }
 
-const canvasMaker = new CanvasMaker;
+(function () {
+	var api = window.os && window.os.graphics;
+	if (!api) return;
+	api.CanvasMaker = CanvasMaker;
+	if (typeof api._resolveCanvas === "function") api._resolveCanvas();
+})();
