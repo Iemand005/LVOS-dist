@@ -38,12 +38,11 @@ class ScreenShooter extends CanvasMaker {
 		const hiddenFaces = [];
 		function hideInactiveFaces(root) {
 			if (!root || typeof root.querySelectorAll !== "function") return;
-			var flippers = root.querySelectorAll(".window-tweaker-flipper");
-			for (var i = 0; i < flippers.length; i++) {
-				var flipper = flippers[i];
-				var flipped = flipper.classList.contains("flipped");
-				var front = flipper.querySelector(".window-tweaker-front");
-				var back = flipper.querySelector(".window-tweaker-back");
+			const flippers = root.querySelectorAll(".window-tweaker-flipper");
+			flippers.forEach(flipper => {
+				const flipped = flipper.classList.contains("flipped");
+				const front = flipper.querySelector(".window-tweaker-front");
+				const back = flipper.querySelector(".window-tweaker-back");
 				if (!flipped && back) {
 					hiddenFaces.push({ el: back, prev: back.style.visibility });
 					back.style.visibility = "hidden";
@@ -52,7 +51,7 @@ class ScreenShooter extends CanvasMaker {
 					hiddenFaces.push({ el: front, prev: front.style.visibility });
 					front.style.visibility = "hidden";
 				}
-			}
+			});
 		}
 
 		const move = (to, ref) => {
@@ -102,9 +101,7 @@ class ScreenShooter extends CanvasMaker {
 
 			this.downloadCanvas();
 		} finally {
-			for (var hf = 0; hf < hiddenFaces.length; hf++) {
-				hiddenFaces[hf].el.style.visibility = hiddenFaces[hf].prev;
-			}
+			hiddenFaces.forEach(item => { item.el.style.visibility = item.prev; });
 			move(parent, placeholder);
 			placeholder.remove();
 
