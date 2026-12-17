@@ -30,9 +30,19 @@
 	box-sizing: border-box;
 	width: 80px;
 	height: 88px;
-	padding: 8px;
+	padding: 8px 0;
 	border: 1px solid transparent;
 	text-align: center;
+}
+
+.folder-content li label {
+	max-width: 100%;
+    text-overflow: ellipsis;
+    overflow: hidden;
+	
+	line-height: 16px;
+
+	font-size: smaller;
 }
 
 .folder-content li img {
