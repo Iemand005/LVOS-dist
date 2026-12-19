@@ -21,8 +21,7 @@ class Aura {
 
 	async getAuraDevice(requestPermission = false) {
 		if (await this.tryReopenAuraDevice()) return true;
-		if (!requestPermission) return false;
-		return await this.requestAuraPermission();
+		return requestPermission ? await this.requestAuraPermission() : false;
 	}
 	
 	async requestAuraPermission() {
