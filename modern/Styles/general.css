@@ -1,0 +1,196 @@
+
+/***************************\
+ * General design by Lasse *
+ * Copyright: Lasse © 2023 *
+ * Modified on: 18/06/2026 *
+\***************************/
+
+html, body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+	height: 100%;
+}
+
+/** {*/
+/*    transition: color 100ms ease-in-out, background-color 90ms ease-out;*/
+/*}*/
+
+h1 {
+    margin: 0;
+}
+
+button, .button, input, select {
+    cursor: pointer;
+	background-color: #ffffff38;
+	border: 1px solid #ffffff70;
+	border-radius: 5px;
+    user-select: none;
+}
+
+.blur button,
+.blur .button,
+.blur input:not([type="range"]),
+.blur select {
+    backdrop-filter: blur(10px);
+}
+
+button:hover,
+.button:hover,
+select:hover {
+    background-color: #ffffff2b;
+}
+
+select {
+    color-scheme: light;
+}
+
+select option,
+select optgroup {
+    background-color: var(--bg, #ffffff);
+    color: var(--fg, #000000);
+}
+
+button:active,
+.button:active {
+    background-color: #0000002b;
+}
+
+input[type="number"] {
+    appearance: unset;
+    -moz-appearance: textfield;
+}
+
+@media (prefers-color-scheme: dark) {
+
+    * {
+        color: white;
+    }
+
+    select {
+        color-scheme: dark;
+    }
+
+    button, .button, input, select {
+        border-color: #9595953b;
+        background-color: #0000004a;
+    }
+}
+
+/* Global focus ring — apply to all interactive elements */
+:focus-visible {
+  outline: 2px solid oklch(0.52 0.22 265);
+  outline-offset: 3px;
+}
+
+/* Remove ring on mouse/touch click */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Dark mode: brighter ring for contrast */
+@media (prefers-color-scheme: dark) {
+  :focus-visible {
+    outline-color: oklch(0.7 0.2 265);
+  }
+}
+
+/* High contrast: thicker ring */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid LinkText;
+  }
+}
+
+/* SEO helper text: invisible to users but crawlable by search engines */
+.seo-description {
+	position: absolute;
+	left: -10000px;
+	top: auto;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+main {
+	/* padding: 10px; */
+	box-sizing: border-box;
+}
+
+ul {
+	margin: 0;
+	padding: 0;
+
+	background-color: #80808036;
+
+	border-radius: 15px;
+}
+
+li {
+	display: flex;
+	flex-direction: row;
+	justify-content: space-between;
+	align-items: center;
+	padding: 10px;
+}
+
+li:not(:last-of-type) {
+	border-bottom: 1px solid black;
+}
+
+label:has(input[type="checkbox"]) {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	align-items: center;
+	gap: 0.5rem;
+	cursor: pointer;
+}
+
+input[type="checkbox"] {
+	appearance: none;
+	width: 44px;
+	min-width: 44px;
+	height: 24px;
+	background-color: #ccc;
+	border-radius: 999px;
+	position: relative;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+
+input[type="checkbox"]::before {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	bottom: 2px;
+	aspect-ratio: 1;
+	background-color: white;
+	border-radius: 50%;
+	transition: all 180ms cubic-bezier(.27,.47,.32,.94);
+}
+
+input[type="checkbox"]:hover::before {
+	top: 1px;
+	left: 1px;
+	bottom: 1px;
+}
+
+input[type="checkbox"]:checked {
+	background-color: #22c55e;
+}
+
+input[type="checkbox"]:checked::before {
+	transform: translateX(20px);
+}
+
+input[type="checkbox"]:focus-visible {
+	outline: 2px solid #2563eb;
+	outline-offset: 2px;
+}
+img.pixelated,
+img.icon-pixelated,
+img.pixelated-icon,
+.pixelated img {
+	image-rendering: pixelated;
+}
