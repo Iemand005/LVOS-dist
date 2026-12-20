@@ -170,7 +170,7 @@
 		var ciLeft = parseFloat(cs.left) || 0;
 		Helpers.insetElement(el, ciTop + ty, ciLeft + tx, ciRight - tx, ciBottom - ty);
 		this.transform.move(0, 0);
-		void el.offsetWidth
+		void el.offsetWidth;
 		el.style.transition = "";
 
 		if (dialog && this.hidden) {
@@ -235,8 +235,6 @@
 		}, "top", function() {
 			Helpers.animateElement(el, function() {
 				el.classList.add("hidden");
-			}, "opacity", function() {
-				el.classList.add("hidden");
 			});
 		});
 
@@ -249,6 +247,16 @@
 		this.transform.move(0, 0);
 	};
 
+	WindowSnap.prototype.fadeOut = function() {
+		this._snapped = "";
+		this.following = false;
+		this.followOrigin = null;
+		var el = this.element;
+		el.classList.remove("animating", "animating-inset", "animating-transform");
+		el.style.transition = "";
+		this.hidden = true;
+	};
+
 	/** @type {WindowSnap | null} */
 	var instance = null;
 
@@ -259,6 +267,7 @@
 		return instance;
 	}
 
+	/** @type {Extension} */
 	var api = {
 		id: "window-snap",
 		name: "Window Snap Indicator",
@@ -292,7 +301,7 @@
 			var s = ensure();
 			s.moveToDialog(dialog, 20, direction, false, isTouch);
 		},
-		onWindowSnapZoneChange: function(dialog, snapZone, previousSnapZone, isTouch, direction) {
+		onWindowSnapZoneChange: function(dialog, snapZone, previousSnapZone, isTouch) {
 			var s = ensure();
 			if (snapZone) {
 				if (previousSnapZone) s.hideBehind(dialog, !!isTouch);
@@ -312,8 +321,8 @@
 		},
 		onWindowDragEnd: function(dialog, info) {
 			var s = ensure();
-			if (info.isTouch) s.hideBehind(dialog);
-			if (!dialog.maximized) s.hideBehind(dialog);
+			if (info.releasedInSnapZone) s.fadeOut();
+			else if (info.isTouch || !dialog.maximized) s.hideBehind(dialog);
 		}
 	};
 
