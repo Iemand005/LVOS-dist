@@ -328,5 +328,5 @@
 		}
 	};
 
-    wm.registerExtension(api);
+    if (window.windowManager) wm.registerExtension(api);
 })();

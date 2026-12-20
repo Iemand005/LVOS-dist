@@ -167,4 +167,4 @@ const micaExtension = {
 	}
 };
 
-window.windowManager.registerExtension(micaExtension);
+if (window.windowManager) window.windowManager.registerExtension(micaExtension);

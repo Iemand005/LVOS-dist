@@ -2,7 +2,7 @@
 let reapDelay = 10000;
 let timeout = 0;
 
-window.windowManager.registerExtension({
+if (window.windowManager) window.windowManager.registerExtension({
 	id: "window-reaper",
 	name: "Window Reaper",
 	description: "Kills windows when they are closed.",
