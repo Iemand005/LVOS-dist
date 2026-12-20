@@ -12,7 +12,7 @@
  * the "mica" theme, which is a class on the body: the theme says how the desktop
  * looks, this class says which windows carry a backdrop.
  */
-const MICA_WINDOW_CLASS = "mica-window";
+var MICA_WINDOW_CLASS = "mica-window";
 
 /**
  * The element of a window that a backdrop is injected into.
@@ -22,9 +22,9 @@ const MICA_WINDOW_CLASS = "mica-window";
 function getMicaElement(dialog) {
 	try {
 		if (!dialog || !dialog.target) return null;
-		const clipElem = dialog.target.getElementsByClassName("backdrop-filter");
+		var clipElem = dialog.target.getElementsByClassName("backdrop-filter");
 		if (!clipElem || !clipElem.length) return null;
-		const clip = clipElem[0];
+		var clip = clipElem[0];
 		if (Helpers.isElement(clip)) return clip;
 	} catch (ex) { if (ex instanceof Error) console.log(ex.message); }
 	return null;
@@ -36,9 +36,9 @@ function getMicaElement(dialog) {
  * @returns {HTMLElement | null}
  */
 function getMicaBackdrop(dialog) {
-	const clip = getMicaElement(dialog);
+	var clip = getMicaElement(dialog);
 	if (!clip) return null;
-	const backdrop = clip.firstElementChild;
+	var backdrop = clip.firstElementChild;
 	return Helpers.isElement(backdrop) ? backdrop : null;
 }
 
@@ -51,16 +51,16 @@ function getMicaBackdrop(dialog) {
 function injectMica(dialog) {
 	try {
 		if (!dialog || !dialog.target) return false;
-		const wallpaper = document.getElementById("wallpaper");
+		var wallpaper = document.getElementById("wallpaper");
 		if (!wallpaper) return false;
-		const wallpaperSrc = wallpaper.getAttribute("data-wallpaper-src") || "";
-		const blurredSrc = wallpaper.getAttribute("data-blurred-src");
-		const preBlurredImage = blurredSrc !== null;
-		const clip = getMicaElement(dialog);
+		var wallpaperSrc = wallpaper.getAttribute("data-wallpaper-src") || "";
+		var blurredSrc = wallpaper.getAttribute("data-blurred-src");
+		var preBlurredImage = blurredSrc !== null;
+		var clip = getMicaElement(dialog);
 		if (!clip) return false;
 		while (clip.firstChild) clip.removeChild(clip.firstChild);
 
-		let micaWallpaper = null;
+		var micaWallpaper = null;
 		if (Helpers.isElement(wallpaper.children[0])) {
 			micaWallpaper = wallpaper.children[0].cloneNode(true);
 			if (!(Helpers.isElement(micaWallpaper))) return false;
@@ -102,19 +102,19 @@ function injectMica(dialog) {
  */
 function updateMicaPosition(dialog) {
 	try {
-		const backdrop = getMicaBackdrop(dialog);
+		var backdrop = getMicaBackdrop(dialog);
 		if (!backdrop) return;
-		const wallpaper = document.getElementById("wallpaper");
+		var wallpaper = document.getElementById("wallpaper");
 		if (!wallpaper) return;
-		const wallpaperImage = wallpaper.children[0];
+		var wallpaperImage = wallpaper.children[0];
 		if (!wallpaperImage) return;
 
-		const rect = dialog.target.getBoundingClientRect();
-		const wallRect = wallpaper.getBoundingClientRect();
+		var rect = dialog.target.getBoundingClientRect();
+		var wallRect = wallpaper.getBoundingClientRect();
 		Helpers.translateElement(backdrop, wallRect.left - rect.left, wallRect.top - rect.top);
 
-		const wallpaperWidth = wallpaperImage instanceof HTMLImageElement && wallpaperImage.clientWidth ? wallpaperImage.clientWidth : wallpaper.clientWidth;
-		const wallpaperHeight = wallpaperImage instanceof HTMLImageElement && wallpaperImage.clientHeight ? wallpaperImage.clientHeight : wallpaper.clientHeight;
+		var wallpaperWidth = wallpaperImage instanceof HTMLImageElement && wallpaperImage.clientWidth ? wallpaperImage.clientWidth : wallpaper.clientWidth;
+		var wallpaperHeight = wallpaperImage instanceof HTMLImageElement && wallpaperImage.clientHeight ? wallpaperImage.clientHeight : wallpaper.clientHeight;
 
 		backdrop.style.width = Helpers.toPixels(wallpaperWidth);
 		backdrop.style.height = Helpers.toPixels(wallpaperHeight);
@@ -129,7 +129,7 @@ function updateMicaPosition(dialog) {
 function removeMica(dialog) {
 	try {
 		dialog.target.classList.remove(MICA_WINDOW_CLASS);
-		const clip = getMicaElement(dialog);
+		var clip = getMicaElement(dialog);
 		if (!clip) return false;
 		while (clip.firstChild) clip.removeChild(clip.firstChild);
 		return true;
@@ -141,7 +141,7 @@ function removeMica(dialog) {
  * The Mica extension itself.
  * @type {Extension}
  */
-const micaExtension = {
+var micaExtension = {
 	id: "mica",
 	name: "Mica",
 	enabled: false,

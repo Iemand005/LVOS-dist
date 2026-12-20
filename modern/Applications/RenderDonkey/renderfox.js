@@ -7,14 +7,14 @@ const canvas = document.getElementById("canvas");
 //   "varying lowp vec4 vColor; void main() { gl_FragColor = vColor; }";
 
 
-  const vsSource =
+  var vsSource =
 "attribute vec2 p;" +
 "void main(){" +
 "gl_Position=vec4(p,0.0,1.0);" +
 "}";
 
 // Fragment shader
-const fsSource =
+var fsSource =
 "precision mediump float;" +
 "void main(){" +
 "gl_FragColor=vec4(0.2,0.6,1.0,1.0);" +
@@ -120,14 +120,14 @@ window.onresize = resize;
 resize();
 
 // Vertex shader (fullscreen triangle)
-const vs =
+var vs =
 "attribute vec2 p;" +
 "void main(){" +
 "gl_Position=vec4(p,0.0,1.0);" +
 "}";
 
 // Fragment shader
-const fs =
+var fs =
 "precision mediump float;" +
 "void main(){" +
 "gl_FragColor=vec4(0.2,0.6,1.0,1.0);" +
@@ -135,24 +135,24 @@ const fs =
 
 function compile(type, src)
 {
-    const s = gl.createShader(type);
+    var s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
     return s;
 }
 
-const program = gl.createProgram();
+var program = gl.createProgram();
 gl.attachShader(program, compile(gl.VERTEX_SHADER, vs));
 gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fs));
 gl.linkProgram(program);
 gl.useProgram(program);
 
 // Fullscreen triangle (NO buffers, just 1 attribute)
-const buffer = gl.createBuffer();
+var buffer = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 
 // fullscreen triangle
-const vertices = new Float32Array([
+var vertices = new Float32Array([
     -1, -1,
      3, -1,
     -1,  3
@@ -160,7 +160,7 @@ const vertices = new Float32Array([
 
 gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
 
-const loc = gl.getAttribLocation(program, "p");
+var loc = gl.getAttribLocation(program, "p");
 gl.enableVertexAttribArray(loc);
 gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 

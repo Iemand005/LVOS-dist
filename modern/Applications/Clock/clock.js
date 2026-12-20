@@ -2,8 +2,8 @@
 // Copyright Lasse Lauwerys © 2023
 // 9/1/2024
 
-const displayBuilder = new DisplayBuilder();
-const akka = displayBuilder.build();
+var displayBuilder = new DisplayBuilder();
+var akka = displayBuilder.build();
 document.body.appendChild(akka);
 
 document.getElementById("size").onchange = () => {

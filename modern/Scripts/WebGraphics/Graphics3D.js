@@ -4,434 +4,78 @@
  * @param {CanvasLike} [element]
  * @param {CanvasContext} [context]
  */
-class Graphics3D extends GraphicsBase {
-  constructor(element, context) {
-    super(element, context);
-    
+function Graphics3D(element, context) {
+  GraphicsBase.call(this, element, context);
+  
 
-    // this.gl = (context && this.canvas.getContext("webgl2")) || this.canvas.getContext("webgl") || this.canvas.getContext("experimental-webgl");
+  // this.gl = (context && this.canvas.getContext("webgl2")) || this.canvas.getContext("webgl") || this.canvas.getContext("experimental-webgl");
 
-    // if (context === "webgl2")
-    if (context === "2d") return;
-    this.gl = (context === "webgl2" && this.canvas.getContext("webgl2")) || this.canvas.getContext("webgl") || this.canvas.getContext("experimental-webgl");
+  // if (context === "webgl2")
+  if (context === "2d") return;
+  this.gl = (context === "webgl2" && this.canvas.getContext("webgl2")) || this.canvas.getContext("webgl") || this.canvas.getContext("experimental-webgl");
 
-    if (!this.gl) throw new Error("WebGL not supported!");
+  if (!this.gl) throw new Error("WebGL not supported!");
 
-    this.gl.clearColor(0, 0, 0, 0);
+  this.gl.clearColor(0, 0, 0, 0);
 
-    this.buffers = {
-      position: [],
-      indices: [],
-      color: []
-    };
+  this.buffers = {
+    position: [],
+    indices: [],
+    color: []
+  };
 
-    this.renderTarget = null;
-    this.blitProgram = null;
-    this.blitBuffer = null;
-    this.blitAttribLocation = -1;
-    this.blitTextureLocation = null;
-    this.hasDepthBuffer = false;
+  this.renderTarget = null;
+  this.blitProgram = null;
+  this.blitBuffer = null;
+  this.blitAttribLocation = -1;
+  this.blitTextureLocation = null;
+  this.hasDepthBuffer = false;
 
-    this.onrender = () => {};
-  }
-
-  clear() {
-    let mask = this.gl.COLOR_BUFFER_BIT;
-    if (this.hasDepthBuffer) mask |= this.gl.DEPTH_BUFFER_BIT;
-      this.gl.clear(mask);
-  }
-
-  /**
-   * @param {number} red 
-   * @param {number} green 
-   * @param {number} blue 
-   * @param {number} alpha 
-   */
-  setClearColor(red, green, blue, alpha) {
-    this.gl.clearColor(red, green, blue, alpha);
-  }
-
-  setRenderTarget(renderTarget) {
-    this.renderTarget = renderTarget;
-  }
-
-  initBlitResources() {
-      if (this.blitProgram) return;
-
-      const gl = this.gl;
-      const vsSource =
-          "attribute vec2 aPosition; varying vec2 vUv; void main() { vUv = aPosition * 0.5 + 0.5; gl_Position = vec4(aPosition, 0.0, 1.0); }";
-      const fsSource =
-          "precision mediump float; uniform sampler2D uTexture; varying vec2 vUv; void main() { gl_FragColor = texture2D(uTexture, vUv); }";
-
-      const vertexShader = this.loadShader(gl.VERTEX_SHADER, vsSource);
-      const fragmentShader = this.loadShader(gl.FRAGMENT_SHADER, fsSource);
-      if (!vertexShader || !fragmentShader) return console.warn("Failed to load shaders");
-      const program = gl.createProgram();
-      gl.attachShader(program, vertexShader);
-      gl.attachShader(program, fragmentShader);
-      gl.linkProgram(program);
-
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-          alert(
-          `Unable to initialize the blit shader program: ${gl.getProgramInfoLog(program)}`
-          );
-          return;
-      }
-
-      this.blitProgram = program;
-      this.blitAttribLocation = gl.getAttribLocation(program, "aPosition");
-      this.blitTextureLocation = gl.getUniformLocation(program, "uTexture");
-
-      this.blitBuffer = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.blitBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-  }
-
-  presentRenderTarget() {
-    const gl = this.gl;
-    if (!this.renderTarget || !gl) return;
-    if (!this.blitProgram) this.initBlitResources();
-    if (!this.blitProgram || this.blitAttribLocation === -1) return;
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-    gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(this.blitProgram);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.blitBuffer);
-    gl.vertexAttribPointer(this.blitAttribLocation, 2, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(this.blitAttribLocation);
-
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.renderTarget.colorTexture);
-    gl.uniform1i(this.blitTextureLocation, 0);
-
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  }
-
-  /**
-   * @param {number} type 
-   * @param {string} source 
-   * @returns {WebGLShader | null}
-   */
-  loadShader(type, source) {
-    const shader = this.gl.createShader(type);
-    if (!shader) return null;
-    this.gl.shaderSource(shader, source);
-    this.gl.compileShader(shader);
-
-    // See if it compiled successfully
-
-    if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
-      alert(
-        `An error occurred compiling the shaders: ${this.gl.getShaderInfoLog(shader)}`
-      );
-      this.gl.deleteShader(shader);
-      return null;
-    }
-
-    return shader;
-  }
-
-  /**
-   * @param {string} vsSource
-   * @param {string} fsSource
-   */
-  initShaderProgram(vsSource, fsSource) {
-    const vertexShader = this.loadShader(this.gl.VERTEX_SHADER, vsSource);
-    const fragmentShader = this.loadShader(this.gl.FRAGMENT_SHADER, fsSource);
-
-    if (!vertexShader || !fragmentShader) return;
-
-    // Create the shader program
-
-    const shaderProgram = this.gl.createProgram();
-    this.gl.attachShader(shaderProgram, vertexShader);
-    this.gl.attachShader(shaderProgram, fragmentShader);
-    this.gl.linkProgram(shaderProgram);
-
-    // If creating the shader program failed, alert
-
-    if (!this.gl.getProgramParameter(shaderProgram, this.gl.LINK_STATUS)) {
-      alert(
-        `Unable to initialize the shader program: ${this.gl.getProgramInfoLog(shaderProgram)}`
-      );
-      return null;
-    }
-
-    return shaderProgram;
-  }
-
-  /**
-   * @param {string} vsSource
-   * @param {string} fsSource
-   */
-  loadShaders(vsSource, fsSource) {
-    const gl = this.gl;
-    this.shaderProgram = this.initShaderProgram(vsSource, fsSource);
-
-    const positionBuffer = gl.createBuffer();
-
-    // Select the positionBuffer as the one to apply buffer
-    // operations to from here out.
-    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-
-    // Now create an array of positions for the square.
-    const positions = [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, -1.0];
-
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
-
-    this.programInfo = {
-      program: this.shaderProgram,
-      attribLocations: {
-        vertexPosition: this.gl.getAttribLocation(
-          this.shaderProgram,
-          "aVertexPosition"
-        ),
-        vertexColor: this.gl.getAttribLocation(this.shaderProgram, "aVertexColor")
-      },
-      uniformLocations: {
-        projectionMatrix: this.gl.getUniformLocation(
-          this.shaderProgram,
-          "uProjectionMatrix"
-        ),
-        modelViewMatrix: this.gl.getUniformLocation(
-          this.shaderProgram,
-          "uModelViewMatrix"
-        )
-      }
-    };
-  }
-
-  /**
-   * 
-   * @param {*} programInfo 
-   * @param {number} deltaTime 
-   * @param {Camera} camera 
-   * @returns 
-   */
-  drawScene(programInfo, deltaTime, camera) {
-    const gl = this.gl;
-
-    if (this.renderTarget) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.renderTarget.framebuffer);
-      gl.viewport(0, 0, this.renderTarget.width, this.renderTarget.height);
-    } else {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-    }
-
-    gl.clearDepth(1.0); // Clear everything
-    gl.enable(gl.DEPTH_TEST); // Enable depth testing
-    gl.depthFunc(gl.LEQUAL); // Near things obscure far things
-
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.clearDepth(1.0);
-
-    const fov = 45;
-
-    const fieldOfView = (fov * Math.PI) / 180; // in radians
-    const aspect = gl.canvas.clientWidth / gl.canvas.clientHeight;
-    const zNear = 0.1;
-    const zFar = 100.0;
-    const projectionMatrix = mat4.create();
-
-    // note: glMatrix always has the first argument
-    // as the destination to receive the result.
-    // gl.gM
-    mat4.perspective(projectionMatrix, fieldOfView, aspect, zNear, zFar);
-
-    // Set the drawing position to the "identity" point, which is
-    // the center of the scene.
-    const modelViewMatrix = mat4.create();
-
-    mat4.translate(
-      modelViewMatrix, // destination matrix
-      modelViewMatrix, // matrix to translate
-      [-0.0, 0.0, -6.0]
-    ); // amount to translate
-
-    mat4.rotate(
-      modelViewMatrix, // destination matrix
-      modelViewMatrix, // matrix to rotate
-      camera.rotation.z, // amount to rotate in radians
-      [0, 0, 1]
-    ); // axis to rotate around (Z)
-    mat4.rotate(
-      modelViewMatrix, // destination matrix
-      modelViewMatrix, // matrix to rotate
-      camera.rotation.y, // amount to rotate in radians
-      [0, 1, 0]
-    ); // axis to rotate around (Y)
-    mat4.rotate(
-      modelViewMatrix, // destination matrix
-      modelViewMatrix, // matrix to rotate
-      camera.rotation.x, // amount to rotate in radians
-      [1, 0, 0]
-    ); // axis to rotate around (X)
-
-    // Tell WebGL how to pull out the positions from the position
-    // buffer into the vertexPosition attribute.
-    {
-      const numComponents = 3; // pull out 3 values per iteration (x, y, z)
-      const type = gl.FLOAT; // the data in the buffer is 32bit floats
-      const normalize = false; // don't normalize
-      const stride = 0; // how many bytes to get from one set of values to the next
-      // 0 = use type and numComponents above
-      const offset = 0; // how many bytes inside the buffer to start from
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers.position);
-      gl.vertexAttribPointer(
-        this.programInfo.attribLocations.vertexPosition,
-        numComponents,
-        type,
-        normalize,
-        stride,
-        offset
-      );
-      gl.enableVertexAttribArray(this.programInfo.attribLocations.vertexPosition);
-    }
-
-    const numComponents = 4;
-    const type = gl.FLOAT;
-    const normalize = false;
-    const stride = 0;
-    const offset = 0;
-    if (this.programInfo.attribLocations.vertexColor !== -1) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers.color);
-      gl.vertexAttribPointer(
-        this.programInfo.attribLocations.vertexColor,
-        numComponents,
-        type,
-        normalize,
-        stride,
-        offset
-      );
-      gl.enableVertexAttribArray(this.programInfo.attribLocations.vertexColor);
-    }
-
-    // Tell WebGL to use our program when drawing
-    gl.useProgram(this.programInfo.program);
-
-    // Set the shader uniforms
-    gl.uniformMatrix4fv(
-      this.programInfo.uniformLocations.projectionMatrix,
-      false,
-      projectionMatrix
-    );
-    gl.uniformMatrix4fv(
-      this.programInfo.uniformLocations.modelViewMatrix,
-      false,
-      modelViewMatrix
-    );
-
-    {
-      // const offset = 0;
-      // const vertexCount = 4;
-      // gl.drawArrays(gl.TRIANGLE_STRIP, offset, vertexCount);
-
-      const vertexCount = 36;
-      const type = gl.UNSIGNED_SHORT;
-      const offset = 0;
-      gl.drawElements(gl.TRIANGLES, vertexCount, type, offset);
-    }
-
-    if (
-      this.renderTarget &&
-      typeof uploadDepthFrame === "function" &&
-      typeof stereogramState !== "undefined" &&
-      stereogramState.depthSource === "generated"
-    ) {
-      const pixels = new Uint8Array(
-        this.renderTarget.width * this.renderTarget.height * 4
-      );
-      gl.readPixels(
-        0,
-        0,
-        this.renderTarget.width,
-        this.renderTarget.height,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        pixels
-      );
-      uploadDepthFrame(pixels, this.renderTarget.width, this.renderTarget.height);
-    }
-
-    if (this.renderTarget) {
-      this.presentRenderTarget();
-    }
-  }
-
-  // Graphics.prototype.render = function () {
-
-  // };
-
-  render(now) {
-    now *= 0.001; // convert to seconds
-    deltaTime = now - then;
-    then = now;
-
-    this.drawScene(this.programInfo, deltaTime);
-
-    requestAnimationFrame(Graphics3D.prototype.render.bind(this));
-  }
-
-  startRendering() {
-    requestAnimationFrame(Graphics3D.prototype.render.bind(this));
-  }
-
-  /**
-   * @param {number} width 
-   * @param {number} height 
-   */
-  resize(width, height) {
-      const dpr = GraphicsBase.prototype.resize.call(this, width, height);
-      if (this.gl)
-          this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-      return dpr;
-  }
+  this.onrender = () => {};
 }
 
+Graphics3D.prototype = Object.create(GraphicsBase.prototype);
+Graphics3D.prototype.constructor = Graphics3D;
 
-const mat4 = {
+
+var mat4 = {
   create() {
     return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   },
 
   multiply(out, a, b) {
-    const a00 = a[0];
-    const a01 = a[1];
-    const a02 = a[2];
-    const a03 = a[3];
-    const a10 = a[4];
-    const a11 = a[5];
-    const a12 = a[6];
-    const a13 = a[7];
-    const a20 = a[8];
-    const a21 = a[9];
-    const a22 = a[10];
-    const a23 = a[11];
-    const a30 = a[12];
-    const a31 = a[13];
-    const a32 = a[14];
-    const a33 = a[15];
-    const b00 = b[0];
-    const b01 = b[1];
-    const b02 = b[2];
-    const b03 = b[3];
-    const b10 = b[4];
-    const b11 = b[5];
-    const b12 = b[6];
-    const b13 = b[7];
-    const b20 = b[8];
-    const b21 = b[9];
-    const b22 = b[10];
-    const b23 = b[11];
-    const b30 = b[12];
-    const b31 = b[13];
-    const b32 = b[14];
-    const b33 = b[15];
+    var a00 = a[0];
+    var a01 = a[1];
+    var a02 = a[2];
+    var a03 = a[3];
+    var a10 = a[4];
+    var a11 = a[5];
+    var a12 = a[6];
+    var a13 = a[7];
+    var a20 = a[8];
+    var a21 = a[9];
+    var a22 = a[10];
+    var a23 = a[11];
+    var a30 = a[12];
+    var a31 = a[13];
+    var a32 = a[14];
+    var a33 = a[15];
+    var b00 = b[0];
+    var b01 = b[1];
+    var b02 = b[2];
+    var b03 = b[3];
+    var b10 = b[4];
+    var b11 = b[5];
+    var b12 = b[6];
+    var b13 = b[7];
+    var b20 = b[8];
+    var b21 = b[9];
+    var b22 = b[10];
+    var b23 = b[11];
+    var b30 = b[12];
+    var b31 = b[13];
+    var b32 = b[14];
+    var b33 = b[15];
 
     out[0] = a00 * b00 + a10 * b01 + a20 * b02 + a30 * b03;
     out[1] = a01 * b00 + a11 * b01 + a21 * b02 + a31 * b03;
@@ -453,7 +97,7 @@ const mat4 = {
   },
 
   perspective(out, fovy, aspect, near, far) {
-    const f = 1 / Math.tan(fovy / 2);
+    var f = 1 / Math.tan(fovy / 2);
     out[0] = f / aspect;
     out[1] = 0;
     out[2] = 0;
@@ -473,7 +117,7 @@ const mat4 = {
       out[10] = -1;
       out[14] = -2 * near;
     } else {
-      const nf = 1 / (near - far);
+      var nf = 1 / (near - far);
       out[10] = (far + near) * nf;
       out[14] = 2 * far * near * nf;
     }
@@ -482,9 +126,9 @@ const mat4 = {
   },
 
   translate(out, a, v) {
-    const x = v[0];
-    const y = v[1];
-    const z = v[2];
+    var x = v[0];
+    var y = v[1];
+    var z = v[2];
     if (a === out) {
       out[12] = a[0] * x + a[4] * y + a[8] * z + a[12];
       out[13] = a[1] * x + a[5] * y + a[9] * z + a[13];
@@ -513,46 +157,46 @@ const mat4 = {
   },
 
   rotate(out, a, rad, axis) {
-    let x = axis[0];
-    let y = axis[1];
-    let z = axis[2];
-    const len = Math.sqrt(x * x + y * y + z * z);
+    var x = axis[0];
+    var y = axis[1];
+    var z = axis[2];
+    var len = Math.sqrt(x * x + y * y + z * z);
     if (!len) return null;
 
     x /= len;
     y /= len;
     z /= len;
 
-    const s = Math.sin(rad);
-    const c = Math.cos(rad);
-    const t = 1 - c;
+    var s = Math.sin(rad);
+    var c = Math.cos(rad);
+    var t = 1 - c;
 
-    const a00 = a[0];
-    const a01 = a[1];
-    const a02 = a[2];
-    const a03 = a[3];
-    const a10 = a[4];
-    const a11 = a[5];
-    const a12 = a[6];
-    const a13 = a[7];
-    const a20 = a[8];
-    const a21 = a[9];
-    const a22 = a[10];
-    const a23 = a[11];
-    const a30 = a[12];
-    const a31 = a[13];
-    const a32 = a[14];
-    const a33 = a[15];
+    var a00 = a[0];
+    var a01 = a[1];
+    var a02 = a[2];
+    var a03 = a[3];
+    var a10 = a[4];
+    var a11 = a[5];
+    var a12 = a[6];
+    var a13 = a[7];
+    var a20 = a[8];
+    var a21 = a[9];
+    var a22 = a[10];
+    var a23 = a[11];
+    var a30 = a[12];
+    var a31 = a[13];
+    var a32 = a[14];
+    var a33 = a[15];
 
-    const b00 = x * x * t + c;
-    const b01 = y * x * t + z * s;
-    const b02 = z * x * t - y * s;
-    const b10 = x * y * t - z * s;
-    const b11 = y * y * t + c;
-    const b12 = z * y * t + x * s;
-    const b20 = x * z * t + y * s;
-    const b21 = y * z * t - x * s;
-    const b22 = z * z * t + c;
+    var b00 = x * x * t + c;
+    var b01 = y * x * t + z * s;
+    var b02 = z * x * t - y * s;
+    var b10 = x * y * t - z * s;
+    var b11 = y * y * t + c;
+    var b12 = z * y * t + x * s;
+    var b20 = x * z * t + y * s;
+    var b21 = y * z * t - x * s;
+    var b22 = z * z * t + c;
 
     out[0] = a00 * b00 + a10 * b01 + a20 * b02;
     out[1] = a01 * b00 + a11 * b01 + a21 * b02;
@@ -580,31 +224,196 @@ const mat4 = {
  * @param {number} [y] 
  * @param {number} [z] 
  */
-class Vector3D {
-  constructor(x, y, z) {
-      this.x = 0;
-      this.y = 0;
-      this.z = 0;
-      if (typeof x === "number") {
-          this.x = x;
-          if (y === undefined || z === undefined) 
-              this.y = x, this.z = x;
-          else this.y = y, this.z = z;
-      } else if (typeof x == "object" && x.x && x.y && x.z) {
-          this.x = x.x, this.y = x.y, this.z = x.z;
-      }
-  }
-
-  /** @param {number} amount */
-  div(amount) {
-      this.x /= amount, this.y /= amount, this.z /= amount;
-      return this;
-  }
-
-  normalize() {
-      return this.div(this.x + this.y + this.z);
-  }
+function Vector3D(x, y, z) {
+    this.x = 0;
+    this.y = 0;
+    this.z = 0;
+    if (typeof x === "number") {
+        this.x = x;
+        if (y === undefined || z === undefined) 
+            this.y = x, this.z = x;
+        else this.y = y, this.z = z;
+    } else if (typeof x == "object" && x.x && x.y && x.z) {
+        this.x = x.x, this.y = x.y, this.z = x.z;
+    }
 }
+
+/** @param {number} amount */
+Vector3D.prototype.div = function (amount) {
+    this.x /= amount, this.y /= amount, this.z /= amount;
+    return this;
+}
+
+Vector3D.prototype.normalize = function () {
+    return this.div(this.x + this.y + this.z);
+}
+
+Graphics3D.prototype.clear = function () {
+  var mask = this.gl.COLOR_BUFFER_BIT;
+  if (this.hasDepthBuffer) mask |= this.gl.DEPTH_BUFFER_BIT;
+	this.gl.clear(mask);
+};
+/**
+ * @param {number} red 
+ * @param {number} green 
+ * @param {number} blue 
+ * @param {number} alpha 
+ */
+Graphics3D.prototype.setClearColor = function (red, green, blue, alpha) {
+  this.gl.clearColor(red, green, blue, alpha);
+};
+
+Graphics3D.prototype.setRenderTarget = function (renderTarget) {
+  this.renderTarget = renderTarget;
+};
+
+Graphics3D.prototype.initBlitResources = function () {
+	if (this.blitProgram) return;
+
+	const gl = this.gl;
+	const vsSource =
+		"attribute vec2 aPosition; varying vec2 vUv; void main() { vUv = aPosition * 0.5 + 0.5; gl_Position = vec4(aPosition, 0.0, 1.0); }";
+	const fsSource =
+		"precision mediump float; uniform sampler2D uTexture; varying vec2 vUv; void main() { gl_FragColor = texture2D(uTexture, vUv); }";
+
+	const vertexShader = this.loadShader(gl.VERTEX_SHADER, vsSource);
+	const fragmentShader = this.loadShader(gl.FRAGMENT_SHADER, fsSource);
+	if (!vertexShader || !fragmentShader) return console.warn("Failed to load shaders");
+	const program = gl.createProgram();
+	gl.attachShader(program, vertexShader);
+	gl.attachShader(program, fragmentShader);
+	gl.linkProgram(program);
+
+	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+		alert(
+		`Unable to initialize the blit shader program: ${gl.getProgramInfoLog(program)}`
+		);
+		return;
+	}
+
+	this.blitProgram = program;
+	this.blitAttribLocation = gl.getAttribLocation(program, "aPosition");
+	this.blitTextureLocation = gl.getUniformLocation(program, "uTexture");
+
+	this.blitBuffer = gl.createBuffer();
+	gl.bindBuffer(gl.ARRAY_BUFFER, this.blitBuffer);
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+};
+
+Graphics3D.prototype.presentRenderTarget = function () {
+  const gl = this.gl;
+  if (!this.renderTarget || !gl) return;
+  if (!this.blitProgram) this.initBlitResources();
+  if (!this.blitProgram || this.blitAttribLocation === -1) return;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(this.blitProgram);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, this.blitBuffer);
+  gl.vertexAttribPointer(this.blitAttribLocation, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(this.blitAttribLocation);
+
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, this.renderTarget.colorTexture);
+  gl.uniform1i(this.blitTextureLocation, 0);
+
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+};
+/**
+ * @param {number} type 
+ * @param {string} source 
+ * @returns {WebGLShader | null}
+ */
+Graphics3D.prototype.loadShader = function (type, source) {
+  const shader = this.gl.createShader(type);
+  if (!shader) return null;
+  this.gl.shaderSource(shader, source);
+  this.gl.compileShader(shader);
+
+  // See if it compiled successfully
+
+  if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
+    alert(
+      `An error occurred compiling the shaders: ${this.gl.getShaderInfoLog(shader)}`
+    );
+    this.gl.deleteShader(shader);
+    return null;
+  }
+
+  return shader;
+};
+
+/**
+ * @param {string} vsSource
+ * @param {string} fsSource
+ */
+Graphics3D.prototype.initShaderProgram = function (vsSource, fsSource) {
+  const vertexShader = this.loadShader(this.gl.VERTEX_SHADER, vsSource);
+  const fragmentShader = this.loadShader(this.gl.FRAGMENT_SHADER, fsSource);
+
+  if (!vertexShader || !fragmentShader) return;
+
+  // Create the shader program
+
+  const shaderProgram = this.gl.createProgram();
+  this.gl.attachShader(shaderProgram, vertexShader);
+  this.gl.attachShader(shaderProgram, fragmentShader);
+  this.gl.linkProgram(shaderProgram);
+
+  // If creating the shader program failed, alert
+
+  if (!this.gl.getProgramParameter(shaderProgram, this.gl.LINK_STATUS)) {
+    alert(
+      `Unable to initialize the shader program: ${this.gl.getProgramInfoLog(shaderProgram)}`
+    );
+    return null;
+  }
+
+  return shaderProgram;
+};
+
+/**
+ * @param {string} vsSource
+ * @param {string} fsSource
+ */
+Graphics3D.prototype.loadShaders = function (vsSource, fsSource) {
+  const gl = this.gl;
+  this.shaderProgram = this.initShaderProgram(vsSource, fsSource);
+
+  const positionBuffer = gl.createBuffer();
+
+  // Select the positionBuffer as the one to apply buffer
+  // operations to from here out.
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+
+  // Now create an array of positions for the square.
+  const positions = [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, -1.0];
+
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+  this.programInfo = {
+    program: this.shaderProgram,
+    attribLocations: {
+      vertexPosition: this.gl.getAttribLocation(
+        this.shaderProgram,
+        "aVertexPosition"
+      ),
+      vertexColor: this.gl.getAttribLocation(this.shaderProgram, "aVertexColor")
+    },
+    uniformLocations: {
+      projectionMatrix: this.gl.getUniformLocation(
+        this.shaderProgram,
+        "uProjectionMatrix"
+      ),
+      modelViewMatrix: this.gl.getUniformLocation(
+        this.shaderProgram,
+        "uModelViewMatrix"
+      )
+    }
+  };
+};
 
 let deltaTime = 0;
 let then = 0;
@@ -613,3 +422,190 @@ function Camera() {
   /** @type {Vector3D} */
   this.rotation = new Vector3D();
 }
+
+/**
+ * 
+ * @param {*} programInfo 
+ * @param {number} deltaTime 
+ * @param {Camera} camera 
+ * @returns 
+ */
+Graphics3D.prototype.drawScene = function (programInfo, deltaTime, camera) {
+  const gl = this.gl;
+
+  if (this.renderTarget) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.renderTarget.framebuffer);
+    gl.viewport(0, 0, this.renderTarget.width, this.renderTarget.height);
+  } else {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+  }
+
+  gl.clearDepth(1.0); // Clear everything
+  gl.enable(gl.DEPTH_TEST); // Enable depth testing
+  gl.depthFunc(gl.LEQUAL); // Near things obscure far things
+
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearDepth(1.0);
+
+  const fov = 45;
+
+  const fieldOfView = (fov * Math.PI) / 180; // in radians
+  const aspect = gl.canvas.clientWidth / gl.canvas.clientHeight;
+  const zNear = 0.1;
+  const zFar = 100.0;
+  const projectionMatrix = mat4.create();
+
+  // note: glMatrix always has the first argument
+  // as the destination to receive the result.
+  // gl.gM
+  mat4.perspective(projectionMatrix, fieldOfView, aspect, zNear, zFar);
+
+  // Set the drawing position to the "identity" point, which is
+  // the center of the scene.
+  const modelViewMatrix = mat4.create();
+
+  mat4.translate(
+    modelViewMatrix, // destination matrix
+    modelViewMatrix, // matrix to translate
+    [-0.0, 0.0, -6.0]
+  ); // amount to translate
+
+  mat4.rotate(
+    modelViewMatrix, // destination matrix
+    modelViewMatrix, // matrix to rotate
+    camera.rotation.z, // amount to rotate in radians
+    [0, 0, 1]
+  ); // axis to rotate around (Z)
+  mat4.rotate(
+    modelViewMatrix, // destination matrix
+    modelViewMatrix, // matrix to rotate
+    camera.rotation.y, // amount to rotate in radians
+    [0, 1, 0]
+  ); // axis to rotate around (Y)
+  mat4.rotate(
+    modelViewMatrix, // destination matrix
+    modelViewMatrix, // matrix to rotate
+    camera.rotation.x, // amount to rotate in radians
+    [1, 0, 0]
+  ); // axis to rotate around (X)
+
+  // Tell WebGL how to pull out the positions from the position
+  // buffer into the vertexPosition attribute.
+  {
+    const numComponents = 3; // pull out 3 values per iteration (x, y, z)
+    const type = gl.FLOAT; // the data in the buffer is 32bit floats
+    const normalize = false; // don't normalize
+    const stride = 0; // how many bytes to get from one set of values to the next
+    // 0 = use type and numComponents above
+    const offset = 0; // how many bytes inside the buffer to start from
+
+	gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers.position);
+    gl.vertexAttribPointer(
+      this.programInfo.attribLocations.vertexPosition,
+      numComponents,
+      type,
+      normalize,
+      stride,
+      offset
+    );
+    gl.enableVertexAttribArray(this.programInfo.attribLocations.vertexPosition);
+  }
+
+  const numComponents = 4;
+  const type = gl.FLOAT;
+  const normalize = false;
+  const stride = 0;
+  const offset = 0;
+  if (this.programInfo.attribLocations.vertexColor !== -1) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers.color);
+    gl.vertexAttribPointer(
+      this.programInfo.attribLocations.vertexColor,
+      numComponents,
+      type,
+      normalize,
+      stride,
+      offset
+    );
+    gl.enableVertexAttribArray(this.programInfo.attribLocations.vertexColor);
+  }
+
+  // Tell WebGL to use our program when drawing
+  gl.useProgram(this.programInfo.program);
+
+  // Set the shader uniforms
+  gl.uniformMatrix4fv(
+    this.programInfo.uniformLocations.projectionMatrix,
+    false,
+    projectionMatrix
+  );
+  gl.uniformMatrix4fv(
+    this.programInfo.uniformLocations.modelViewMatrix,
+    false,
+    modelViewMatrix
+  );
+
+  {
+    // const offset = 0;
+    // const vertexCount = 4;
+    // gl.drawArrays(gl.TRIANGLE_STRIP, offset, vertexCount);
+
+    const vertexCount = 36;
+    const type = gl.UNSIGNED_SHORT;
+    const offset = 0;
+    gl.drawElements(gl.TRIANGLES, vertexCount, type, offset);
+  }
+
+  if (
+    this.renderTarget &&
+    typeof uploadDepthFrame === "function" &&
+    typeof stereogramState !== "undefined" &&
+    stereogramState.depthSource === "generated"
+  ) {
+    const pixels = new Uint8Array(
+      this.renderTarget.width * this.renderTarget.height * 4
+    );
+    gl.readPixels(
+      0,
+      0,
+      this.renderTarget.width,
+      this.renderTarget.height,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      pixels
+    );
+    uploadDepthFrame(pixels, this.renderTarget.width, this.renderTarget.height);
+  }
+
+  if (this.renderTarget) {
+    this.presentRenderTarget();
+  }
+};
+
+// Graphics.prototype.render = function () {
+
+// };
+
+Graphics3D.prototype.render = function(now) {
+  now *= 0.001; // convert to seconds
+  deltaTime = now - then;
+  then = now;
+
+  this.drawScene(this.programInfo, deltaTime);
+
+  requestAnimationFrame(Graphics3D.prototype.render.bind(this));
+};
+
+Graphics3D.prototype.startRendering = function() {
+  requestAnimationFrame(Graphics3D.prototype.render.bind(this));
+};
+/**
+ * @param {number} width 
+ * @param {number} height 
+ */
+Graphics3D.prototype.resize = function (width, height) {
+	const dpr = GraphicsBase.prototype.resize.call(this, width, height);
+	if (this.gl)
+		this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+	return dpr;
+};

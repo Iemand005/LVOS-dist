@@ -1,13 +1,13 @@
 // Velocity API demo!
 
 window.addEventListener('message', event => {
-    /*const*/const stats = JSON.parse(event.data).data;
+    /*const*/var stats = JSON.parse(event.data).data;
     if(!stats) return;
     document.querySelector("output").innerText = `x: ${stats.difference.x} y:${stats.difference.y}`;
-    /*const*/const canvas = document.querySelector("canvas");
-    /*const*/const ctx = canvas.getContext("2d");
-    /*const*/const width = window.innerWidth;
-    const height = 100;
+    /*const*/var canvas = document.querySelector("canvas");
+    /*const*/var ctx = canvas.getContext("2d");
+    /*const*/var width = window.innerWidth;
+    var height = 100;
 
     ctx.clearRect(0, 0, width, height);
     ctx.beginPath();

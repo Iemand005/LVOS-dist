@@ -8,11 +8,11 @@ function Anim() {
  * @param {()=>void} complete
  */
 Anim.animate = (duration, update, complete) => {
-    const start = new Date().getTime();
+    var start = new Date().getTime();
 
     function tick() {
-        const now = new Date().getTime();
-        let t = (now - start) / duration;
+        var now = new Date().getTime();
+        var t = (now - start) / duration;
 
         if (t > 1) t = 1;
 

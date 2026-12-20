@@ -243,11 +243,12 @@ Graphics3D.prototype.resize = function (width, height) {
 };
 
 
-class XRGraphics extends Graphics3D {
-  constructor(canvas) {
-    super(canvas);
-  }
+function XRGraphics(canvas) {
+  Graphics3D.call(this, canvas);
 }
+
+XRGraphics.prototype = Object.create(Graphics3D.prototype);
+XRGraphics.prototype.constructor = XRGraphics;
 
 // export { drawScene };
 // const hey = 
@@ -403,108 +404,108 @@ function initXR() {
         }
       }
 
-// Called when the user clicks the button to enter XR. If we don't have a
-// session we'll request one, and if we do have a session we'll end it.
-function onButtonClicked() {
-  if (!xrSession) {
-    navigator.xr.requestSession('immersive-vr').then(onSessionStarted);
-  } else {
-    xrSession.end();
-  }
-}
+      // Called when the user clicks the button to enter XR. If we don't have a
+      // session we'll request one, and if we do have a session we'll end it.
+      function onButtonClicked() {
+        if (!xrSession) {
+          navigator.xr.requestSession('immersive-vr').then(onSessionStarted);
+        } else {
+          xrSession.end();
+        }
+      }
 
-// Called when we've successfully acquired a XRSession. In response we
-// will set up the necessary session state and kick off the frame loop.
-function onSessionStarted(session) {
-  xrSession = session;
-  xrButton.textContent = 'Exit VR';
+      // Called when we've successfully acquired a XRSession. In response we
+      // will set up the necessary session state and kick off the frame loop.
+      function onSessionStarted(session) {
+        xrSession = session;
+        xrButton.textContent = 'Exit VR';
 
-  // Listen for the sessions 'end' event so we can respond if the user
-  // or UA ends the session for any reason.
-  session.addEventListener('end', onSessionEnded);
+        // Listen for the sessions 'end' event so we can respond if the user
+        // or UA ends the session for any reason.
+        session.addEventListener('end', onSessionEnded);
 
-  // Create a WebGL context to render with, initialized to be compatible
-  // with the XRDisplay we're presenting to.
-  let canvas = document.createElement('canvas');
-  gl = canvas.getContext('webgl', { xrCompatible: true });
+        // Create a WebGL context to render with, initialized to be compatible
+        // with the XRDisplay we're presenting to.
+        let canvas = document.createElement('canvas');
+        gl = canvas.getContext('webgl', { xrCompatible: true });
 
-  // Use the new WebGL context to create a XRWebGLLayer and set it as the
-  // sessions baseLayer. This allows any content rendered to the layer to
-  // be displayed on the XRDevice.
-  session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
+        // Use the new WebGL context to create a XRWebGLLayer and set it as the
+        // sessions baseLayer. This allows any content rendered to the layer to
+        // be displayed on the XRDevice.
+        session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
 
-  // Get a reference space, which is required for querying poses. In this
-  // case an 'local' reference space means that all poses will be relative
-  // to the location where the XRDevice was first detected.
-  session.requestReferenceSpace('local').then((refSpace) => {
-    xrRefSpace = refSpace;
+        // Get a reference space, which is required for querying poses. In this
+        // case an 'local' reference space means that all poses will be relative
+        // to the location where the XRDevice was first detected.
+        session.requestReferenceSpace('local').then((refSpace) => {
+          xrRefSpace = refSpace;
 
-    // Inform the session that we're ready to begin drawing.
-    session.requestAnimationFrame(onXRFrame);
-  });
-}
+          // Inform the session that we're ready to begin drawing.
+          session.requestAnimationFrame(onXRFrame);
+        });
+      }
 
-// Called either when the user has explicitly ended the session by calling
-// session.end() or when the UA has ended the session for any reason.
-// At this point the session object is no longer usable and should be
-// discarded.
-function onSessionEnded() {
-  xrSession = null;
-  xrButton.textContent = 'Enter VR';
+      // Called either when the user has explicitly ended the session by calling
+      // session.end() or when the UA has ended the session for any reason.
+      // At this point the session object is no longer usable and should be
+      // discarded.
+      function onSessionEnded() {
+        xrSession = null;
+        xrButton.textContent = 'Enter VR';
 
-  // In this simple case discard the WebGL context too, since we're not
-  // rendering anything else to the screen with it.
-  gl = null;
-}
+        // In this simple case discard the WebGL context too, since we're not
+        // rendering anything else to the screen with it.
+        gl = null;
+      }
 
-// Called every time the XRSession requests that a new frame be drawn.
-function onXRFrame(time, frame) {
-  let session = frame.session;
+      // Called every time the XRSession requests that a new frame be drawn.
+      function onXRFrame(time, frame) {
+        let session = frame.session;
 
-  // Inform the session that we're ready for the next frame.
-  session.requestAnimationFrame(onXRFrame);
+        // Inform the session that we're ready for the next frame.
+        session.requestAnimationFrame(onXRFrame);
 
-  // Get the XRDevice pose relative to the reference space we created
-  // earlier.
-  let pose = frame.getViewerPose(xrRefSpace);
+        // Get the XRDevice pose relative to the reference space we created
+        // earlier.
+        let pose = frame.getViewerPose(xrRefSpace);
 
-  // Getting the pose may fail if, for example, tracking is lost. So we
-  // have to check to make sure that we got a valid pose before attempting
-  // to render with it. If not in this case we'll just leave the
-  // framebuffer cleared, so tracking loss means the scene will simply
-  // disappear.
-  if (pose) {
-    let glLayer = session.renderState.baseLayer;
+        // Getting the pose may fail if, for example, tracking is lost. So we
+        // have to check to make sure that we got a valid pose before attempting
+        // to render with it. If not in this case we'll just leave the
+        // framebuffer cleared, so tracking loss means the scene will simply
+        // disappear.
+        if (pose) {
+          let glLayer = session.renderState.baseLayer;
 
-    // If we do have a valid pose, bind the WebGL layer's framebuffer,
-    // which is where any content to be displayed on the XRDevice must be
-    // rendered.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer);
+          // If we do have a valid pose, bind the WebGL layer's framebuffer,
+          // which is where any content to be displayed on the XRDevice must be
+          // rendered.
+          gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer);
 
-    // Update the clear color so that we can observe the color in the
-    // headset changing over time.
-    gl.clearColor(Math.cos(time / 2000),
-                  Math.cos(time / 4000),
-                  Math.cos(time / 6000), 1.0);
+          // Update the clear color so that we can observe the color in the
+          // headset changing over time.
+          gl.clearColor(Math.cos(time / 2000),
+                        Math.cos(time / 4000),
+                        Math.cos(time / 6000), 1.0);
 
-    // Clear the framebuffer
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          // Clear the framebuffer
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // Normally you'd loop through each of the views reported by the frame
-    // and draw them into the corresponding viewport here, but we're
-    // keeping this sample slim so we're not bothering to draw any
-    // geometry.
-    /*for (var view of pose.views) {
-      var viewport = glLayer.getViewport(view);
-      gl.viewport(viewport.x, viewport.y,
-                  viewport.width, viewport.height);
+          // Normally you'd loop through each of the views reported by the frame
+          // and draw them into the corresponding viewport here, but we're
+          // keeping this sample slim so we're not bothering to draw any
+          // geometry.
+          /*for (var view of pose.views) {
+            var viewport = glLayer.getViewport(view);
+            gl.viewport(viewport.x, viewport.y,
+                        viewport.width, viewport.height);
 
-      // Draw a scene using view.projectionMatrix as the projection matrix
-      // and view.transform to position the virtual camera. If you need a
-      // view matrix, use view.transform.inverse.matrix.
-    }*/
-  }
-}
+            // Draw a scene using view.projectionMatrix as the projection matrix
+            // and view.transform to position the virtual camera. If you need a
+            // view matrix, use view.transform.inverse.matrix.
+          }*/
+        }
+      }
 
-// Start the XR application.
-initXR();
+      // Start the XR application.
+      initXR();

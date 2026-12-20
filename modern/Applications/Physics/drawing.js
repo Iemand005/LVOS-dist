@@ -2,8 +2,8 @@
 // Lasse © 2023
 // 30/12/2023
 
-const canvas = document.querySelector("canvas");
-const ctx = canvas.getContext("2d");
+var canvas = document.querySelector("canvas");
+var ctx = canvas.getContext("2d");
 
 function drawCircle(ball){
     ctx.beginPath();
@@ -21,7 +21,7 @@ function renderFrame(balls){
 }
 
 function startEngine(){
-    /*const*/const balls = new BallCollection(10);
+    /*const*/var balls = new BallCollection(10);
     window.setInterval(renderFrame, 1000, balls.balls);
 }
 

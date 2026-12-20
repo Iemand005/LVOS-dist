@@ -1,17 +1,15 @@
-class Speech {
-    constructor() {
-        this.volume = 1;
-        this.speed = 1;
-        this.pitch = 1;
-    }
-
-    say(msg) {
-        const utterance = new SpeechSynthesisUtterance(msg);
-        utterance.rate = this.speed;
-        utterance.volume = this.volume;
-        utterance.pitch = this.pitch;
-        speechSynthesis.speak(utterance);
-    }
+function Speech() {
+	this.volume = 1;
+	this.speed = 1;
+	this.pitch = 1;
 }
 
-const speech = new Speech;
+Speech.prototype.say = function(msg) {
+	var utterance = new SpeechSynthesisUtterance(msg);
+	utterance.rate = this.speed;
+	utterance.volume = this.volume;
+	utterance.pitch = this.pitch;
+	speechSynthesis.speak(utterance);
+};
+
+var speech = new Speech;

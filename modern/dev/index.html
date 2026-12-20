@@ -1,0 +1,317 @@
+﻿<!DOCTYPE html>     <!--< Lasses Virtual Operating System >-->
+<html lang="en">         <!--< Lasse Lauwerys © 2023 >-->
+<head>                         <!--< 17/12/2023 >-->
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<title>VulpOS</title>
+	<meta name="description" content="VulpOS (Lasses Virtual Operating System) is a free virtual operating system that runs entirely in your web browser. Play with apps, switch themes, and explore a full desktop experience on any device. The best free online web OS.">
+	<meta name="keywords" content="VulpOS, virtual operating system, web OS, online OS, browser operating system, web desktop, Lasses Virtual Operating System, free web OS, web-based OS, online desktop environment">
+	<meta name="author" content="Lasse Lauwerys">
+	<meta name="robots" content="index, follow">
+	<!-- <meta name="color-scheme" content="light dark"> -->
+	<meta name="theme-color" content="#ff8000">
+	<link rel="canonical" href="https://iemand005.github.io/LVOS/">
+	<!-- <link rel="icon" href="/favicon.svg" type="image/svg+xml"> -->
+	<link rel="icon" href="/favicon.ico" sizes="32x32">
+	<!-- <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+	<link rel="apple-touch-icon" href="./icon-192.png"> -->
+	<link rel="stylesheet" href="./Styles/windows.css">
+	<link rel="stylesheet" href="./Styles/ProvisionedApps.css">
+	<link rel="stylesheet" href="./Styles/desktop.css">
+	<link rel="stylesheet" href="./Styles/folderView.css">
+	<link rel="stylesheet" href="./Styles/general.css">
+	<link rel="stylesheet" href="./Styles/themes.css">
+	<link rel="stylesheet" href="./Styles/Mica.css">
+	<link rel="stylesheet" href="./Styles/launchpad.css">
+	<link rel="stylesheet" href="Scripts/WebUI/scroll-tabs.css">
+	<link rel="manifest" href="./manifest.json">
+
+	<link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="shortcut icon" href="favicon.ico" />
+	<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+	<meta name="apple-mobile-web-app-title" content="VulpOS" />
+
+	<script nomodule src="./Scripts/LegacyPolyfills.js"></script> <!-- No `defer`: IE11 runs deferred scripts *after* every blocking script below, so the polyfills have to execute first. -->
+	<script src="./Scripts/FileSystem.js"></script>
+	<script src="./Scripts/Launchpad.js"></script>
+	<script src="./Scripts/AppRegistry.js" async></script>
+	<script src="./Scripts/VulpOS.js"></script>
+	<script src="Scripts/WindowManager.js"></script>
+	<script src="./Scripts/physics.js" defer></script>
+	<script src="./Scripts/Messenger.js" defer></script>
+	<script src="./Scripts/DesktopManager.js"></script>
+	<script src="./Scripts/Settings.js" defer></script>
+	<script src="./Scripts/ProvisionedApps.js"></script> <!-- The script order is very important here! -->
+	<script src="./Scripts/Console.js" defer></script>
+	<script src="Scripts/WebUI/UI.js"></script>
+	<script type="module" src="./Scripts/WebComponents.js"></script>	
+	<!-- <script src="./Scripts/index.js"></script> -->
+	
+	<!-- Extensions -->
+	<!-- The extensions of the window manager. Loaded after the window manager, which they register themselves with. -->
+	
+	<script src="./Scripts/Extensions/NewtonVirus.js" defer></script>
+	<script src="./Scripts/Extensions/Mica.js" defer></script>
+	<script src="./Scripts/Extensions/Metro.js" defer></script>
+	<script src="./Scripts/Extensions/Jelly.js" defer></script>
+	<script src="./Scripts/Extensions/WindowReaper.js" defer></script>
+	<script src="./Scripts/Extensions/WindowTweaker.js" defer></script>
+	<script src="./Scripts/Extensions/WindowSnap.js" defer></script>
+	<!-- For screenshotting: the graphics libraries are shared via `os.graphics`,
+	     and the screenshot tool itself is a deferred OS extension. -->
+	<script src="Scripts/ElementPicker.js" defer></script>
+	<script src="Scripts/WebGraphics/Graphics.js" defer></script>
+	<script src="Scripts/WebGraphics/Graphics2D.js" defer></script>
+	<script src="Scripts/WebGraphics/Graphics3D.js" defer></script>
+	<script src="Scripts/WebGraphics/OSGraphics.js" defer></script>
+	<script src="Scripts/WebGraphics/HTMLInCanvas.js" defer></script>
+	<script src="./Scripts/Extensions/ScreenShooter.js" defer></script>
+	<!--  -->
+
+	<!-- Open Graph / Social embed info (Discord, Facebook, WhatsApp...) -->
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="VulpOS" />
+	<meta property="og:url" content="https://iemand005.github.io/LVOS/" />
+	<meta property="og:title" content="VulpOS - Virtual Operating System in the Browser" />
+	<meta property="og:description" content="Free virtual operating system that runs entirely in your web browser. Open apps, switch themes, and enjoy a full desktop experience on any device - no install required." />
+	<meta property="og:image" content="https://iemand005.github.io/LVOS/icon-512.png" />
+	<meta property="og:image:alt" content="VulpOS - Lasses Virtual Operating System" />
+	<meta property="og:locale" content="en_US" />
+
+	<!--[if lt IE 1]>
+	<script type="text/javascript" src="./Scripts/PIE/PIE_IE9.js"></script>
+	<![endif]-->
+
+	<!-- Twitter / X card -->
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="VulpOS - Virtual Operating System in the Browser" />
+	<meta name="twitter:description" content="Free virtual operating system that runs entirely in your web browser. Open apps, switch themes, and enjoy a full desktop experience - no install required." />
+	<meta name="twitter:image" content="https://iemand005.github.io/LVOS/icon-512.png" />
+
+	<meta name="google-site-verification" content="CnE4622NqYOZ8z3uVAD5SjyaIhog9wl_aMoTEDQ44UU" />
+	<meta name="google-site-verification" content="Em_k0ILjZlmSvtqzngLn3l3ruB0emV7tEHD01bKTc1g" />
+
+	<!-- Structured data for search engines -->
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@graph": [
+			{
+				"@type": "WebSite",
+				"@id": "https://iemand005.github.io/LVOS/#website",
+				"url": "https://iemand005.github.io/LVOS/",
+				"name": "VulpOS",
+				"alternateName": "Lasses Virtual Operating System",
+				"description": "Free virtual operating system running entirely in your web browser. Open apps, switch themes, and explore an online desktop experience on any device.",
+				"inLanguage": "en",
+				"publisher": {
+					"@id": "https://iemand005.github.io/LVOS/#author"
+				}
+			},
+			{
+				"@type": "WebApplication",
+				"@id": "https://iemand005.github.io/LVOS/#software",
+				"name": "VulpOS",
+				"alternateName": "Lasses Virtual Operating System",
+				"url": "https://iemand005.github.io/LVOS/",
+				"applicationCategory": "BrowserApplication",
+				"operatingSystem": "Any (modern web browser)",
+				"browserRequirements": "Requires JavaScript",
+				"isAccessibleForFree": true,
+				"offers": {
+					"@type": "Offer",
+					"price": "0",
+					"priceCurrency": "EUR"
+				},
+				"description": "Free web-based virtual operating system with a desktop, dock, launchpad, console, settings and installable apps that runs in any modern browser.",
+				"author": {
+					"@id": "https://iemand005.github.io/LVOS/#author"
+				}
+			},
+			{
+				"@type": "Person",
+				"@id": "https://iemand005.github.io/LVOS/#author",
+				"name": "Lasse Lauwerys",
+				"url": "https://github.com/Iemand005"
+			}
+		]
+	}
+	</script>
+
+</head>
+<body class="windows-10 windows desktop exposé boot-flip">
+	<header><h1>VulpOS - Lasses Virtual Operating System</h1></header>
+	<section class="seo-description" aria-label="About VulpOS">
+		<h2>Welcome to VulpOS, Virtual Operating System</h2>
+		<p>VulpOS (Lasses Virtual Operating System) is a free virtual operating system that runs entirely in your web browser. It offers a full web desktop experience with movable windows, a dock, a launchpad, a console and file system, plus apps you can install from any URL. Choose from Windows, macOS and many other themes, and try the online operating system on your desktop, tablet or phone - no download or installation needed.</p>
+	</section>
+	<noscript>
+		<section class="seo-description">
+			<h2>VulpOS - Virtual Operating System in the Browser</h2>
+			<p>VulpOS (Lasses Virtual Operating System) is a free web-based operating system that runs in your browser. It features a desktop with floating windows, a dock, launchpad, console command line, file system, and installable web apps. Multiple themes are included such as Windows, Windows 95, Windows 10, Windows 11, macOS, Mica, Modern and Gnome. JavaScript is required to run this web OS.</p>
+		</section>
+	</noscript>
+	<main>
+		<section id="desktop">
+			<div id="desktop-area">
+				<section id="window-section">
+					<div id="wallpaper">
+						<iframe id="wallpaper-frame" src="https://iemand005.github.io/FrostedColours/" frameborder="0"></iframe>
+					</div>
+					<article class="folder-content" id="desktop-folder">
+
+					</article>
+					<div class="context-menu" id="context-menu">
+
+					</div>
+
+					<template>
+						<div class="window" draggable="true" is="window-div">
+							<content class="">
+								<header>
+									<img alt="App icon">
+									<h1></h1>
+									<div class="window-buttons">
+										<button disabled><svg viewBox="0 0 10 1" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h10v1H0z"></path></svg></button>
+										<button disabled><svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><path class="maximize-icon" d="M0 0v10h10V0H0zm1 1h8v8H1V1z"></path><path class="restore-icon" d="M2.1 0v2H0v8.1h8.2v-2h2V0H2.1zm5.1 9.2H1.1V3h6.1v6.2zm2-2.1h-1V2H3.1V1h6.1v6.1z"></path></svg></button>
+										<button disabled><svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><path d="M10.2.7L9.5 0 5.1 4.4.7 0 0 .7l4.4 4.4L0 9.5l.7.7 4.4-4.4 4.4 4.4.7-.7-4.4-4.4z"></path></svg></button>
+									</div>
+								</header>
+								<article></article>
+							</content>
+							<span class="backdrop-clip">
+								<div class="backdrop-filter"></div>
+							</span>
+						</div>
+					</template>
+
+					<div class="window" id="console">
+						<content>
+							<header>
+								<h1>Console</h1>
+								<section>
+									<button disabled>🡕</button>
+									<button disabled>❐</button>
+									<button disabled>✕</button>
+								</section>
+							</header>
+							<article>
+								<form action="">
+									<input type="text" name="input" id="stdin">
+									<output name="stdout" id="stdout"></output>
+								</form>
+							</article>
+						</content>
+					</div>
+					<section>
+						<form action="" id="applist">
+							<button type="button" id="settings-button">Settings</button>
+						</form>
+					</section>
+					<div id="dock-area">
+						<section id="dock">
+						</section>
+						<section id="dockapplist">
+							<button id="start-button">Start</button>
+							<time id="clock" is="odometer-time"></time>
+						</section>
+					</div>
+				</section>
+			</div>
+            <section id="metro">
+            </section>
+        </section>
+        <aside id="charms">
+			<h1>Settings</h1>
+            <form id="settings">
+				<label for="theme">Theme: </label>
+                <select name="theme" id="theme">
+                    <option value="">None</option>
+                    <option value="default-theme">Default</option>
+                    <option value="blur">Blur</option>
+                    <option value="flippy">Flippy</option>
+                    <option value="glass">Glass (Blur)</option>
+                    <option value="gnome">Gnome</option>
+                    <option value="mica">Mica</option>
+                    <option value="modern">Modern</option>
+                    <option value="mac-os">macOS</option>
+                    <option value="modern-blur">Modern Blur</option>
+                    <option value="windows">Windows</option>
+                    <option value="windows-10">Windows 10</option>
+                    <option value="windows-11">Windows 11</option>
+                    <option value="windows-95">Windows 95</option>
+                </select>
+                <label for="color-debug">Color debug</label>
+                <input type="checkbox" name="color-debug" id="color-debug">
+                <label for="squircles">Squircles</label>
+                <input type="checkbox" name="squircles" id="squircles">
+                <label for="color">Color: </label>
+                <input type="color" name="color" id="color">
+                <input type="button" id="resetcolor" value="Reset color">
+                <label for="accent">Accent color: </label>
+                <input type="color" name="accent" id="accent">
+                <input type="button" id="resetaccent" value="Reset accent">
+                <label for="border">Border size: </label>
+                <input type="range" value="0" min="0" max="50" step="0.01" name="borderslider" id="border">
+                <label for="install-app-url">Install app from URL: </label>
+                <input type="url" name="install-app-url" id="install-app-url" placeholder="https://example.com" autocomplete="off">
+                <button type="button" id="install-app-button">Install</button>
+                <button type="button" id="install-app-proxied-button">Install proxied</button>
+                <label for="wallpaper-select">Wallpaper: </label>
+                <select name="wallpaper" id="wallpaper-select">
+                    <option value="">None</option>
+                </select>
+                <button type="button" id="wallpaper-image-button" hidden>Select image&hellip;</button>
+                <input type="file" name="wallpaper-input" id="wallpaper-input" accept="image/*" hidden>
+                <ul id="flag-settings"></ul>
+            </form>
+        </aside>
+	
+	<section id="overlay" class="open animating zoom">
+		<div>
+			<!-- <img id="boot-logo" src="./Assets/Logo_192x192.png" alt="Boot logo"> -->
+			<img id="boot-logo" alt="Boot logo">
+		</div>
+	</section>
+
+	<section id="launchpad"></section>
+        <svg width="0" height="0">
+            <filter id="firefox-glass-simple">
+                <feTurbulence id="noise" type="fractalNoise" result="noise" numOctaves="2" seed="69" baseFrequency="0.01 0.01"></feTurbulence>
+
+                <feDisplacementMap in="SourceGraphic" in2="noise" xChannelSelector="R" yChannelSelector="G" scale="100"></feDisplacementMap>
+            </filter>
+        </svg>
+        
+        <svg class="filter" xmlns="http://www.w3.org/2000/svg" style="touch-action: none;">
+        <defs style="touch-action: none;">
+          <filter id="glass" color-interpolation-filters="sRGB" style="touch-action: none;">
+			<feTurbulence id="noise" type="fractalNoise" result="map" numOctaves="2" seed="69" baseFrequency="0.01 0.01"></feTurbulence>
+
+            <feDisplacementMap in="SourceGraphic" in2="map" id="redchannel" xChannelSelector="R" yChannelSelector="B" result="dispRed" scale="30" style="touch-action: none;"></feDisplacementMap>
+            <feColorMatrix in="dispRed" type="matrix" values="1 0 0 0 0
+                      0 0 0 0 0
+                      0 0 0 0 0
+                      0 0 0 1 0" result="red" style="touch-action: none;"></feColorMatrix>
+            <feDisplacementMap in="SourceGraphic" in2="map" id="greenchannel" xChannelSelector="R" yChannelSelector="B" result="dispGreen" scale="60" style="touch-action: none;"></feDisplacementMap>
+            <feColorMatrix in="dispGreen" type="matrix" values="0 0 0 0 0
+                      0 1 0 0 0
+                      0 0 0 0 0
+                      0 0 0 1 0" result="green" style="touch-action: none;"></feColorMatrix>
+            <feDisplacementMap in="SourceGraphic" in2="map" id="bluechannel" xChannelSelector="R" yChannelSelector="B" result="dispBlue" scale="80" style="touch-action: none;"></feDisplacementMap>
+            <feColorMatrix in="dispBlue" type="matrix" values="0 0 0 0 0
+                      0 0 0 0 0
+                      0 0 1 0 0
+                      0 0 0 1 0" result="blue" style="touch-action: none;"></feColorMatrix>
+            <feBlend in="red" in2="green" mode="screen" result="rg" style="touch-action: none;"></feBlend>
+            <feBlend in="rg" in2="blue" mode="screen" result="output" style="touch-action: none;"></feBlend>
+            <feGaussianBlur in="output" stdDeviation="0" style="touch-action: none;"></feGaussianBlur>
+          </filter>
+        </defs>
+      </svg>
+    </main>
+    <footer>2026 © Lasse Lauwerys - VulpOS, the free virtual operating system and web OS running in your browser.</footer>
+</body>
+</html>

@@ -101,7 +101,7 @@ ScreenShooter.isInCapture = element => {
 };
 
 (() => {
-	const api = window.os && window.os.graphics;
+	var api = window.os && window.os.graphics;
 	if (api) {
 		api.ScreenShooter = ScreenShooter;
 		if (typeof api._resolveScreenshot === "function") api._resolveScreenshot();

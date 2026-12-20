@@ -1,18 +1,18 @@
-/*const*/const citatesContainer = document.getElementById("citates");
-/*const*/const citateStore = "citates";
+/*const*/var citatesContainer = document.getElementById("citates");
+/*const*/var citateStore = "citates";
 
 function injectCitate(citate, form){
     storeCitate(citate);
     if(form == null) form = document.querySelector("form");
-    /*let*/let result = "Success!";
+    /*let*/var result = "Success!";
     try{
         console.log(citate);
         //Reguliere expressie met i om ook hoofdletters te detekteren. && in plaats van & zorgt ervoor dat de statement niet beide nakijkt als een vals aangeeft.
         if (!/[a-z]/.test(citate.title)) throw {message: "Titel is niet ingevult!"};
         if (!/[a-z]/.test(citate.message)) throw {message: "Bericht is niet ingevult!"};
-        /*const*/const citateTemplateTag = citatesContainer.getElementsByTagName("template")[0];
+        /*const*/var citateTemplateTag = citatesContainer.getElementsByTagName("template")[0];
         
-        /*let*/let citateTemplate;
+        /*let*/var citateTemplate;
 
         if (citateTemplateTag.content != null) citateTemplate = citateTemplateTag.content.children[0];
         else citateTemplate = citateTemplateTag.children[0]; // Voor Internet Explorer!
@@ -44,9 +44,9 @@ function createCitate(title, message, author){
 }
 
 function submitCitate(form){
-    /*const*/const citate = createCitate(form.title.value, form.message.value, form.author.value);
+    /*const*/var citate = createCitate(form.title.value, form.message.value, form.author.value);
     injectCitate(form.title.value, form.message.value, form.author.value, form);
-    /*const*/const citates = JSON.parse(localStorage.getItem(citateStore)) || [];
+    /*const*/var citates = JSON.parse(localStorage.getItem(citateStore)) || [];
     citates.push(citate);
     localStorage.setItem(citateStore, JSON.stringify(citates));
 
@@ -64,7 +64,7 @@ function storeCitate(citate){
 
 function loadCitates(){
     try{
-        /*const*/const citates = JSON.parse(localStorage.getItem(citateStore)) || [];
+        /*const*/var citates = JSON.parse(localStorage.getItem(citateStore)) || [];
         JSON.stringify(citates);
         //citates = removeDuplicateCitates(citates);
         return citates;

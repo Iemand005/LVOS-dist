@@ -15,12 +15,12 @@ QuadTree.prototype = {
     southwest: null,
     southeast: null,
     divide() {
-        /*const*/const w = this.boundary.width/2;
-        const h = this.boundary.height/2;
-        const x1 = this.boundary.x;
-        const y1 = this.boundary.y;
-        const x2 = this.boundary.x + w;
-        const y2 = this.boundary.y + h;
+        /*const*/var w = this.boundary.width/2;
+        var h = this.boundary.height/2;
+        var x1 = this.boundary.x;
+        var y1 = this.boundary.y;
+        var x2 = this.boundary.x + w;
+        var y2 = this.boundary.y + h;
         this.northeast = new QuadTree(new Rectangle(x2, y1, w, h), this.capacity);
         this.northwest = new QuadTree(new Rectangle(x1, y1, w, h), this.capacity);
         this.southeast = new QuadTree(new Rectangle(x2, y2, w, h), this.capacity);

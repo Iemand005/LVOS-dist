@@ -1,11 +1,11 @@
-const message = document.getElementById("message");
-const speakButton = document.getElementById("speak");
-const volume = document.getElementById("volume");
-const speed = document.getElementById("speed");
-const pitch = document.getElementById("pitch");
-const volumeOut = document.getElementById("volume-out");
-const speedOut = document.getElementById("speed-out");
-const pitchOut = document.getElementById("pitch-out");
+var message = document.getElementById("message");
+var speakButton = document.getElementById("speak");
+var volume = document.getElementById("volume");
+var speed = document.getElementById("speed");
+var pitch = document.getElementById("pitch");
+var volumeOut = document.getElementById("volume-out");
+var speedOut = document.getElementById("speed-out");
+var pitchOut = document.getElementById("pitch-out");
 
 speakButton.addEventListener("click", () => {
 	speech.say(message.value);
