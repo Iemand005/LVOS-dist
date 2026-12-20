@@ -82,9 +82,11 @@ UI.mountDockControls = function(container) {
 	}
 	var clock = container.querySelector("#clock");
 	if (!clock) {
-		clock = document.createElement("time", { is: "odometer-time" });
-		clock.id = "clock";
-		container.appendChild(clock);
+		var clockEl = document.createElement("time");
+		clockEl.setAttribute("is", "odometer-time");
+		clockEl.id = "clock";
+		container.appendChild(clockEl);
+		clock = clockEl;
 	}
 	return { startButton: /** @type {HTMLButtonElement} */ (startButton), clock: /** @type {HTMLElement} */ (clock) };
 };
@@ -97,11 +99,12 @@ UI.mountSettingsButton = function(container) {
 	if (!container) return null;
 	var button = container.querySelector("#settings-button");
 	if (!button) {
-		button = document.createElement("button");
-		button.type = "button";
-		button.id = "settings-button";
-		button.textContent = "Settings";
-		container.appendChild(button);
+		var btn = document.createElement("button");
+		btn.type = "button";
+		btn.id = "settings-button";
+		btn.textContent = "Settings";
+		container.appendChild(btn);
+		button = btn;
 	}
 	return /** @type {HTMLButtonElement} */ (button);
 };
@@ -115,10 +118,11 @@ if (typeof UI !== "undefined") {
 	UI.TabScroller = TabScroller;
 }
 if (typeof window !== "undefined" && window.os) {
-	if (!window.os.ui) window.os.ui = {};
-	window.os.ui.UI = (typeof UI !== "undefined" ? UI : window.os.ui.UI);
-	window.os.ui.Tab = Tab;
-	window.os.ui.TabScroller = TabScroller;
+	/** @type {any} */
+	var ui = window.os.ui || (window.os.ui = /** @type {any} */ ({}));
+	ui.UI = (typeof UI !== "undefined" ? UI : ui.UI);
+	ui.Tab = Tab;
+	ui.TabScroller = TabScroller;
 }
 
 
@@ -137,11 +141,13 @@ function Tab(content, id) {
 	if (content) this.content.appendChild(content);
 
 	this.button = null;
+	/** @type {(() => void) | null} */
 	this.onActivate = null;
 	this.activated = false;
 }
 /** @param {boolean} asButton */
 Tab.prototype.createButton = function(asButton) {
+	/** @type {HTMLButtonElement | HTMLAnchorElement | null} */
 	var button = null;
 	if (asButton) {
 		button = document.createElement("button");
@@ -184,10 +190,12 @@ function TabScroller(parent, hasButtons) {
 	if (hasButtons) {
 		this.container = document.createElement("div");
 		this.container.className = "tab-container";
-		this.buttonHeader.className = "tab-header";
-		this.container.appendChild(this.buttonHeader);
-		this.container.appendChild(this.element);
-		this.buttonHeader.setAttribute("role", "tablist");
+			if (this.buttonHeader) {
+			this.buttonHeader.className = "tab-header";
+			this.container.appendChild(this.buttonHeader);
+			this.container.appendChild(this.element);
+			this.buttonHeader.setAttribute("role", "tablist");
+		}
 	}
 
 	if (parent) parent.appendChild(this.container);
