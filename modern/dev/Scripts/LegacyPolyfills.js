@@ -354,110 +354,116 @@ if (typeof Array.from != "function") {
 })();
 
 (() => {
-  if (typeof window.Promise === 'function')
-    return;
+    if (typeof window.Promise === 'function')
+      return;
 
-  var PENDING = 0;
-  var FULFILLED = 1;
-  var REJECTED = 2;
+    var PENDING = 0;
+    var FULFILLED = 1;
+    var REJECTED = 2;
 
-  var ES3Promise = function(executor) {
-    if (typeof executor != 'function') {
-      throw new TypeError('Promise resolver is geen functie');
-    }
+    class ES3Promise {
+        constructor(executor) {
+          if (typeof executor != 'function') {
+            throw new TypeError('Promise resolver is geen functie');
+          }
 
-    var self = this;
-    self._state = PENDING;
-    self._value = undefined;
-    self._deferreds = [];
+          var self = this;
+          self._state = PENDING;
+          self._value = undefined;
+          self._deferreds = [];
 
-    var resolve = newValue => {
-      try {
-        if (newValue && (typeof newValue == 'object' || typeof newValue == 'function')) {
-          var then = newValue.then;
-          if (typeof then == 'function') {
-            then.call(newValue, resolve, reject);
-            return;
+          var resolve = newValue => {
+            try {
+              if (newValue && (typeof newValue == 'object' || typeof newValue == 'function')) {
+                var then = newValue.then;
+                if (typeof then == 'function') {
+                  then.call(newValue, resolve, reject);
+                  return;
+                }
+              }
+              
+              if (self._state !== PENDING) return;
+              self._state = FULFILLED;
+              self._value = newValue;
+              self._handleDeferreds();
+            } catch (e) {
+              reject(e);
+            }
+          };
+
+          var reject = reason => {
+            if (self._state !== PENDING) return;
+            self._state = REJECTED;
+            self._value = reason;
+            self._handleDeferreds();
+          };
+
+          try {
+            executor(resolve, reject);
+          } catch (err) {
+            reject(err);
           }
         }
-        
-        if (self._state !== PENDING) return;
-        self._state = FULFILLED;
-        self._value = newValue;
+
+        _handleDeferreds() {
+          var self = this;
+          if (self._state === PENDING) return;
+
+          setTimeout(() => {
+            while (self._deferreds.length > 0) {
+              var deferred = self._deferreds.shift(); 
+              var callback = self._state === FULFILLED ? deferred.onFulfilled : deferred.onRejected;
+
+              if (typeof callback != 'function') {
+                if (self._state === FULFILLED) {
+                  deferred.resolve(self._value);
+                } else {
+                  deferred.reject(self._value);
+                }
+                continue;
+              }
+
+              try {
+                var ret = callback(self._value);
+                deferred.resolve(ret);
+              } catch (err) {
+                deferred.reject(err);
+              }
+            }
+          }, 0);
+        }
+
+        static resolve(value) {
+          return new ES3Promise(resolve => {
+            resolve(value);
+          });
+        }
+
+        static reject(reason) {
+          return new ES3Promise((resolve, reject) => {
+            reject(reason);
+          });
+        }
+    }
+
+    ES3Promise.prototype['then'] = function (onFulfilled, onRejected) {
+      var self = this;
+      return new ES3Promise((resolve, reject) => {
+        self._deferreds.push({
+          onFulfilled,
+          onRejected,
+          resolve,
+          reject
+        });
         self._handleDeferreds();
-      } catch (e) {
-        reject(e);
-      }
-    };
-
-    var reject = reason => {
-      if (self._state !== PENDING) return;
-      self._state = REJECTED;
-      self._value = reason;
-      self._handleDeferreds();
-    };
-
-    try {
-      executor(resolve, reject);
-    } catch (err) {
-      reject(err);
-    }
-  }
-
-  ES3Promise.prototype._handleDeferreds = function () {
-    var self = this;
-    if (self._state === PENDING) return;
-
-    setTimeout(() => {
-      while (self._deferreds.length > 0) {
-        var deferred = self._deferreds.shift(); 
-        var callback = self._state === FULFILLED ? deferred.onFulfilled : deferred.onRejected;
-
-        if (typeof callback != 'function') {
-          if (self._state === FULFILLED) {
-            deferred.resolve(self._value);
-          } else {
-            deferred.reject(self._value);
-          }
-          continue;
-        }
-
-        try {
-          var ret = callback(self._value);
-          deferred.resolve(ret);
-        } catch (err) {
-          deferred.reject(err);
-        }
-      }
-    }, 0);
-  };
-
-  ES3Promise.prototype['then'] = function (onFulfilled, onRejected) {
-    var self = this;
-    return new ES3Promise((resolve, reject) => {
-      self._deferreds.push({
-        onFulfilled,
-        onRejected,
-        resolve,
-        reject
       });
-      self._handleDeferreds();
-    });
-  };
+    };
 
-  ES3Promise.prototype['catch'] = function (onRejected) {
-    return this['then'](null, onRejected);
-  };
+    ES3Promise.prototype['catch'] = function (onRejected) {
+      return this['then'](null, onRejected);
+    };
 
-  ES3Promise.resolve = value => new ES3Promise(resolve => {
-    resolve(value);
-  });
-
-  ES3Promise.reject = reason => new ES3Promise((resolve, reject) => {
-    reject(reason);
-  });
-
-  window.Promise = ES3Promise;
+    window.Promise = ES3Promise;
 })();
 
 /* Global Event Listener Polyfill for IE8 and IE7 */
@@ -540,9 +546,13 @@ if (typeof Array.from != "function") {
 })(window, document);
 
 (() => {
-	function Element() {}
+    class Element {
+        getBoundingClientRect() {
+            return getRect(this);
+        }
+    }
 
-	if (!("Element" in window)) {
+    if (!("Element" in window)) {
 		window.Element = Element;
 	}
 })();
@@ -625,7 +635,6 @@ if (typeof Array.from != "function") {
 
 
 (() => {
-
     if (Element.prototype.getBoundingClientRect) {
         return; // already supported
     }
@@ -657,11 +666,6 @@ if (typeof Array.from != "function") {
             height: h
         };
     };
-
-    Element.prototype.getBoundingClientRect = function () {
-        return getRect(this);
-    };
-
 })();
 
 // if (typeof module != "undefined" && module.)
@@ -674,108 +678,108 @@ var STORAGE_FILE = "app_storage.json";
 
 (() => {
 	try {
+        class ActiveXStorage {
+            constructor() {
+                if (!window.ActiveXObject) throw new Error("ActiveX not supported!");
+                this.fso = new window.ActiveXObject("Scripting.FileSystemObject");
+            }
 
-var ActiveXStorage = function() {
-    if (!window.ActiveXObject) throw new Error("ActiveX not supported!");
-    this.fso = new window.ActiveXObject("Scripting.FileSystemObject");
-};
+            /** @param {string} key @param {*} value */
+            setItem(key, value) {
+                var data = {};
+                if (this.fso.FileExists(STORAGE_FILE)) try {
+                    var readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
+                    data = JSON.parse(readFile.ReadAll());
+                    readFile.Close();
+                } catch (e) { data = {}; }
+                data[key] = value;
+                var writeFile = this.fso.OpenTextFile(STORAGE_FILE, 2, true);
+                writeFile.Write(JSON.stringify(data));
+                writeFile.Close();
+            }
 
-/** @param {string} key @param {*} value */
-ActiveXStorage.prototype.setItem = function (key, value) {
-    var data = {};
-    if (this.fso.FileExists(STORAGE_FILE)) try {
-        var readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
-        data = JSON.parse(readFile.ReadAll());
-        readFile.Close();
-    } catch (e) { data = {}; }
-    data[key] = value;
-    var writeFile = this.fso.OpenTextFile(STORAGE_FILE, 2, true);
-    writeFile.Write(JSON.stringify(data));
-    writeFile.Close();
-};
+            getItem(key) {
+                if (!this.fso.FileExists(STORAGE_FILE)) return null;
+                try {
+                    var readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
+                    var data = JSON.parse(readFile.ReadAll());
+                    readFile.Close();
+                    return data[key] !== undefined ? data[key] : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+        }
+    } catch(ex) {console.log("ActiveX" , ex)}
 
-ActiveXStorage.prototype.getItem = function (key) {
-    if (!this.fso.FileExists(STORAGE_FILE)) return null;
-    try {
-        var readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
-        var data = JSON.parse(readFile.ReadAll());
-        readFile.Close();
-        return data[key] !== undefined ? data[key] : null;
-    } catch (e) {
-        return null;
+})();
+
+(() => {
+    if (typeof window.CSS !== "undefined") return;
+
+    class CSS {
+        supports() { return false; }
+
+        // ScrollTabs.js calls the *static* CSS.supports(...), not an instance method.
+        static supports() { return false; }
     }
-};
 
-	} catch(ex) {console.log("ActiveX" , ex)}
-
+    window.CSS = CSS;
 })();
 
 (() => {
-	if (typeof window.CSS !== "undefined") return;
+    if (typeof window.BroadcastChannel !== "undefined") return;
 
-	var CSS = () => {
+    var instances = [];
+    var originId = String(new Date().getTime()) + String(Math.random()).slice(2);
+    var counter = 0;
+    var KEY_PREFIX = "__lvbc__";
 
-	};
-
-	CSS.prototype.supports = () => false;
-
-	// ScrollTabs.js calls the *static* CSS.supports(...), not an instance method.
-	CSS.supports = () => false;
-
-	window.CSS = CSS;
-})();
-
-(() => {
-	if (typeof window.BroadcastChannel !== "undefined") return;
-
-	var instances = [];
-	var originId = String(new Date().getTime()) + String(Math.random()).slice(2);
-	var counter = 0;
-	var KEY_PREFIX = "__lvbc__";
-
-	var clone = value => {
+    var clone = value => {
 		if (value === null || typeof value !== "object") return value;
 		try { return JSON.parse(JSON.stringify(value)); } catch (ex) { return null; }
 	};
 
-	var deliver = (channel, data) => {
+    var deliver = (channel, data) => {
 		if (channel.closed || typeof channel.onmessage !== "function") return;
 		channel.onmessage({ type: "message", data: clone(data), target: channel });
 	};
 
-	/** @param {string} name */
-	var BroadcastChannel = function(name) {
-		this.name = String(name);
-		this.onmessage = null;
-		this.closed = false;
-		this._key = KEY_PREFIX + this.name;
-		this._id = `${originId}:${++counter}`;
-		instances.push(this);
-	}
+    /** @param {string} name */
+    class BroadcastChannel {
+        constructor(name) {
+            this.name = String(name);
+            this.onmessage = null;
+            this.closed = false;
+            this._key = KEY_PREFIX + this.name;
+            this._id = `${originId}:${++counter}`;
+            instances.push(this);
+        }
 
-	BroadcastChannel.prototype.postMessage = function (message) {
-        if (this.closed) return;
-        var i;
-        var other;
-        // Same document: hand the message straight to the other channels on this name.
-        for (i = 0; i < instances.length; i++) {
-			other = instances[i];
-			if (other !== this && !other.closed && other.name === this.name) deliver(other, message);
-		}
-        // Other tabs/windows of the same origin: IE11 has no BroadcastChannel but it
-        // does fire `storage` events in every document except the one that wrote.
-        try {
-			if (window.localStorage) window.localStorage.setItem(this._key, JSON.stringify({ id: this._id, data: message }));
-		} catch (ex) {}
-    };
+        postMessage(message) {
+            if (this.closed) return;
+            var i;
+            var other;
+            // Same document: hand the message straight to the other channels on this name.
+            for (i = 0; i < instances.length; i++) {
+                other = instances[i];
+                if (other !== this && !other.closed && other.name === this.name) deliver(other, message);
+            }
+            // Other tabs/windows of the same origin: IE11 has no BroadcastChannel but it
+            // does fire `storage` events in every document except the one that wrote.
+            try {
+                if (window.localStorage) window.localStorage.setItem(this._key, JSON.stringify({ id: this._id, data: message }));
+            } catch (ex) {}
+        }
 
-	BroadcastChannel.prototype.close = function () {
-		this.closed = true;
-		var index = instances.indexOf(this);
-		if (index > -1) instances.splice(index, 1);
-	};
+        close() {
+            this.closed = true;
+            var index = instances.indexOf(this);
+            if (index > -1) instances.splice(index, 1);
+        }
+    }
 
-	var onStorageEvent = ev => {
+    var onStorageEvent = ev => {
 		if (!ev || !ev.key || ev.key.indexOf(KEY_PREFIX) !== 0 || ev.newValue == null) return;
 		var name = ev.key.slice(KEY_PREFIX.length);
 		var payload;
@@ -785,24 +789,25 @@ ActiveXStorage.prototype.getItem = function (key) {
 			if (!instances[i].closed && instances[i].name === name) deliver(instances[i], payload.data);
 	}
 
-	if (window.addEventListener) window.addEventListener("storage", onStorageEvent, false);
+    if (window.addEventListener) window.addEventListener("storage", onStorageEvent, false);
 	else if (window.attachEvent) window.attachEvent("onstorage", onStorageEvent);
 
-	window.BroadcastChannel = BroadcastChannel;
-
+    window.BroadcastChannel = BroadcastChannel;
 })();
 
 (() => {
-	if (typeof window.Map !== "undefined") return;
+    if (typeof window.Map !== "undefined") return;
 
-	var Map = function() {
-		this.object = {};
-	};
+    class Map {
+        constructor() {
+            this.object = {};
+        }
 
-	Map.prototype.get = function(key) { return this.object[key]; };
-	Map.prototype.set = function(key, value) { return this.object[key] = value; };
+        get(key) { return this.object[key]; }
+        set(key, value) { return this.object[key] = value; }
+    }
 
-	window.Map = Map;
+    window.Map = Map;
 })();
 
 if (!window.cancelAnimationFrame) window.cancelAnimationFrame = () => {};

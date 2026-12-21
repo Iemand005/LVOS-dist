@@ -1,50 +1,52 @@
 /** @param {HTMLInputElement} output */
-function Calculator(output) {
-    this.expression = "";
-    this.output = output;
-}
-
-Calculator.prototype.updateDisplay = function() {
-    this.output.value = this.expression || "0";
-};
-
-Calculator.prototype.calculate = function () {
-    var safeExpr = this.expression.replace(/[^0-9+\-*/.]/g, "");
-
-    if (!safeExpr) {
-        this.expression = "0";
-        this.updateDisplay();
-        return;
-    }
-
-    try {
-        this.expression = String(eval(safeExpr));
-    } catch (e) {
-        this.expression = "Error";
-    }
-
-    this.updateDisplay();
-};
-
-Calculator.prototype.clearAll = function () {
-    this.expression = "";
-    this.updateDisplay();
-};
-
-/** @param {string} value */
-Calculator.prototype.press = function (value) {
-    if (value === "=")
-       return this.calculate();
-
-    if (value === "C")
-        return this.clearAll();
-
-    if (this.expression === "Error")
+class Calculator {
+    constructor(output) {
         this.expression = "";
+        this.output = output;
+    }
 
-    this.expression += value;
-    this.updateDisplay();
-};
+    updateDisplay() {
+        this.output.value = this.expression || "0";
+    }
+
+    calculate() {
+        var safeExpr = this.expression.replace(/[^0-9+\-*/.]/g, "");
+
+        if (!safeExpr) {
+            this.expression = "0";
+            this.updateDisplay();
+            return;
+        }
+
+        try {
+            this.expression = String(eval(safeExpr));
+        } catch (e) {
+            this.expression = "Error";
+        }
+
+        this.updateDisplay();
+    }
+
+    clearAll() {
+        this.expression = "";
+        this.updateDisplay();
+    }
+
+    /** @param {string} value */
+    press(value) {
+        if (value === "=")
+           return this.calculate();
+
+        if (value === "C")
+            return this.clearAll();
+
+        if (this.expression === "Error")
+            this.expression = "";
+
+        this.expression += value;
+        this.updateDisplay();
+    }
+}
 
 /** @type {Calculator | null} */
 var calculator = null;

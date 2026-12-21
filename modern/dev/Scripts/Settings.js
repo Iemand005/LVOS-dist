@@ -1,80 +1,83 @@
 // Settings handler
 // Lasse Lauwerys © 2024
 
-function SettingsHandler() { // First class declarations, then the functions and as last the initialisation. The defer attribute does give us the ability to call functions before declaration since the file is loaded and parsed, but only gets executed after the DOM and all other files get loaded.
-	this.storage = typeof localStorage !== "undefined" && localStorage || (typeof ActiveXStorage !== "undefined" && new ActiveXStorage());
+class SettingsHandler {
+    constructor() { // First class declarations, then the functions and as last the initialisation. The defer attribute does give us the ability to call functions before declaration since the file is loaded and parsed, but only gets executed after the DOM and all other files get loaded.
+        this.storage = typeof localStorage !== "undefined" && localStorage || (typeof ActiveXStorage !== "undefined" && new ActiveXStorage());
+    }
+
+    get(key) {
+        if (!this.storage) return null;
+        var value = this.storage.getItem(key);
+        if (value == null) return null;
+        try { return JSON.parse(value); } catch (ex) { return value; }
+    }
+
+    set(key, value) { if (this.storage) this.storage.setItem(key, value); }
+
+    /** @param {{[key:string]: boolean}} flags */
+    saveFlags(flags) {
+        var saved = {};
+        for (var flagId in flags) {
+            if (!flags.hasOwnProperty(flagId) || flagId.charAt(0) === "_") continue;
+            saved[flagId] = flags[flagId];
+        }
+        this.set("flags", JSON.stringify(saved));
+    }
+
+    /** @param {{[key:string]: boolean}} flags */
+    restoreFlags(flags) {
+        var saved = this.get("flags");
+        if (!saved || typeof saved !== "object") return;
+        for (var flagId in saved) {
+            if (!saved.hasOwnProperty(flagId)) continue;
+            if (typeof flags[flagId] === "boolean" && typeof saved[flagId] === "boolean") {
+                flags[flagId] = saved[flagId];
+            }
+        }
+    }
+
+    /** @param {{[key:string]: boolean}} flags */
+    loadFlags(flags) {
+        var handler = this;
+        handler.restoreFlags(flags);
+        var flagsElement = document.createElement("ul");
+        for (var flagId in flags) {
+            if (!flags.hasOwnProperty(flagId) || flagId.charAt(0) === "_") continue;
+            var flag = flags[flagId];
+
+            switch (typeof flag) {
+                case "boolean":
+                    var row = document.createElement("li");
+
+                    (currentKey => {
+                        var toggle = document.createElement("input");
+                        toggle.type = "checkbox";
+                        toggle.id = `flag-${flagId}`;
+                        toggle.checked = flag || false;
+
+                        toggle.onchange = () => {
+                            flags[currentKey] = toggle.checked;
+                            handler.saveFlags(flags);
+                        };
+
+                        var label = document.createElement("label");
+                        label.htmlFor = toggle.id;
+                        label.appendChild(document.createTextNode(Helpers.formatCamelCase(flagId)));
+
+                        row.appendChild(toggle);
+                        row.appendChild(label);
+
+                        flagsElement.appendChild(row);
+                    })(flagId);
+
+                    break;
+            }
+        }
+        var settingsElement = document.getElementById("settings");
+        if (settingsElement) settingsElement.appendChild(flagsElement);
+    }
 }
-
-SettingsHandler.prototype.get = function (key) {
-	if (!this.storage) return null;
-	var value = this.storage.getItem(key);
-	if (value == null) return null;
-	try { return JSON.parse(value); } catch (ex) { return value; }
-};
-SettingsHandler.prototype.set = function (key, value) { if (this.storage) this.storage.setItem(key, value); };
-
-/** @param {{[key:string]: boolean}} flags */
-SettingsHandler.prototype.saveFlags = function (flags) {
-	var saved = {};
-	for (var flagId in flags) {
-		if (!flags.hasOwnProperty(flagId) || flagId.charAt(0) === "_") continue;
-		saved[flagId] = flags[flagId];
-	}
-	this.set("flags", JSON.stringify(saved));
-};
-
-/** @param {{[key:string]: boolean}} flags */
-SettingsHandler.prototype.restoreFlags = function (flags) {
-	var saved = this.get("flags");
-	if (!saved || typeof saved !== "object") return;
-	for (var flagId in saved) {
-		if (!saved.hasOwnProperty(flagId)) continue;
-		if (typeof flags[flagId] === "boolean" && typeof saved[flagId] === "boolean") {
-			flags[flagId] = saved[flagId];
-		}
-	}
-};
-
-/** @param {{[key:string]: boolean}} flags */
-SettingsHandler.prototype.loadFlags = function (flags) {
-	var handler = this;
-	handler.restoreFlags(flags);
-	var flagsElement = document.createElement("ul");
-	for (var flagId in flags) {
-		if (!flags.hasOwnProperty(flagId) || flagId.charAt(0) === "_") continue;
-		var flag = flags[flagId];
-
-		switch (typeof flag) {
-			case "boolean":
-				var row = document.createElement("li");
-
-				(currentKey => {
-					var toggle = document.createElement("input");
-					toggle.type = "checkbox";
-					toggle.id = `flag-${flagId}`;
-					toggle.checked = flag || false;
-
-                    toggle.onchange = () => {
-                        flags[currentKey] = toggle.checked;
-                        handler.saveFlags(flags);
-                    };
-
-					var label = document.createElement("label");
-					label.htmlFor = toggle.id;
-					label.appendChild(document.createTextNode(Helpers.formatCamelCase(flagId)));
-
-					row.appendChild(toggle);
-					row.appendChild(label);
-
-					flagsElement.appendChild(row);
-				})(flagId);
-
-				break;
-		}
-	}
-	var settingsElement = document.getElementById("settings");
-	if (settingsElement) settingsElement.appendChild(flagsElement);
-};
 
 var settings = new SettingsHandler();
 

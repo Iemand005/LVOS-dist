@@ -1,85 +1,85 @@
 /** @class */
-function Loader() { }
+class Loader {
+    /**
+     * @param {Document | HTMLScriptElement} target
+     * @param {string} modernEvent
+     * @param {(this: any, ev?: Event) => any} fn
+     */
+    static _onEventReady(target, modernEvent, fn) {
+        var done = false;
 
-/**
- * @param {Document | HTMLScriptElement} target
- * @param {string} modernEvent
- * @param {(this: any, ev?: Event) => any} fn
- */
-Loader._onEventReady = (target, modernEvent, fn) => {
-	var done = false;
+        /** @param {Event} [ev] */
+        function finish(ev) {
+            if (!done) {
+                done = true;
+                fn.call(target, ev);
+            }
+        }
 
-	/** @param {Event} [ev] */
-	function finish(ev) {
-		if (!done) {
-			done = true;
-			fn.call(target, ev);
-		}
-	}
+        if (target.readyState === "complete")
+            return finish();
 
-	if (target.readyState === "complete")
-		return finish();
+        if (target.addEventListener) target.addEventListener(modernEvent, finish, false);
+        else if (target.attachEvent) target.attachEvent("onreadystatechange", () => {
+            if (target.readyState === "complete" || (target !== document && target.readyState === "loaded"))
+                finish(window.event);
+        });
+    }
 
-	if (target.addEventListener) target.addEventListener(modernEvent, finish, false);
-	else if (target.attachEvent) target.attachEvent("onreadystatechange", () => {
-		if (target.readyState === "complete" || (target !== document && target.readyState === "loaded"))
-			finish(window.event);
-	});
-};
+    /** @param {() => void} fn */
+    static onReady(fn) {
+        if (document.readyState === "interactive" && !document.attachEvent)
+            return fn();
+        Loader._onEventReady(document, "DOMContentLoaded", fn);
+    }
 
-/** @param {() => void} fn */
-Loader.onReady = fn => {
-	if (document.readyState === "interactive" && !document.attachEvent)
-		return fn();
-	Loader._onEventReady(document, "DOMContentLoaded", fn);
-};
+    /** @param {string} url */
+    static loadStyleSheet(url) {
+        var head = document.head || document.getElementsByTagName("head")[0] || document.documentElement;
+        var link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.type = "text/css";
+        link.href = url;
 
-/** @param {string} url */
-Loader.loadStyleSheet = url => {
-	var head = document.head || document.getElementsByTagName("head")[0] || document.documentElement;
-	var link = document.createElement("link");
-	link.rel = "stylesheet";
-	link.type = "text/css";
-	link.href = url;
+        head.appendChild(link);
+    }
 
-	head.appendChild(link);
-};
+    /**
+     * @param {string} url
+     * @param {GlobalEventHandlers["onload"]} [onLoad]
+     */
+    static loadScript(url, onLoad) {
+        var head = document.head || document.getElementsByTagName("head")[0] || document.documentElement;
+        var script = document.createElement("script");
+        script.type = "text/javascript";
+        script.src = url;
+        script.defer = true;
 
-/**
- * @param {string} url
- * @param {GlobalEventHandlers["onload"]} [onLoad]
- */
-Loader.loadScript = (url, onLoad) => {
-	var head = document.head || document.getElementsByTagName("head")[0] || document.documentElement;
-	var script = document.createElement("script");
-	script.type = "text/javascript";
-	script.src = url;
-	script.defer = true;
+        if (onLoad) Loader._onEventReady(script, "load", onLoad);
 
-	if (onLoad) Loader._onEventReady(script, "load", onLoad);
+        head.appendChild(script);
+    }
 
-	head.appendChild(script);
-};
+    /** @param {(os: VulpOS)=>void} callback */
+    static onVulpOS(callback) {}
+
+    static onLoad() { LVMessenger.get("os", callback); }
+
+    /**
+     * Best-effort: inject legacy polyfills for runtimes that clearly need them.
+     * This keeps standalone/legacy app pages working even if they forgot the script tag.
+     */
+    static injectPolyfills() {
+        var src = (Loader._script && Loader._script.src) || "";
+        var dir = src.substring(0, src.lastIndexOf("/") + 1);
+        var hasPromise = typeof Promise !== "undefined";
+        var hasFetch = typeof fetch !== "undefined";
+        if (!hasPromise || !hasFetch) Loader.loadScript(`${dir}LegacyPolyfills.js`);
+    }
+}
 
 /** @type {(()=>void) | null} */
 Loader.onLoad = null;
-
-/** @param {(os: VulpOS)=>void} callback */
-Loader.onVulpOS = callback => {
-	Loader.onLoad = () => { LVMessenger.get("os", callback); };
-};
-
-/**
- * Best-effort: inject legacy polyfills for runtimes that clearly need them.
- * This keeps standalone/legacy app pages working even if they forgot the script tag.
- */
-Loader.injectPolyfills = () => {
-	var src = (Loader._script && Loader._script.src) || "";
-	var dir = src.substring(0, src.lastIndexOf("/") + 1);
-	var hasPromise = typeof Promise !== "undefined";
-	var hasFetch = typeof fetch !== "undefined";
-	if (!hasPromise || !hasFetch) Loader.loadScript(`${dir}LegacyPolyfills.js`);
-};
 
 /**
  * @param {Element | null} el

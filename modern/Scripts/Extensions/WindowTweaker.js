@@ -1,143 +1,145 @@
 
 /** @param {Dialog} dialog */
-function WindowTweaker(dialog) {
-	if (!dialog.body) throw new Error("Dialog has no body, can't twaek it...");
-	this.dialog = dialog;
-	this.flipped = false;
-	/** @type {HTMLElement|null} */
-	this.flipper = null;
-	/** @type {HTMLElement|null} */
-	this.front = null;
-	/** @type {HTMLElement|null} */
-	this.back = null;
-};
+class WindowTweaker {
+    constructor(dialog) {
+        if (!dialog.body) throw new Error("Dialog has no body, can't twaek it...");
+        this.dialog = dialog;
+        this.flipped = false;
+        /** @type {HTMLElement|null} */
+        this.flipper = null;
+        /** @type {HTMLElement|null} */
+        this.front = null;
+        /** @type {HTMLElement|null} */
+        this.back = null;
+    }
 
-WindowTweaker.prototype.syncFaces = function() {
-	var flipper = this.flipper;
-	if (flipper) flipper.classList.toggle("flipped", this.flipped === true);
-};
+    syncFaces() {
+        var flipper = this.flipper;
+        if (flipper) flipper.classList.toggle("flipped", this.flipped === true);
+    }
 
-WindowTweaker.prototype.flip = function() {
-	var flipper = this.flipper;
-	if (!flipper) return;
-	this.flipped = !this.flipped;
-	this.syncFaces();
-};
+    flip() {
+        var flipper = this.flipper;
+        if (!flipper) return;
+        this.flipped = !this.flipped;
+        this.syncFaces();
+    }
 
-/** @param {HTMLElement} back */
-WindowTweaker.prototype.buildBackface = function(back) {
-	var dialog = this.dialog;
-	var self = this;
-	var os = window.os;
+    /** @param {HTMLElement} back */
+    buildBackface(back) {
+        var dialog = this.dialog;
+        var self = this;
+        var os = window.os;
 
-	back.innerHTML = "";
+        back.innerHTML = "";
 
-	var title = document.createElement("h2");
-	title.textContent = "Window Tweaker";
-	back.appendChild(title);
+        var title = document.createElement("h2");
+        title.textContent = "Window Tweaker";
+        back.appendChild(title);
 
-	var hint = document.createElement("p");
-	hint.textContent = "Configure this window's properties. Flip back with the title bar button.";
-	back.appendChild(hint);
+        var hint = document.createElement("p");
+        hint.textContent = "Configure this window's properties. Flip back with the title bar button.";
+        back.appendChild(hint);
 
-	function refresh() { self.buildBackface(back); }
+        function refresh() { self.buildBackface(back); }
 
-	/** @param {string} label @param {string} prop @param {boolean} [rebuild] */
-	function boolItem(label, prop, rebuild) {
-		return {
-			label,
-			state: !!dialog[prop],
-			onInput(enabled) {
-				dialog[prop] = enabled;
-				if (rebuild) refresh();
-			}
-		};
-	}
+        /** @param {string} label @param {string} prop @param {boolean} [rebuild] */
+        function boolItem(label, prop, rebuild) {
+            return {
+                label,
+                state: !!dialog[prop],
+                onInput(enabled) {
+                    dialog[prop] = enabled;
+                    if (rebuild) refresh();
+                }
+            };
+        }
 
-	/** @param {string} label @param {()=>number} get @param {(v:number)=>void} set @param {number} [min] @param {number} [max] @param {number} [step] @param {"number"|"range"} [type] */
-	function numItem(label, get, set, min, max, step, type) {
-		var value = Number(get());
-		return {
-			label,
-			type: type || "number",
-			min,
-			max,
-			step,
-			value: isFinite(value) ? value : 0,
-			onInput(v) {
-				if (typeof v !== "number" || !isFinite(v)) return;
-				set(v);
-			}
-		};
-	}
+        /** @param {string} label @param {()=>number} get @param {(v:number)=>void} set @param {number} [min] @param {number} [max] @param {number} [step] @param {"number"|"range"} [type] */
+        function numItem(label, get, set, min, max, step, type) {
+            var value = Number(get());
+            return {
+                label,
+                type: type || "number",
+                min,
+                max,
+                step,
+                value: isFinite(value) ? value : 0,
+                onInput(v) {
+                    if (typeof v !== "number" || !isFinite(v)) return;
+                    set(v);
+                }
+            };
+        }
 
-	/** @param {string} label @param {string} prop @param {number} [min] @param {number} [max] @param {number} [step] @param {"number"|"range"} [type] */
-	function propNum(label, prop, min, max, step, type) {
-		return numItem(label, () => dialog[prop], v => { dialog[prop] = v; }, min, max, step, type);
-	}
+        /** @param {string} label @param {string} prop @param {number} [min] @param {number} [max] @param {number} [step] @param {"number"|"range"} [type] */
+        function propNum(label, prop, min, max, step, type) {
+            return numItem(label, () => dialog[prop], v => { dialog[prop] = v; }, min, max, step, type);
+        }
 
-	/** @param {string} label @param {string} prop */
-	function textItem(label, prop) {
-		var value = dialog[prop];
-		return {
-			label,
-			type: "text",
-			value: value == null ? "" : String(value),
-			onInput(v) { dialog[prop] = String(v); }
-		};
-	}
+        /** @param {string} label @param {string} prop */
+        function textItem(label, prop) {
+            var value = dialog[prop];
+            return {
+                label,
+                type: "text",
+                value: value == null ? "" : String(value),
+                onInput(v) { dialog[prop] = String(v); }
+            };
+        }
 
-	var builder = os && os.to ? os.to(back) : null;
-	if (!builder) return;
+        var builder = os && os.to ? os.to(back) : null;
+        if (!builder) return;
 
-	builder.addHeader("State");
-	builder.addList([
-		boolItem("Maximized", "maximized"),
-		boolItem("Snapped", "snapped"),
-		boolItem("Height snapped", "heightSnapped"),
-		boolItem("Always on top (fixed)", "fixed"),
-		boolItem("Resizable", "resizable", true),
-		boolItem("Scroll", "scroll"),
-		boolItem("Use transform", "useTransform"),
-		boolItem("Use scale", "useScale"),
-		{ label: "Refresh values", onClick: refresh }
-	]);
+        builder.addHeader("State");
+        builder.addList([
+            boolItem("Maximized", "maximized"),
+            boolItem("Snapped", "snapped"),
+            boolItem("Height snapped", "heightSnapped"),
+            boolItem("Always on top (fixed)", "fixed"),
+            boolItem("Resizable", "resizable", true),
+            boolItem("Scroll", "scroll"),
+            boolItem("Use transform", "useTransform"),
+            boolItem("Use scale", "useScale"),
+            { label: "Refresh values", onClick: refresh }
+        ]);
 
-	builder.addHeader("Size & position");
-	builder.addList([
-		propNum("X", "x", 0, undefined, 1),
-		propNum("Y", "y", 0, undefined, 1),
-		propNum("Width", "width", 0, undefined, 1),
-		propNum("Height", "height", 0, undefined, 1),
-		propNum("Min width", "minWidth", 0, undefined, 1),
-		propNum("Min height", "minHeight", 0, undefined, 1),
-		propNum("Max width", "maxWidth", 0, undefined, 1),
-		propNum("Max height", "maxHeight", 0, undefined, 1)
-	]);
+        builder.addHeader("Size & position");
+        builder.addList([
+            propNum("X", "x", 0, undefined, 1),
+            propNum("Y", "y", 0, undefined, 1),
+            propNum("Width", "width", 0, undefined, 1),
+            propNum("Height", "height", 0, undefined, 1),
+            propNum("Min width", "minWidth", 0, undefined, 1),
+            propNum("Min height", "minHeight", 0, undefined, 1),
+            propNum("Max width", "maxWidth", 0, undefined, 1),
+            propNum("Max height", "maxHeight", 0, undefined, 1)
+        ]);
 
-	builder.addHeader("Appearance");
-	builder.addList([
-		textItem("Title", "title"),
-		propNum("Opacity", "opacity", 0, 1, 0.05, "range"),
-		propNum("Border size", "borderSize", 0, 64, 1, "range")
-	]);
+        builder.addHeader("Appearance");
+        builder.addList([
+            textItem("Title", "title"),
+            propNum("Opacity", "opacity", 0, 1, 0.05, "range"),
+            propNum("Border size", "borderSize", 0, 64, 1, "range")
+        ]);
 
-	builder.addHeader("Aspect / constraints");
-	builder.addList([
-		boolItem("Constrain aspect ratio", "constrainAspectRatio"),
-		propNum("Aspect ratio", "aspectRatioConstraint", 0, 5, 0.01, "range"),
-		boolItem("Constrain aspect inner (L)", "constrainAspectRatioInner"),
-		boolItem("Constrain aspect on line", "constrainAspectRatioLine")
-	]);
+        builder.addHeader("Aspect / constraints");
+        builder.addList([
+            boolItem("Constrain aspect ratio", "constrainAspectRatio"),
+            propNum("Aspect ratio", "aspectRatioConstraint", 0, 5, 0.01, "range"),
+            boolItem("Constrain aspect inner (L)", "constrainAspectRatioInner"),
+            boolItem("Constrain aspect on line", "constrainAspectRatioLine")
+        ]);
 
-	builder.addHeader("Transform");
-	builder.addList([
-		numItem("Scale X", () => dialog._scaleX || 1, v => { dialog.setScale(v, dialog._scaleY || 1, true); }, 0.1, 3, 0.01, "range"),
-		numItem("Scale Y", () => dialog._scaleY || 1, v => { dialog.setScale(dialog._scaleX || 1, v, true); }, 0.1, 3, 0.01, "range"),
-		propNum("Rotation (deg)", "rotation", -180, 180, 1, "range"),
-		propNum("Skew (deg)", "skew", -89, 89, 1, "range")
-	]);
-};
+        builder.addHeader("Transform");
+        builder.addList([
+            numItem("Scale X", () => dialog._scaleX || 1, v => { dialog.setScale(v, dialog._scaleY || 1, true); }, 0.1, 3, 0.01, "range"),
+            numItem("Scale Y", () => dialog._scaleY || 1, v => { dialog.setScale(dialog._scaleX || 1, v, true); }, 0.1, 3, 0.01, "range"),
+            propNum("Rotation (deg)", "rotation", -180, 180, 1, "range"),
+            propNum("Skew (deg)", "skew", -89, 89, 1, "range")
+        ]);
+    }
+}
 
 // so I want this etensio to like flip windows or something if you do something like a shift click or something and then  you can set them on the back and it uses the OS UI builder classes to build a UI for the tweeaking. But also would ne nice to have an app like KWWin has to set rules for all windows?
 if (window.windowManager) window.windowManager.registerExtension({

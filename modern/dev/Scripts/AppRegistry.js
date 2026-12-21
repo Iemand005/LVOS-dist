@@ -38,97 +38,91 @@ function handleStorageException(exception) {
 	canSave = false;
 }
 
-function AppManager() {
-	/** @type {{[id:string]: Application}} */
-	this._apps = {};
-	/** @type {{[id:string]: Application}} */
-	this._wallpapers = {};
-	/** @type {Application | null} */
-	this._wallpaper = null;
-	this._fileTypes = {};
-}
+class AppManager {
+    constructor() {
+        /** @type {{[id:string]: Application}} */
+        this._apps = {};
+        /** @type {{[id:string]: Application}} */
+        this._wallpapers = {};
+        /** @type {Application | null} */
+        this._wallpaper = null;
+        this._fileTypes = {};
+    }
 
-/* --- Registry (no persistence) --- */
+    registerFileType(extension, appId) {
+        var key = normalizeFileExtension(extension);
+        if (key && appId) this._fileTypes[key] = appId;
+    }
 
-function normalizeFileExtension(extension) {
-	return String(extension || "").replace(/^\./, "").toLowerCase();
-}
+    getAppForFileType(extension) {
+        var key = normalizeFileExtension(extension);
+        return key ? (this._fileTypes[key] || null) : null;
+    }
 
-AppManager.prototype.registerFileType = function(extension, appId) {
-	var key = normalizeFileExtension(extension);
-	if (key && appId) this._fileTypes[key] = appId;
-};
+    get fileTypes() { return this._fileTypes; }
 
-AppManager.prototype.getAppForFileType = function(extension) {
-	var key = normalizeFileExtension(extension);
-	return key ? (this._fileTypes[key] || null) : null;
-};
+    /** @param {Application} app */
+    addApp(app) {
+        if (!app || typeof app !== "object") return;
+        if (!app.id) app.id = app.title || "unknown";
+        this._apps[app.id] = app;
+        if (app.fileTypes instanceof Array) app.fileTypes.forEach(function(extension) {
+            this.registerFileType(extension, app.id);
+        }, this);
+        if (app.wallpaper)  {
+            this._wallpapers[app.id] = app;
+            if (!this._wallpaper) this._wallpaper = app;
+        }
+    }
 
-Object.defineProperty(AppManager.prototype, "fileTypes", {
-	get() { return this._fileTypes; }
-});
+    /**
+    //  * @param {arguments: any[]}
+     */
+    addApps(...args) {
+        for (var i = 0; i < args.length; i++)
+            if (args[i] instanceof Array) args[i].forEach(this.addApp, this);
+    }
 
-/** @param {Application} app */
-AppManager.prototype.addApp = function(app) {
-	if (!app || typeof app !== "object") return;
-	if (!app.id) app.id = app.title || "unknown";
-	this._apps[app.id] = app;
-	if (app.fileTypes instanceof Array) app.fileTypes.forEach(function(extension) {
-		this.registerFileType(extension, app.id);
-	}, this);
-	if (app.wallpaper)  {
-		this._wallpapers[app.id] = app;
-		if (!this._wallpaper) this._wallpaper = app;
-	}
-};
-/**
-//  * @param {arguments: any[]}
- */
-AppManager.prototype.addApps = function(...args) {
-	for (var i = 0; i < args.length; i++)
-		if (args[i] instanceof Array) args[i].forEach(this.addApp, this);
-};
-/** @param {string} id */
-AppManager.prototype.getApp = function(id) {
-	if (!id) return null;
-	return this._apps[id] || null;
-};
+    /** @param {string} id */
+    getApp(id) {
+        if (!id) return null;
+        return this._apps[id] || null;
+    }
 
-/** @param {string} id */
-AppManager.prototype.removeApp = function(id) {
-	if (!id) return;
-	delete this._apps[id];
+    /** @param {string} id */
+    removeApp(id) {
+        if (!id) return;
+        delete this._apps[id];
 
-	this._fileTypes = {};
-	this.forEachApp(function(app) {
-		if (!(app.fileTypes instanceof Array)) return;
-		app.fileTypes.forEach(function(extension) { this.registerFileType(extension, app.id); }, this);
-	}, this);
-};
-/** @param {{[id:string]: Application}} map @param {(app: Application, id: string)=>void} callback */
-AppManager.prototype._forEach = (map, callback) => {
-	if (typeof callback !== "function") return;
-	for (var id in map)
-		if (map.hasOwnProperty(id) && map[id]) callback(map[id], id);
-};
-/** @param {(app: Application, id: string)=>void} callback */
-AppManager.prototype.forEachApp = function(callback) {
-	this._forEach(this._apps, callback);
-};
+        this._fileTypes = {};
+        this.forEachApp(function(app) {
+            if (!(app.fileTypes instanceof Array)) return;
+            app.fileTypes.forEach(function(extension) { this.registerFileType(extension, app.id); }, this);
+        }, this);
+    }
 
-/** @param {(app: Application, id: string)=>void} callback */
-AppManager.prototype.forEachWallpaper = function(callback) {
-	this._forEach(this._wallpapers, callback);
-};
+    /** @param {{[id:string]: Application}} map @param {(app: Application, id: string)=>void} callback */
+    _forEach(map, callback) {
+        if (typeof callback !== "function") return;
+        for (var id in map)
+            if (map.hasOwnProperty(id) && map[id]) callback(map[id], id);
+    }
 
-Object.defineProperty(AppManager.prototype, "apps", {
-	get() { return this._apps; }
-});
+    /** @param {(app: Application, id: string)=>void} callback */
+    forEachApp(callback) {
+        this._forEach(this._apps, callback);
+    }
 
-/* --- Persistence (localStorage) --- */
+    /** @param {(app: Application, id: string)=>void} callback */
+    forEachWallpaper(callback) {
+        this._forEach(this._wallpapers, callback);
+    }
 
-Object.defineProperty(AppManager.prototype, "installedApps", {
-	get() {
+    get apps() { return this._apps; }
+
+    /* --- Persistence (localStorage) --- */
+
+    get installedApps() {
 		if (!hasLocalStorage) return [];
 		try {
 			var string = localStorage.getItem("installedApps");
@@ -140,111 +134,119 @@ Object.defineProperty(AppManager.prototype, "installedApps", {
 			return [];
 		}
 	}
-});
-/** @param {Application} app */
-AppManager.prototype.saveApp = function(app) {
-	if (!canSave || !hasLocalStorage) return;
-	if (!app || typeof app !== "object" || !app.id) return;
-	try {
-		var apps = this.installedApps;
-		if (apps.some(existing => existing.id === app.id)) return;
-		apps.push(app);
-		localStorage.setItem("installedApps", JSON.stringify(apps));
-	} catch (exception) {
-		handleStorageException(exception);
-	}
-};
 
-AppManager.prototype.loadApps = function() {
-	if (!canSave || !hasLocalStorage) return;
-	var self = this;
-	try {
-		this.installedApps.forEach(app => {
-			if (app && app.src) self.addApp(app);
-		});
-	} catch (exception) {
-		handleStorageException(exception);
-	}
-};
+    /** @param {Application} app */
+    saveApp(app) {
+        if (!canSave || !hasLocalStorage) return;
+        if (!app || typeof app !== "object" || !app.id) return;
+        try {
+            var apps = this.installedApps;
+            if (apps.some(existing => existing.id === app.id)) return;
+            apps.push(app);
+            localStorage.setItem("installedApps", JSON.stringify(apps));
+        } catch (exception) {
+            handleStorageException(exception);
+        }
+    }
 
-/**
- * @param {string} url
- * @param {string} title
- * @param {string} id
- * @param {string} [iconUrl]
- * @param {boolean} [iconPixelated]
- */
-AppManager.prototype.createApp = (url, title, id, iconUrl, iconPixelated) => {
-	/** @type {Application} */
-	var app = {
-		src: url,
-		id: id || `custom.${Helpers.getDomain(url)}`,
-		title: title || getSiteName(url)
-	};
-	if (iconUrl) app.iconUrl = iconUrl;
-	if (iconPixelated) app.iconPixelated = !!iconPixelated;
-	return app;
-};
+    loadApps() {
+        if (!canSave || !hasLocalStorage) return;
+        var self = this;
+        try {
+            this.installedApps.forEach(app => {
+                if (app && app.src) self.addApp(app);
+            });
+        } catch (exception) {
+            handleStorageException(exception);
+        }
+    }
 
-/** @param {string} id */
-AppManager.prototype.setWallpaper = function(id) {
-	var wallpaperFrame = document.getElementById("wallpaper-frame");
-	if (!(wallpaperFrame instanceof HTMLIFrameElement)) return;
+    /**
+     * @param {string} url
+     * @param {string} title
+     * @param {string} id
+     * @param {string} [iconUrl]
+     * @param {boolean} [iconPixelated]
+     */
+    createApp(url, title, id, iconUrl, iconPixelated) {
+        /** @type {Application} */
+        var app = {
+            src: url,
+            id: id || `custom.${Helpers.getDomain(url)}`,
+            title: title || getSiteName(url)
+        };
+        if (iconUrl) app.iconUrl = iconUrl;
+        if (iconPixelated) app.iconPixelated = !!iconPixelated;
+        return app;
+    }
 
-	var app = this.getApp(id);
-	if (!app) return;
+    /** @param {string} id */
+    setWallpaper(id) {
+        var wallpaperFrame = document.getElementById("wallpaper-frame");
+        if (!(wallpaperFrame instanceof HTMLIFrameElement)) return;
 
-	wallpaperFrame.onerror = () => {
-		if (app && app.distSrc) wallpaperFrame.src = app.distSrc;
-	};
+        var app = this.getApp(id);
+        if (!app) return;
 
-	wallpaperFrame.src = isLocal ? app.src : app.distSrc || app.src;
-};
-/**
- * @param {string} id
- * @param {HTMLIFrameElement} frame
- * @param {(url: string | null)=>void} [onLoad]
- */
-AppManager.prototype.openAppInIFrame = function(id, frame, onLoad) {
-	var timeout = -1;
-	/** @type {string | null} */
-	var src = null;
+        wallpaperFrame.onerror = () => {
+            if (app && app.distSrc) wallpaperFrame.src = app.distSrc;
+        };
 
-	frame.onload = () => {
-		clearTimeout(timeout);
-		if (onLoad) onLoad(src);
-	};
+        wallpaperFrame.src = isLocal ? app.src : app.distSrc || app.src;
+    }
 
-	var application = this.getApp(id);
-	if (!application) return;
+    /**
+     * @param {string} id
+     * @param {HTMLIFrameElement} frame
+     * @param {(url: string | null)=>void} [onLoad]
+     */
+    openAppInIFrame(id, frame, onLoad) {
+        var timeout = -1;
+        /** @type {string | null} */
+        var src = null;
 
-	var baseUrls = [application.src, application.distSrc];
+        frame.onload = () => {
+            clearTimeout(timeout);
+            if (onLoad) onLoad(src);
+        };
 
-	if (!isLocal) baseUrls.reverse();
+        var application = this.getApp(id);
+        if (!application) return;
 
-	var fallbackUrls = baseUrls.concat(application.altUrls);
+        var baseUrls = [application.src, application.distSrc];
 
-	var index = 0;
+        if (!isLocal) baseUrls.reverse();
 
-	function tryNext() {
-		var url = fallbackUrls[index++];
-		if (index >= fallbackUrls.length || !frame || !url) return;
+        var fallbackUrls = baseUrls.concat(application.altUrls);
 
-		frame.src = url;
-		src = url;
+        var index = 0;
 
-		clearTimeout(timeout);
-		timeout = setTimeout(tryNext, 3000);
-	}
+        function tryNext() {
+            var url = fallbackUrls[index++];
+            if (index >= fallbackUrls.length || !frame || !url) return;
 
-	frame.addEventListener("error", tryNext);
+            frame.src = url;
+            src = url;
 
-	tryNext();
+            clearTimeout(timeout);
+            timeout = setTimeout(tryNext, 3000);
+        }
+
+        frame.addEventListener("error", tryNext);
+
+        tryNext();
+    }
+
+    reloadWallpaper() {
+        if (this._wallpaper) this.setWallpaper(this._wallpaper.id)
+    }
 }
 
-AppManager.prototype.reloadWallpaper = function() {
-	if (this._wallpaper) this.setWallpaper(this._wallpaper.id)
-};
+/* --- Registry (no persistence) --- */
+
+function normalizeFileExtension(extension) {
+	return String(extension || "").replace(/^\./, "").toLowerCase();
+}
 
 var appManager = new AppManager;
 window.appManager = appManager;

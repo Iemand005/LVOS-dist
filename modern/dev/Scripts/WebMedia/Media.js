@@ -22,52 +22,52 @@
 //   console.log("getUserMedia not supported");
 // }
 
-function Media() {
-}
-/**
- * @param {(stream:MediaStream)=>void} callback
- * @param {(exception:any)=>void} [onError]
- */
-Media.prototype.getMicrophoneStream = (callback, onError, deviceId) => {
-	if (typeof onError !== "function") onError = ex => {
-		console.error("Failed to get microphone stream", ex);
-	}
-	var audioConstraints = true;
-	if (deviceId) audioConstraints = { deviceId: { exact: deviceId } };
-	try {
-		if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
-			navigator.mediaDevices.getUserMedia({ audio: audioConstraints }).then(callback).catch(onError);
-		else if (navigator.getUserMedia) navigator.getUserMedia({audio: audioConstraints, video: false}, callback, onError);
-	} catch (error) {
-		console.error("Microphone access denied or failed:", error);
-	}
-}
+class Media {
+    /**
+     * @param {(stream:MediaStream)=>void} callback
+     * @param {(exception:any)=>void} [onError]
+     */
+    getMicrophoneStream(callback, onError, deviceId) {
+        if (typeof onError !== "function") onError = ex => {
+            console.error("Failed to get microphone stream", ex);
+        }
+        var audioConstraints = true;
+        if (deviceId) audioConstraints = { deviceId: { exact: deviceId } };
+        try {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+                navigator.mediaDevices.getUserMedia({ audio: audioConstraints }).then(callback).catch(onError);
+            else if (navigator.getUserMedia) navigator.getUserMedia({audio: audioConstraints, video: false}, callback, onError);
+        } catch (error) {
+            console.error("Microphone access denied or failed:", error);
+        }
+    }
 
-Media.prototype.enumerateAudioInputs = callback => {
-	if (typeof callback !== "function") return;
-	if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== "function") {
-		callback([]);
-		return;
-	}
-	navigator.mediaDevices.enumerateDevices().then(devices => {
-		var inputs = [];
-		for (var i = 0; i < devices.length; i++) {
-			if (devices[i].kind === "audioinput") inputs.push(devices[i]);
-		}
-		callback(inputs);
-	}).catch(() => { callback([]); });
-}
+    enumerateAudioInputs(callback) {
+        if (typeof callback !== "function") return;
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== "function") {
+            callback([]);
+            return;
+        }
+        navigator.mediaDevices.enumerateDevices().then(devices => {
+            var inputs = [];
+            for (var i = 0; i < devices.length; i++) {
+                if (devices[i].kind === "audioinput") inputs.push(devices[i]);
+            }
+            callback(inputs);
+        }).catch(() => { callback([]); });
+    }
 
-Media.prototype.getDisplayStream = () => {
-	try {
-		return navigator.mediaDevices.getDisplayMedia({
-			video: true,
-			audio: {
-				echoCancellation: false,
-				noiseSuppression: false
-			}
-		});
-	} catch (error) {
-		console.error("Display capture access denied or failed:", error);
-	}
+    getDisplayStream() {
+        try {
+            return navigator.mediaDevices.getDisplayMedia({
+                video: true,
+                audio: {
+                    echoCancellation: false,
+                    noiseSuppression: false
+                }
+            });
+        } catch (error) {
+            console.error("Display capture access denied or failed:", error);
+        }
+    }
 }

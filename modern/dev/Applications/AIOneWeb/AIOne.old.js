@@ -1,100 +1,102 @@
 
 /** @param {string} [baseUrl] */
-function AIOne(baseUrl) {
-	this.baseUrl = baseUrl || "https://api.groq.com/openai/v1";
-	this.apiKey = "";
+class AIOne {
+    constructor(baseUrl) {
+        this.baseUrl = baseUrl || "https://api.groq.com/openai/v1";
+        this.apiKey = "";
+    }
+
+    /** @param {(models:string[])=>void} callback */
+    getModels(callback) {
+        if (!this.apiKey) throw new Error("API Key not defined");
+
+        fetch(`${this.baseUrl}/models`, {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${this.apiKey}`,
+                "Content-Type": "application/json"
+            }
+        }).then(response => response.json()).then(result => {
+            var models = result.data;
+            console.log(models);
+            callback(models);
+        });
+    }
+
+    /** 
+     * @param {string} model 
+     * @param {any[]} messages 
+     * @param {(token:string)=>void} onTokenCallback 
+     * @param {()=>void} onDoneCallback 
+     */
+    streamCompletion(model, messages, onTokenCallback, onDoneCallback) {
+        if (!this.apiKey) throw new Error("API Key not defined");
+
+        var bodyData = {
+            "model": model,
+            "messages": messages,
+            "stream": true
+        };
+
+        fetch(`${this.baseUrl}/chat/completions`, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${this.apiKey}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(bodyData)
+        }).then(response => {
+            if (!response.body) throw new Error("Streaming not supported by browser response");
+            
+            var reader = response.body.getReader();
+            var decoder = new TextDecoder("utf-8");
+            var buffer = "";
+
+            /** @param {{done:boolean, value?:Uint8Array}} chunkResult @returns {Promise<void>|void} */
+            function processChunk(chunkResult) {
+                if (chunkResult.done) {
+                    if (onDoneCallback) onDoneCallback();
+                    return;
+                }
+
+                buffer += decoder.decode(chunkResult.value, { stream: true });
+                var lines = buffer.split("\n");
+                
+                buffer = lines.pop() || "";
+
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i].replace(/^\s+|\s+$/g, "");
+                    if (line === "") continue;
+                    if (line === "data: [DONE]") {
+                        if (onDoneCallback) onDoneCallback();
+                        return;
+                    }
+
+                    if (line.indexOf("data: ") === 0) {
+                        var jsonStr = line.substring(6);
+                        try {
+                            var parsed = JSON.parse(jsonStr);
+                            var delta = parsed.choices[0].delta;
+                            if (delta && delta.content) {
+                                onTokenCallback(delta.content);
+                            }
+                        } catch (e) {
+                            // Sla corrupte of onvolledige regels over
+                        }
+                    }
+                }
+
+                return reader.read().then(processChunk);
+            }
+
+            return reader.read().then(processChunk);
+        })["catch"](err => {
+            console.error("Stream error:", err);
+        });
+    }
 }
 
 var aiOne = new AIOne("https://openrouter.ai/api/v1");
-
-/** @param {(models:string[])=>void} callback */
-AIOne.prototype.getModels = function(callback) {
-	if (!this.apiKey) throw new Error("API Key not defined");
-
-	fetch(`${this.baseUrl}/models`, {
-		method: "GET",
-		headers: {
-			"Authorization": `Bearer ${this.apiKey}`,
-			"Content-Type": "application/json"
-		}
-	}).then(response => response.json()).then(result => {
-		var models = result.data;
-		console.log(models);
-		callback(models);
-	});
-};
-
-/** 
- * @param {string} model 
- * @param {any[]} messages 
- * @param {(token:string)=>void} onTokenCallback 
- * @param {()=>void} onDoneCallback 
- */
-AIOne.prototype.streamCompletion = function(model, messages, onTokenCallback, onDoneCallback) {
-	if (!this.apiKey) throw new Error("API Key not defined");
-
-	var bodyData = {
-		"model": model,
-		"messages": messages,
-		"stream": true
-	};
-
-	fetch(`${this.baseUrl}/chat/completions`, {
-		method: "POST",
-		headers: {
-			"Authorization": `Bearer ${this.apiKey}`,
-			"Content-Type": "application/json"
-		},
-		body: JSON.stringify(bodyData)
-	}).then(response => {
-		if (!response.body) throw new Error("Streaming not supported by browser response");
-		
-		var reader = response.body.getReader();
-		var decoder = new TextDecoder("utf-8");
-		var buffer = "";
-
-		/** @param {{done:boolean, value?:Uint8Array}} chunkResult @returns {Promise<void>|void} */
-		function processChunk(chunkResult) {
-			if (chunkResult.done) {
-				if (onDoneCallback) onDoneCallback();
-				return;
-			}
-
-			buffer += decoder.decode(chunkResult.value, { stream: true });
-			var lines = buffer.split("\n");
-			
-			buffer = lines.pop() || "";
-
-			for (var i = 0; i < lines.length; i++) {
-				var line = lines[i].replace(/^\s+|\s+$/g, "");
-				if (line === "") continue;
-				if (line === "data: [DONE]") {
-					if (onDoneCallback) onDoneCallback();
-					return;
-				}
-
-				if (line.indexOf("data: ") === 0) {
-					var jsonStr = line.substring(6);
-					try {
-						var parsed = JSON.parse(jsonStr);
-						var delta = parsed.choices[0].delta;
-						if (delta && delta.content) {
-							onTokenCallback(delta.content);
-						}
-					} catch (e) {
-						// Sla corrupte of onvolledige regels over
-					}
-				}
-			}
-
-			return reader.read().then(processChunk);
-		}
-
-		return reader.read().then(processChunk);
-	})["catch"](err => {
-		console.error("Stream error:", err);
-	});
-};
 
 function initAIOne() {
 	var apiForm = document.getElementById("api-form");

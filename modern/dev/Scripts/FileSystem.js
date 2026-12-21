@@ -30,16 +30,20 @@ function VfsError(code, path) {
 }
 
 /** @class */
-function FSDriver() {
-	this.readOnly = false;
+class FSDriver {
+    constructor() {
+        this.readOnly = false;
+    }
+
+    init(cb) { cb(null); }
+    stat(path, cb) { cb(new VfsError("ENOSYS", path)); }
+    readdir(path, cb) { cb(new VfsError("ENOSYS", path)); }
+    read(path, cb) { cb(new VfsError("ENOSYS", path)); }
+    write(path, data, meta, cb) { cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path)); }
+    mkdir(path, cb) { cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path)); }
+    remove(path, cb) { cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path)); }
 }
-FSDriver.prototype.init = cb => { cb(null); };
-FSDriver.prototype.stat = (path, cb) => { cb(new VfsError("ENOSYS", path)); };
-FSDriver.prototype.readdir = (path, cb) => { cb(new VfsError("ENOSYS", path)); };
-FSDriver.prototype.read = (path, cb) => { cb(new VfsError("ENOSYS", path)); };
-FSDriver.prototype.write = function (path, data, meta, cb) { cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path)); };
-FSDriver.prototype.mkdir = function (path, cb) { cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path)); };
-FSDriver.prototype.remove = function (path, cb) { cb(new VfsError(this.readOnly ? "EROFS" : "ENOSYS", path)); };
+
 FSDriver.prototype.rename = null;
 
 function vfsDefer(cb) {
@@ -736,392 +740,399 @@ function createWebKitFSDriver(omni, name) {
 	driver.rename = null;
 	return driver;
 }
-function OmniFS() {
-	this.webkitSize = 5 * 1024 * 1024;
-	this.webkitFs = null;
-	this.apis = [];
-	this.mounts = {};
-	this.watchers = {};
-}
 
-OmniFS.prototype.normalize = path => vfsNormalize(path);
-
-OmniFS.prototype._emit = function (path, type) {
-	var p = this.normalize(path);
-	var list = this.watchers[p];
-	var evt = { type: type || "change", path: p };
-	var i;
-	if (!list) return;
-	for (i = 0; i < list.length; i++) {
-		try { list[i](evt); } catch (ex) {}
-	}
-};
-
-OmniFS.prototype._notify = function (path, type) {
-	this._emit(path, type);
-};
-
-OmniFS.prototype.watch = function (path, fn) {
-	var p = this.normalize(path);
-	if (typeof fn !== "function") return;
-	if (!this.watchers[p]) this.watchers[p] = [];
-	this.watchers[p].push(fn);
-};
-
-OmniFS.prototype.unwatch = function (path, fn) {
-	var p = this.normalize(path);
-	var list = this.watchers[p];
-	var next = [];
-	var i;
-	if (!list) return;
-	if (!fn) { delete this.watchers[p]; return; }
-	for (i = 0; i < list.length; i++) if (list[i] !== fn) next.push(list[i]);
-	if (next.length) this.watchers[p] = next; else delete this.watchers[p];
-};
-
-OmniFS.prototype.init = function (api, cb) {
-	var self = this;
-	var callback = typeof cb === "function" ? cb : () => {};
-	if (typeof api === "function") { callback = api; api = "WebKitFS"; }
-	if (!api) api = "WebKitFS";
-	if (this.apis.includes(api)) {
-		vfsDefer(callback)(null);
-		return typeof Promise !== "undefined" ? Promise.resolve() : { then(ok) { if (ok) ok(); return this; }, "catch": function () { return this; } };
-	}
-	function run(resolve, reject) {
-		switch (api) {
-			case "WebKitFS":
-				if (!window.webkitRequestFileSystem) {
-					self.apis.push(api);
-					reject("webkitRequestFileSystem not supported here.");
-					return;
-				}
-				window.webkitRequestFileSystem(window.PERSISTENT, self.webkitSize, fs => {
-					self.webkitFs = fs;
-					self.apis.push(api);
-					resolve(fs);
-				}, err => { reject(err); });
-				return;
-			default:
-				self.apis.push(api);
-				resolve(null);
-				return;
-		}
-	}
-	if (typeof Promise !== "undefined") {
-		var promise = new Promise((resolve, reject) => { run(resolve, reject); });
-		promise.then(v => { callback(null, v); }, e => { callback(e); });
-		return promise;
-	}
-	run(v => { vfsDefer(callback)(null, v); }, e => { vfsDefer(callback)(e); });
-	return { then() { return this; }, "catch": function () { return this; } };
-};
-
-OmniFS.prototype.writeToChromeLegacyFS = function (fileName, textData) {
-	var self = this;
-	return new Promise((resolve, reject) => {
-		if (!self.webkitFs) return reject("webkitRequestFileSystem not initialized.");
-		self.webkitFs.root.getFile(fileName, { create: true }, fileEntry => {
-			fileEntry.createWriter(fileWriter => {
-				fileWriter.onwriteend = () => { resolve(`Saved via Chrome Legacy FS to${fileEntry.toURL()}`); };
-				fileWriter.onerror = reject;
-				var blob = new Blob([textData], { type: "text/plain" });
-				fileWriter.write(blob);
-			}, reject);
-		}, reject);
-	});
-};
-
-OmniFS.prototype.readFromChromeLegacyFS = function (fileName) {
-	var self = this;
-	return new Promise((resolve, reject) => {
-		if (!self.webkitFs) return reject("webkitRequestFileSystem not initialized.");
-		self.webkitFs.root.getFile(fileName, { create: false }, fileEntry => {
-			fileEntry.file(file => {
-				var reader = new FileReader();
-				reader.onloadend = function () { resolve(this.result); };
-				reader.onerror = reject;
-				reader.readAsText(file);
-			}, reject);
-		}, reject);
-	});
-};
-
-OmniFS.prototype.prototypewriteToOPFS = (fileName, content) => new Promise((resolve, reject) => {
-    if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") {
-        return reject(new Error("OPFS wordt niet ondersteund door deze browser."));
+class OmniFS {
+    constructor() {
+        this.webkitSize = 5 * 1024 * 1024;
+        this.webkitFs = null;
+        this.apis = [];
+        this.mounts = {};
+        this.watchers = {};
     }
-    navigator.storage.getDirectory().then(root => root.getFileHandle(fileName, { create: true })).then(fileHandle => {
-        var currentWritable;
-        return fileHandle.createWritable().then(writable => {
-            currentWritable = writable;
-            return writable.write(content);
-        }).then(() => currentWritable.close());
-    }).then(() => {
-        resolve("Data veilig opgeslagen in OPFS sandbox!");
-    })["catch"](error => {
-        reject(error);
-    });
-});
-OmniFS.prototype.resolve = function (path) {
-    var p = this.normalize(path);
-    var hops;
-    var at;
-    var mount;
-    var rest;
-    for (hops = 0; hops < 16; hops++) {
-		at = p;
-		while (!Object.prototype.hasOwnProperty.call(this.mounts, at)) {
-			if (at === "/") return { err: new VfsError("ENOENT", path) };
-			at = vfsParent(at);
-		}
-		mount = this.mounts[at];
-		rest = at === "/" ? p : p.slice(at.length) || "/";
-		if (mount && mount.driver) return { driver: mount.driver, path: rest, mount: at };
-		if (mount && typeof mount.source === "string") {
-			p = this.normalize(mount.source + (rest === "/" ? "" : rest));
-			continue;
-		}
-		return { err: new VfsError("ENOENT", path) };
-	}
-    return { err: new VfsError("ELOOP", path) };
-};
 
-OmniFS.prototype.mount = function (point, driver, cb) {
-	var self = this;
-	var p = this.normalize(point);
-	var callback = typeof cb === "function" ? cb : () => {};
-	if (!driver || typeof driver.init !== "function") return vfsDefer(callback)(new VfsError("EINVAL", p));
-	driver.init(vfsDefer(err => {
-		if (!err) self.mounts[p] = { driver };
-		callback(err || null);
-	}));
-};
+    normalize(path) { return vfsNormalize(path); }
 
-OmniFS.prototype.bind = function (source, target, cb) {
-	var callback = typeof cb === "function" ? cb : () => {};
-	this.mounts[this.normalize(target)] = { source: this.normalize(source) };
-	vfsDefer(callback)(null);
-};
-
-OmniFS.prototype._withResolved = function (path, cb, fn) {
-	var resolved = this.resolve(path);
-	if (resolved.err) return vfsDefer(cb)(resolved.err);
-	fn(resolved);
-};
-
-OmniFS.prototype.stat = function (path, cb) {
-	var self = this;
-	var p = this.normalize(path);
-	this._withResolved(p, cb, resolved => {
-		resolved.driver.stat(resolved.path, vfsDefer((err, info) => {
-			if (!err) return cb(null, info);
-			if (err.code === "ENOENT" && self._isMountPoint(p)) return cb(null, vfsFileInfo("dir", "dir", 0, {}));
-			cb(err);
-		}));
-	});
-};
-
-OmniFS.prototype._isMountPoint = function (path) {
-	var p = this.normalize(path);
-	var point;
-	for (point in this.mounts) {
-		if (!Object.prototype.hasOwnProperty.call(this.mounts, point)) continue;
-		if (point === p) return true;
-	}
-	return false;
-};
-
-OmniFS.prototype._hasMountedChild = function (path) {
-	var p = this.normalize(path);
-	var point;
-	for (point in this.mounts) {
-		if (!Object.prototype.hasOwnProperty.call(this.mounts, point)) continue;
-		if (point !== "/" && vfsParent(point) === p) return true;
-	}
-	return false;
-};
-
-OmniFS.prototype.readdir = function (path, cb) {
-	var self = this;
-	var p = this.normalize(path);
-	var resolved = this.resolve(p);
-	function merge(err, names) {
-        var out = err ? [] : names.slice();
-        var point;
-        var name;
+    _emit(path, type) {
+        var p = this.normalize(path);
+        var list = this.watchers[p];
+        var evt = { type: type || "change", path: p };
         var i;
-        var found;
-        if (err && !(err.code === "ENOENT" && self._hasMountedChild(p))) return cb(err);
-        for (point in self.mounts) {
-			if (!Object.prototype.hasOwnProperty.call(self.mounts, point)) continue;
-			if (point === "/" || vfsParent(point) !== p) continue;
-			name = vfsBasename(point);
-			found = false;
-			for (i = 0; i < out.length; i++) if (out[i] === name) { found = true; break; }
-			if (!found) out.push(name);
-		}
-        cb(null, out);
+        if (!list) return;
+        for (i = 0; i < list.length; i++) {
+            try { list[i](evt); } catch (ex) {}
+        }
     }
-	if (resolved.err) return merge(resolved.err, []);
-	resolved.driver.readdir(resolved.path, vfsDefer(merge));
-};
 
-OmniFS.prototype.read = function (path, cb) {
-	this._withResolved(path, cb, resolved => {
-		resolved.driver.read(resolved.path, vfsDefer(cb));
-	});
-};
+    _notify(path, type) {
+        this._emit(path, type);
+    }
 
-OmniFS.prototype.write = function (path, data, meta, cb) {
-	var self = this;
-	var p = this.normalize(path);
-	var callback = typeof cb === "function" ? cb : (typeof meta === "function" ? meta : () => {});
-	var m = typeof meta === "function" ? {} : (meta || {});
-	this._withResolved(p, callback, resolved => {
-		resolved.driver.write(resolved.path, data, m, vfsDefer((err, res) => {
-			if (!err) self._notify(p, "write");
-			callback(err, res);
-		}));
-	});
-};
+    watch(path, fn) {
+        var p = this.normalize(path);
+        if (typeof fn !== "function") return;
+        if (!this.watchers[p]) this.watchers[p] = [];
+        this.watchers[p].push(fn);
+    }
 
-OmniFS.prototype.mkdir = function (path, cb) {
-	var self = this;
-	var p = this.normalize(path);
-	var callback = typeof cb === "function" ? cb : () => {};
-	this._withResolved(p, callback, resolved => {
-		resolved.driver.mkdir(resolved.path, vfsDefer((err, res) => {
-			if (!err) self._notify(p, "mkdir");
-			callback(err, res);
-		}));
-	});
-};
+    unwatch(path, fn) {
+        var p = this.normalize(path);
+        var list = this.watchers[p];
+        var next = [];
+        var i;
+        if (!list) return;
+        if (!fn) { delete this.watchers[p]; return; }
+        for (i = 0; i < list.length; i++) if (list[i] !== fn) next.push(list[i]);
+        if (next.length) this.watchers[p] = next; else delete this.watchers[p];
+    }
 
-OmniFS.prototype.remove = function (path, cb) {
-	var self = this;
-	var p = this.normalize(path);
-	var callback = typeof cb === "function" ? cb : () => {};
-	if (this._isMountPoint(p)) return vfsDefer(callback)(new VfsError("EBUSY", p));
-	if (this._hasMountedChild(p)) return vfsDefer(callback)(new VfsError("EBUSY", p));
-	this._withResolved(p, callback, resolved => {
-		resolved.driver.remove(resolved.path, vfsDefer((err, res) => {
-			if (!err) self._notify(p, "remove");
-			callback(err, res);
-		}));
-	});
-};
+    init(api, cb) {
+        var self = this;
+        var callback = typeof cb === "function" ? cb : () => {};
+        if (typeof api === "function") { callback = api; api = "WebKitFS"; }
+        if (!api) api = "WebKitFS";
+        if (this.apis.includes(api)) {
+            vfsDefer(callback)(null);
+            return typeof Promise !== "undefined" ? Promise.resolve() : { then(ok) { if (ok) ok(); return this; }, "catch": function () { return this; } };
+        }
+        function run(resolve, reject) {
+            switch (api) {
+                case "WebKitFS":
+                    if (!window.webkitRequestFileSystem) {
+                        self.apis.push(api);
+                        reject("webkitRequestFileSystem not supported here.");
+                        return;
+                    }
+                    window.webkitRequestFileSystem(window.PERSISTENT, self.webkitSize, fs => {
+                        self.webkitFs = fs;
+                        self.apis.push(api);
+                        resolve(fs);
+                    }, err => { reject(err); });
+                    return;
+                default:
+                    self.apis.push(api);
+                    resolve(null);
+                    return;
+            }
+        }
+        if (typeof Promise !== "undefined") {
+            var promise = new Promise((resolve, reject) => { run(resolve, reject); });
+            promise.then(v => { callback(null, v); }, e => { callback(e); });
+            return promise;
+        }
+        run(v => { vfsDefer(callback)(null, v); }, e => { vfsDefer(callback)(e); });
+        return { then() { return this; }, "catch": function () { return this; } };
+    }
 
-OmniFS.prototype.rename = function (oldPath, newPath, cb) {
-	var self = this;
-	var src = this.normalize(oldPath);
-	var dest = this.normalize(newPath);
-	var callback = typeof cb === "function" ? cb : () => {};
-	if (this._isMountPoint(src) || this._isMountPoint(dest)) return vfsDefer(callback)(new VfsError("EBUSY", this._isMountPoint(src) ? src : dest));
-	var rs = this.resolve(src);
-	var rd = this.resolve(dest);
-	if (rs.err) return vfsDefer(callback)(rs.err);
-	if (rd.err) return vfsDefer(callback)(rd.err);
-	if (rs.driver === rd.driver && typeof rs.driver.rename === "function") {
-		return rs.driver.rename(rs.path, rd.path, vfsDefer((err, res) => {
-			if (!err) { self._notify(src, "rename"); self._notify(dest, "rename"); }
-			callback(err, res);
-		}));
-	}
-	this.copy(src, dest, err => {
-		if (err) return callback(err);
-		self.rm(src, err2 => {
-			if (err2) return callback(err2);
-			self._notify(src, "rename");
-			self._notify(dest, "rename");
-			callback(null);
-		});
-	});
-};
-OmniFS.prototype.exists = function (path, cb) {
-	var callback = typeof cb === "function" ? cb : () => {};
-	this.stat(path, err => {
-		if (!err) return callback(null, true);
-		if (err && err.code === "ENOENT") return callback(null, false);
-		callback(err);
-	});
-};
+    writeToChromeLegacyFS(fileName, textData) {
+        var self = this;
+        return new Promise((resolve, reject) => {
+            if (!self.webkitFs) return reject("webkitRequestFileSystem not initialized.");
+            self.webkitFs.root.getFile(fileName, { create: true }, fileEntry => {
+                fileEntry.createWriter(fileWriter => {
+                    fileWriter.onwriteend = () => { resolve(`Saved via Chrome Legacy FS to${fileEntry.toURL()}`); };
+                    fileWriter.onerror = reject;
+                    var blob = new Blob([textData], { type: "text/plain" });
+                    fileWriter.write(blob);
+                }, reject);
+            }, reject);
+        });
+    }
 
-OmniFS.prototype.mkdirp = function (path, cb) {
-	var self = this;
-	var p = this.normalize(path);
-	var callback = typeof cb === "function" ? cb : () => {};
-	if (p === "/") return vfsDefer(callback)(null);
-	this.stat(p, (err, info) => {
-		if (!err) return info && info.type === "dir" ? callback(null) : callback(new VfsError("ENOTDIR", p));
-		if (err.code !== "ENOENT") return callback(err);
-		self.mkdirp(vfsParent(p), err2 => {
-			if (err2) return callback(err2);
-			self.mkdir(p, err3 => {
-				if (!err3 || err3.code === "EEXIST") return callback(null);
-				callback(err3);
-			});
-		});
-	});
-};
+    readFromChromeLegacyFS(fileName) {
+        var self = this;
+        return new Promise((resolve, reject) => {
+            if (!self.webkitFs) return reject("webkitRequestFileSystem not initialized.");
+            self.webkitFs.root.getFile(fileName, { create: false }, fileEntry => {
+                fileEntry.file(file => {
+                    var reader = new FileReader();
+                    reader.onloadend = function () { resolve(this.result); };
+                    reader.onerror = reject;
+                    reader.readAsText(file);
+                }, reject);
+            }, reject);
+        });
+    }
 
-OmniFS.prototype.copy = function (src, dest, cb) {
-	var self = this;
-	var source = this.normalize(src);
-	var target = this.normalize(dest);
-	var callback = typeof cb === "function" ? cb : () => {};
-	this.stat(source, (err, info) => {
-		if (err) return callback(err);
-		if (!info) return callback(new VfsError("ENOENT", source));
-		if (info.type === "dir") {
-			self.mkdir(target, err2 => {
-				if (err2 && err2.code !== "EEXIST") return callback(err2);
-				self.readdir(source, (err3, names) => {
-					var i = 0;
-					if (err3) return callback(err3);
-					function next() {
-						if (i >= names.length) return callback(null);
-						var name = names[i++];
-						self.copy(vfsJoin(source, name), vfsJoin(target, name), err4 => {
-							if (err4) return callback(err4);
-							next();
-						});
-					}
-					next();
-				});
-			});
-			return;
-		}
-		self.read(source, (err2, data) => {
-			if (err2) return callback(err2);
-			self.write(target, data, info.meta || {}, callback);
-		});
-	});
-};
+    prototypewriteToOPFS(fileName, content) {
+        return new Promise((resolve, reject) => {
+            if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") {
+                return reject(new Error("OPFS wordt niet ondersteund door deze browser."));
+            }
+            navigator.storage.getDirectory().then(root => root.getFileHandle(fileName, { create: true })).then(fileHandle => {
+                var currentWritable;
+                return fileHandle.createWritable().then(writable => {
+                    currentWritable = writable;
+                    return writable.write(content);
+                }).then(() => currentWritable.close());
+            }).then(() => {
+                resolve("Data veilig opgeslagen in OPFS sandbox!");
+            })["catch"](error => {
+                reject(error);
+            });
+        });
+    }
 
-OmniFS.prototype.move = function (src, dest, cb) {
-	this.rename(src, dest, cb);
-};
+    resolve(path) {
+        var p = this.normalize(path);
+        var hops;
+        var at;
+        var mount;
+        var rest;
+        for (hops = 0; hops < 16; hops++) {
+            at = p;
+            while (!Object.prototype.hasOwnProperty.call(this.mounts, at)) {
+                if (at === "/") return { err: new VfsError("ENOENT", path) };
+                at = vfsParent(at);
+            }
+            mount = this.mounts[at];
+            rest = at === "/" ? p : p.slice(at.length) || "/";
+            if (mount && mount.driver) return { driver: mount.driver, path: rest, mount: at };
+            if (mount && typeof mount.source === "string") {
+                p = this.normalize(mount.source + (rest === "/" ? "" : rest));
+                continue;
+            }
+            return { err: new VfsError("ENOENT", path) };
+        }
+        return { err: new VfsError("ELOOP", path) };
+    }
 
-OmniFS.prototype.rm = function (path, cb) {
-	var self = this;
-	var p = this.normalize(path);
-	var callback = typeof cb === "function" ? cb : () => {};
-	this.stat(p, (err, info) => {
-		if (err) return callback(err);
-		if (!info || info.type !== "dir") return self.remove(p, callback);
-		self.readdir(p, (err2, names) => {
-			var i = 0;
-			if (err2) return callback(err2);
-			function next() {
-				if (i >= names.length) return self.remove(p, callback);
-				var name = names[i++];
-				self.rm(vfsJoin(p, name), err3 => {
-					if (err3) return callback(err3);
-					next();
-				});
-			}
-			next();
-		});
-	});
-};
+    mount(point, driver, cb) {
+        var self = this;
+        var p = this.normalize(point);
+        var callback = typeof cb === "function" ? cb : () => {};
+        if (!driver || typeof driver.init !== "function") return vfsDefer(callback)(new VfsError("EINVAL", p));
+        driver.init(vfsDefer(err => {
+            if (!err) self.mounts[p] = { driver };
+            callback(err || null);
+        }));
+    }
+
+    bind(source, target, cb) {
+        var callback = typeof cb === "function" ? cb : () => {};
+        this.mounts[this.normalize(target)] = { source: this.normalize(source) };
+        vfsDefer(callback)(null);
+    }
+
+    _withResolved(path, cb, fn) {
+        var resolved = this.resolve(path);
+        if (resolved.err) return vfsDefer(cb)(resolved.err);
+        fn(resolved);
+    }
+
+    stat(path, cb) {
+        var self = this;
+        var p = this.normalize(path);
+        this._withResolved(p, cb, resolved => {
+            resolved.driver.stat(resolved.path, vfsDefer((err, info) => {
+                if (!err) return cb(null, info);
+                if (err.code === "ENOENT" && self._isMountPoint(p)) return cb(null, vfsFileInfo("dir", "dir", 0, {}));
+                cb(err);
+            }));
+        });
+    }
+
+    _isMountPoint(path) {
+        var p = this.normalize(path);
+        var point;
+        for (point in this.mounts) {
+            if (!Object.prototype.hasOwnProperty.call(this.mounts, point)) continue;
+            if (point === p) return true;
+        }
+        return false;
+    }
+
+    _hasMountedChild(path) {
+        var p = this.normalize(path);
+        var point;
+        for (point in this.mounts) {
+            if (!Object.prototype.hasOwnProperty.call(this.mounts, point)) continue;
+            if (point !== "/" && vfsParent(point) === p) return true;
+        }
+        return false;
+    }
+
+    readdir(path, cb) {
+        var self = this;
+        var p = this.normalize(path);
+        var resolved = this.resolve(p);
+        function merge(err, names) {
+            var out = err ? [] : names.slice();
+            var point;
+            var name;
+            var i;
+            var found;
+            if (err && !(err.code === "ENOENT" && self._hasMountedChild(p))) return cb(err);
+            for (point in self.mounts) {
+                if (!Object.prototype.hasOwnProperty.call(self.mounts, point)) continue;
+                if (point === "/" || vfsParent(point) !== p) continue;
+                name = vfsBasename(point);
+                found = false;
+                for (i = 0; i < out.length; i++) if (out[i] === name) { found = true; break; }
+                if (!found) out.push(name);
+            }
+            cb(null, out);
+        }
+        if (resolved.err) return merge(resolved.err, []);
+        resolved.driver.readdir(resolved.path, vfsDefer(merge));
+    }
+
+    read(path, cb) {
+        this._withResolved(path, cb, resolved => {
+            resolved.driver.read(resolved.path, vfsDefer(cb));
+        });
+    }
+
+    write(path, data, meta, cb) {
+        var self = this;
+        var p = this.normalize(path);
+        var callback = typeof cb === "function" ? cb : (typeof meta === "function" ? meta : () => {});
+        var m = typeof meta === "function" ? {} : (meta || {});
+        this._withResolved(p, callback, resolved => {
+            resolved.driver.write(resolved.path, data, m, vfsDefer((err, res) => {
+                if (!err) self._notify(p, "write");
+                callback(err, res);
+            }));
+        });
+    }
+
+    mkdir(path, cb) {
+        var self = this;
+        var p = this.normalize(path);
+        var callback = typeof cb === "function" ? cb : () => {};
+        this._withResolved(p, callback, resolved => {
+            resolved.driver.mkdir(resolved.path, vfsDefer((err, res) => {
+                if (!err) self._notify(p, "mkdir");
+                callback(err, res);
+            }));
+        });
+    }
+
+    remove(path, cb) {
+        var self = this;
+        var p = this.normalize(path);
+        var callback = typeof cb === "function" ? cb : () => {};
+        if (this._isMountPoint(p)) return vfsDefer(callback)(new VfsError("EBUSY", p));
+        if (this._hasMountedChild(p)) return vfsDefer(callback)(new VfsError("EBUSY", p));
+        this._withResolved(p, callback, resolved => {
+            resolved.driver.remove(resolved.path, vfsDefer((err, res) => {
+                if (!err) self._notify(p, "remove");
+                callback(err, res);
+            }));
+        });
+    }
+
+    rename(oldPath, newPath, cb) {
+        var self = this;
+        var src = this.normalize(oldPath);
+        var dest = this.normalize(newPath);
+        var callback = typeof cb === "function" ? cb : () => {};
+        if (this._isMountPoint(src) || this._isMountPoint(dest)) return vfsDefer(callback)(new VfsError("EBUSY", this._isMountPoint(src) ? src : dest));
+        var rs = this.resolve(src);
+        var rd = this.resolve(dest);
+        if (rs.err) return vfsDefer(callback)(rs.err);
+        if (rd.err) return vfsDefer(callback)(rd.err);
+        if (rs.driver === rd.driver && typeof rs.driver.rename === "function") {
+            return rs.driver.rename(rs.path, rd.path, vfsDefer((err, res) => {
+                if (!err) { self._notify(src, "rename"); self._notify(dest, "rename"); }
+                callback(err, res);
+            }));
+        }
+        this.copy(src, dest, err => {
+            if (err) return callback(err);
+            self.rm(src, err2 => {
+                if (err2) return callback(err2);
+                self._notify(src, "rename");
+                self._notify(dest, "rename");
+                callback(null);
+            });
+        });
+    }
+
+    exists(path, cb) {
+        var callback = typeof cb === "function" ? cb : () => {};
+        this.stat(path, err => {
+            if (!err) return callback(null, true);
+            if (err && err.code === "ENOENT") return callback(null, false);
+            callback(err);
+        });
+    }
+
+    mkdirp(path, cb) {
+        var self = this;
+        var p = this.normalize(path);
+        var callback = typeof cb === "function" ? cb : () => {};
+        if (p === "/") return vfsDefer(callback)(null);
+        this.stat(p, (err, info) => {
+            if (!err) return info && info.type === "dir" ? callback(null) : callback(new VfsError("ENOTDIR", p));
+            if (err.code !== "ENOENT") return callback(err);
+            self.mkdirp(vfsParent(p), err2 => {
+                if (err2) return callback(err2);
+                self.mkdir(p, err3 => {
+                    if (!err3 || err3.code === "EEXIST") return callback(null);
+                    callback(err3);
+                });
+            });
+        });
+    }
+
+    copy(src, dest, cb) {
+        var self = this;
+        var source = this.normalize(src);
+        var target = this.normalize(dest);
+        var callback = typeof cb === "function" ? cb : () => {};
+        this.stat(source, (err, info) => {
+            if (err) return callback(err);
+            if (!info) return callback(new VfsError("ENOENT", source));
+            if (info.type === "dir") {
+                self.mkdir(target, err2 => {
+                    if (err2 && err2.code !== "EEXIST") return callback(err2);
+                    self.readdir(source, (err3, names) => {
+                        var i = 0;
+                        if (err3) return callback(err3);
+                        function next() {
+                            if (i >= names.length) return callback(null);
+                            var name = names[i++];
+                            self.copy(vfsJoin(source, name), vfsJoin(target, name), err4 => {
+                                if (err4) return callback(err4);
+                                next();
+                            });
+                        }
+                        next();
+                    });
+                });
+                return;
+            }
+            self.read(source, (err2, data) => {
+                if (err2) return callback(err2);
+                self.write(target, data, info.meta || {}, callback);
+            });
+        });
+    }
+
+    move(src, dest, cb) {
+        this.rename(src, dest, cb);
+    }
+
+    rm(path, cb) {
+        var self = this;
+        var p = this.normalize(path);
+        var callback = typeof cb === "function" ? cb : () => {};
+        this.stat(p, (err, info) => {
+            if (err) return callback(err);
+            if (!info || info.type !== "dir") return self.remove(p, callback);
+            self.readdir(p, (err2, names) => {
+                var i = 0;
+                if (err2) return callback(err2);
+                function next() {
+                    if (i >= names.length) return self.remove(p, callback);
+                    var name = names[i++];
+                    self.rm(vfsJoin(p, name), err3 => {
+                        if (err3) return callback(err3);
+                        next();
+                    });
+                }
+                next();
+            });
+        });
+    }
+}

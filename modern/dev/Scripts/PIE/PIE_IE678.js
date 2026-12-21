@@ -589,39 +589,53 @@ b-i)/2%i;b<d;){j=Math.min(b+i,d);a.push(g?`m${c},${b}l${c},${j}l${e},${j}l${e},$
     var u=t.slice.call(arguments,1);
     var p=u.length;
     setTimeout(() => {if(n)for(;p--;){var r=u[p];r=q[r]||(q[r]=new RegExp(`\\b${r}\\b`,"g"));n.className=n.className.replace(r,"")}},0)
-  }function e(n){
-    function u(){if(!T){
-      var x;
-      var z;
-      var E=h.qa;
-      var N=n.currentStyle;
-      var I=N.getAttribute(g)==="true";
-      var Z=N.getAttribute(j)!=="false";
-      var $=N.getAttribute(f)!=="false";
-      R=N.getAttribute(i);R=E>7?R!=="false":R==="true";if(!U){U=1;n.runtimeStyle.zoom=1;N=n;for(var aa=1;N=N.previousSibling;)if(N.nodeType===1){aa=0;break}aa&&a(n,o)}D.cb();if(I&&(z=D.n())&&(x=H.documentElement||H.body)&&(z.y>x.clientHeight||z.x>x.clientWidth||z.y+z.e<0||z.x+z.f<0)){if(!X){X=1;
-      h.pb.ca(u)}}else{T=1;X=U=0;h.pb.Ka(u);if(E===9){A={K:new h.Ib(n),D:new h.Jb(n),s:new h.Kb(n),da:new h.Ob(n)};Q=[A.K,A.s,A.D,A.da];L=new h.pe(n,D,A);M=[new h.ne(n,D,A,L),new h.oe(n,D,A,L)]}else{A={K:new h.Ib(n),s:new h.Kb(n),D:new h.Jb(n),F:new h.lb(n),na:new h.Ic(n),da:new h.Ob(n),jb:new h.Pc(n)};Q=[A.K,A.s,A.D,A.F,A.na,A.da,A.jb];L=new h.Nc(n,D,A);M=[new h.Hc(n,D,A,L),new h.Ec(n,D,A,L),new h.Gc(n,D,A,L),new h.Fc(n,D,A,L)];n.tagName==="IMG"&&M.push(new h.Mc(n,D,A,L));L.bd=M}if(x=n.currentStyle.getAttribute(`${h.z}watch-ancestors`)){x=parseInt(x,10);z=0;for(I=n.parentNode;I&&(x==="NaN"||z++<x);){w(I,"onpropertychange",J);w(I,"onmouseenter",C);w(I,"onmouseleave",y);w(I,"onmousedown",B);if(I.tagName in h.$b){w(I,"onfocus",G);w(I,"onblur",K)}I=I.parentNode}}if(R){h.Pa.ca(r);h.Pa.Vd()}r(0,1)}if(!V){V=1;E<9&&w(n,"onmove",p);w(n,"onresize",p);w(n,"onpropertychange",v);$&&w(n,"onmouseenter",C);if($||Z)w(n,"onmouseleave",y);Z&&w(n,"onmousedown",B);if(n.tagName in h.$b){w(n,"onfocus",G);w(n,"onblur",K)}h.Sa.ca(p);
-      h.J.ca(P)}D.ib()
-    }}function p(){D&&D.Dd()&&r()}function r(x,z){if(!Y)if(T){D.cb();for(var E=Q.length;E--;)Q[E].cb();E=0;for(var N=M.length,I=D.Zd();E<N;E++)M[E].rc();for(E=0;E<N;E++)if(z||I||x&&M[E].ra())M[E].Hb();if(z||I||x||D.qc())L.Hb();for(x=Q.length;x--;)Q[x].ib();D.ib()}else U||u()}function v(){T&&!(event&&event.propertyName in s)&&r(1)}function C(){b(n,k)}function y(){d(n,k,l)}function B(){b(n,l);h.ob.ca(F)}function F(){d(n,l);h.ob.Ka(F)}function G(){b(n,m)}function K(){d(n,m)}function J(){var x=
-    event.propertyName;if(x==="className"||x==="id"||x.indexOf("style.")===0)v()}function w(x,z,E){x.attachEvent(z,E);W.push([x,z,E])}function P(){if(V){for(var x=W.length,z;x--;){z=W[x];z[0].detachEvent(z[1],z[2])}h.J.Ka(P);V=0;W=[]}}function ba(){if(!Y){
-      var x;
-      var z;
-      P();Y=1;if(M){x=0;for(z=M.length;x<z;x++){M[x].Zb=1;M[x].k()}}L.k();R&&h.Pa.Ka(r);h.Sa.Ka(r);M=L=D=A=Q=n=null;S.Xb=S=0
-    }}
-    var S=this;
-    var M;
-    var L;
-    var D=new h.Lb(n);
-    var A;
-    var Q;
-    var U;
-    var T;
-    var V;
-    var W=[];
-    var X;
-    var Y;
-    var R;
-    S.Xb=n;S.Hd=u;S.k=ba
   }
+
+  class e {
+    constructor(n) {
+      function u(){if(!T){
+        var x;
+        var z;
+        var E=h.qa;
+        var N=n.currentStyle;
+        var I=N.getAttribute(g)==="true";
+        var Z=N.getAttribute(j)!=="false";
+        var $=N.getAttribute(f)!=="false";
+        R=N.getAttribute(i);R=E>7?R!=="false":R==="true";if(!U){U=1;n.runtimeStyle.zoom=1;N=n;for(var aa=1;N=N.previousSibling;)if(N.nodeType===1){aa=0;break}aa&&a(n,o)}D.cb();if(I&&(z=D.n())&&(x=H.documentElement||H.body)&&(z.y>x.clientHeight||z.x>x.clientWidth||z.y+z.e<0||z.x+z.f<0)){if(!X){X=1;
+        h.pb.ca(u)}}else{T=1;X=U=0;h.pb.Ka(u);if(E===9){A={K:new h.Ib(n),D:new h.Jb(n),s:new h.Kb(n),da:new h.Ob(n)};Q=[A.K,A.s,A.D,A.da];L=new h.pe(n,D,A);M=[new h.ne(n,D,A,L),new h.oe(n,D,A,L)]}else{A={K:new h.Ib(n),s:new h.Kb(n),D:new h.Jb(n),F:new h.lb(n),na:new h.Ic(n),da:new h.Ob(n),jb:new h.Pc(n)};Q=[A.K,A.s,A.D,A.F,A.na,A.da,A.jb];L=new h.Nc(n,D,A);M=[new h.Hc(n,D,A,L),new h.Ec(n,D,A,L),new h.Gc(n,D,A,L),new h.Fc(n,D,A,L)];n.tagName==="IMG"&&M.push(new h.Mc(n,D,A,L));L.bd=M}if(x=n.currentStyle.getAttribute(`${h.z}watch-ancestors`)){x=parseInt(x,10);z=0;for(I=n.parentNode;I&&(x==="NaN"||z++<x);){w(I,"onpropertychange",J);w(I,"onmouseenter",C);w(I,"onmouseleave",y);w(I,"onmousedown",B);if(I.tagName in h.$b){w(I,"onfocus",G);w(I,"onblur",K)}I=I.parentNode}}if(R){h.Pa.ca(r);h.Pa.Vd()}r(0,1)}if(!V){V=1;E<9&&w(n,"onmove",p);w(n,"onresize",p);w(n,"onpropertychange",v);$&&w(n,"onmouseenter",C);if($||Z)w(n,"onmouseleave",y);Z&&w(n,"onmousedown",B);if(n.tagName in h.$b){w(n,"onfocus",G);w(n,"onblur",K)}h.Sa.ca(p);
+        h.J.ca(P)}D.ib()
+      }}function p(){D&&D.Dd()&&r()}function r(x,z){if(!Y)if(T){D.cb();for(var E=Q.length;E--;)Q[E].cb();E=0;for(var N=M.length,I=D.Zd();E<N;E++)M[E].rc();for(E=0;E<N;E++)if(z||I||x&&M[E].ra())M[E].Hb();if(z||I||x||D.qc())L.Hb();for(x=Q.length;x--;)Q[x].ib();D.ib()}else U||u()}function v(){T&&!(event&&event.propertyName in s)&&r(1)}function C(){b(n,k)}function y(){d(n,k,l)}function B(){b(n,l);h.ob.ca(F)}function F(){d(n,l);h.ob.Ka(F)}function G(){b(n,m)}function K(){d(n,m)}function J(){var x=
+      event.propertyName;if(x==="className"||x==="id"||x.indexOf("style.")===0)v()}function w(x,z,E){x.attachEvent(z,E);W.push([x,z,E])}function P(){if(V){for(var x=W.length,z;x--;){z=W[x];z[0].detachEvent(z[1],z[2])}h.J.Ka(P);V=0;W=[]}}function ba(){if(!Y){
+        var x;
+        var z;
+        P();Y=1;if(M){x=0;for(z=M.length;x<z;x++){M[x].Zb=1;M[x].k()}}L.k();R&&h.Pa.Ka(r);h.Sa.Ka(r);M=L=D=A=Q=n=null;S.Xb=S=0
+      }}
+      var S=this;
+      var M;
+      var L;
+      var D=new h.Lb(n);
+      var A;
+      var Q;
+      var U;
+      var T;
+      var V;
+      var W=[];
+      var X;
+      var Y;
+      var R;
+      S.Xb=n;S.Hd=u;S.k=ba
+    }
+
+    static zd(n) {var u=n.uniqueID;return c[u]||(c[u]=new e(n))}
+    static k(n) {n=n.uniqueID;var u=c[n];if(u){u.k();delete c[n]}}
+
+    static ld() {
+      var n=[];
+      var u;
+      if(c){for(var p in c)if(c.hasOwnProperty(p)){u=c[p];n.push(u.Xb);u.k()}c={}}return n
+    }
+  }
+
   var c={};
   var g=`${h.z}lazy-init`;
   var i=`${h.z}poll`;
@@ -634,10 +648,6 @@ b-i)/2%i;b<d;){j=Math.min(b+i,d);a.push(g?`m${c},${b}l${c},${j}l${e},${j}l${e},$
   var s={background:1,bgColor:1,display:1};
   var q={};
   var t=[];
-  e.zd=n => {var u=n.uniqueID;return c[u]||(c[u]=new e(n))};e.k=n => {n=n.uniqueID;var u=c[n];if(u){u.k();delete c[n]}};e.ld=() => {
-    var n=[];
-    var u;
-    if(c){for(var p in c)if(c.hasOwnProperty(p)){u=c[p];n.push(u.Xb);u.k()}c={}}return n
-  };return e
+  return e
 })();h.version="2.0beta2-SNAPSHOT";h.supportsVML=h.uc;h.attach=a => {if(h.qa===9||h.qa<9&&h.uc)h.mb.zd(a).Hd()};
 h.detach=a => {h.mb.k(a)}})(window, document);

@@ -85,23 +85,24 @@ DisplayBuilder.prototype = {
     }
 };
 
-function MultiDigitDisplayBuilder(digits, number, singleSided){
-    this.displays = [];
-    this.digits = digits;
-    for (var i = 0; i < this.digits; i++)
-        this.displays.push(new DisplayBuilder(number, i, singleSided));
-}
+class MultiDigitDisplayBuilder {
+    constructor(digits, number, singleSided) {
+        this.displays = [];
+        this.digits = digits;
+        for (var i = 0; i < this.digits; i++)
+            this.displays.push(new DisplayBuilder(number, i, singleSided));
+    }
 
-MultiDigitDisplayBuilder.prototype = {
     build(target) {
         this.displays.forEach(display => {
             target.appendChild(display.build());
         });
-    },
+    }
+
     update(number) {
         /*const*/var max = "9".repeat(this.digits);
         this.displays.forEach((display, index) => {
             display.update(max > number ? tokenizeNumber(number)[index] : 9);
         });
     }
-};
+}

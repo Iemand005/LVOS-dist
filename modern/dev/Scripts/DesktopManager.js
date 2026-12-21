@@ -286,46 +286,51 @@ function createDesktop() {
  * @param {string} [name] @param {HTMLElement} [desktopElement]
  * @param desktopElement
  */
-function Desktop(name, desktopElement) {
-    this.name = name;
+class Desktop {
+    constructor(name, desktopElement) {
+        this.name = name;
 
-    this.target = desktopElement || createDesktop();
+        this.target = desktopElement || createDesktop();
+    }
+
+    /** @param {Dialog} dialog */
+    insertWindow(dialog) {
+        dialog.setParentElement(this.target);
+    }
 }
-
-/** @param {Dialog} dialog */
-Desktop.prototype.insertWindow = function(dialog) {
-    dialog.setParentElement(this.target);
-};
 
 window.addEventListener("load", onLoad, false);
 
-function ContextMenu() {
-    this.element = document.getElementById("context-menu");
-	if (!this.element) {
-		this.element = document.createElement("div");
-		this.element.className = "context-menu";
-		this.element.id = "context-menu";
-	}
+class ContextMenu {
+    constructor() {
+        this.element = document.getElementById("context-menu");
+        if (!this.element) {
+            this.element = document.createElement("div");
+            this.element.className = "context-menu";
+            this.element.id = "context-menu";
+        }
+    }
+
+    /**
+     * @param {number} x
+     * @param {number} y
+     */
+    open(x, y) {
+        // translateElement(this.element, x, y);
+        this.element.style.left = Helpers.toPixels(x);
+        this.element.style.top = Helpers.toPixels(y);
+        this.element.classList.add("open");
+    }
+
+    close() {
+        this.element.classList.remove("open");
+    }
+
+    /** @param {{label: string, onClick: ()=>void}[]} items */
+    setItems(items) { // ODOO I dont want it alwas recreatign the html if i desn need to
+        new window.os.UIBuilder(this.element, true).addList(items);
+    }
 }
-/**
- * @param {number} x
- * @param {number} y
- */
-ContextMenu.prototype.open = function(x, y) {
-    // translateElement(this.element, x, y);
-    this.element.style.left = Helpers.toPixels(x);
-    this.element.style.top = Helpers.toPixels(y);
-    this.element.classList.add("open");
-};
-
-ContextMenu.prototype.close = function() {
-    this.element.classList.remove("open");
-};
-
-/** @param {{label: string, onClick: ()=>void}[]} items */
-ContextMenu.prototype.setItems = function(items) { // ODOO I dont want it alwas recreatign the html if i desn need to
-	new window.os.UIBuilder(this.element, true).addList(items);
-};
 
 if (window.os) window.os.ContextMenu = ContextMenu;
 window.ContextMenu = ContextMenu;
@@ -371,453 +376,453 @@ window.addEventListener("keydown", function(event) {
   }
 }, false);
 
-function DesktopManager() {
+class DesktopManager {
+    constructor() {
 
-	/** @type {HTMLImageElement | null} */
-	this.wallpaperImage = null;
-    /** @type {Desktop[]} */
-    this.desktops = [];
+        /** @type {HTMLImageElement | null} */
+        this.wallpaperImage = null;
+        /** @type {Desktop[]} */
+        this.desktops = [];
 
-    /** @type {TabScroller | null} */
-    this.scrollTabs = null;
+        /** @type {TabScroller | null} */
+        this.scrollTabs = null;
 
-    /** @type {Node | null} */
-    this.desktopParent = null;
-    /** @type {Node | null} */
-    this.desktopNextSibling = null;
+        /** @type {Node | null} */
+        this.desktopParent = null;
+        /** @type {Node | null} */
+        this.desktopNextSibling = null;
 
-	/** @type {(() => void) | null} */
-	this._endAnim = null;
+        /** @type {(() => void) | null} */
+        this._endAnim = null;
+    }
+
+    get isExposé() { return Boolean(document.scrollingElement && document.scrollingElement.scrollTop); }
+
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @returns {number} The index of the desktop whose area contains the point, or -1.
+     */
+    getDesktopIndexAt(x, y) {
+        for (var i = 0; i < this.desktops.length; i++) {
+            var desktop = this.desktops[i];
+            if (!desktop) continue;
+            var element = desktop.target;
+            var rect = element.getBoundingClientRect();
+            if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return i;
+        }
+        return -1;
+    }
+
+    init() {
+        if (flags.bootAnimation) this.playBootAnimation();
+
+        var windowSection = document.getElementById("window-section");
+        if (windowSection) {
+            this.desktopParent = windowSection.parentNode;
+            this.desktopNextSibling = windowSection.nextSibling;
+        }
+
+        this.setExposéEnabled(!(typeof flags !== "undefined" && flags.exposeAndDesktops === false));
+
+
+        initApps();
+
+        if (document.documentMode === 9) {
+            var script = document.createElement("script");
+            script.src = "./Scripts/Animation.js";
+            var head = document.getElementsByTagName("head")[0];
+            if (head) head.appendChild(script);
+            // Helpers.load
+        }
+
+        if (flags.bootAnimation)
+            setTimeout(this.finishBootAnimationEarly.bind(this), 200);
+    }
+
+    get overlay() { return document.getElementById("overlay"); }
+    get desktopIndex() { return this.scrollTabs ? Math.round(this.scrollTabs.element.scrollLeft / window.innerWidth) : 0; }
+    set desktopIndex(index) { if (this.scrollTabs) this.scrollTabs.element.scrollLeft = index * window.innerWidth; }
+    get currentDesktop() { return this.desktops[this.desktopIndex]; }
+
+    /**
+     * @param {boolean} visible
+     * @param {boolean} [animate]
+     * @param {string} [extraClass]
+     */
+    toggleOverlayVisible(visible, animate, extraClass) {
+        var overlay = this.overlay;
+        if (!overlay) return;
+        if (visible) overlay.classList.add("open");
+        else overlay.classList.remove("open");
+
+        if (animate !== false) overlay.classList.add("animating");
+        else overlay.classList.remove("animating");
+
+        if (extraClass) overlay.classList.add(extraClass);
+    }
+
+    resetOverlay() {
+        var overlay = this.overlay;
+        if (!overlay) return;
+        overlay.className = "";
+    }
+
+    /** @typedef {"zoom" | "flip"} AnimationName */
+
+    /** @param {AnimationName} [name] */
+    playBootAnimation(name) {
+        this.toggleOverlayVisible(true, false, name || "zoom");
+        var overlay = this.overlay;
+        if (!overlay) return;
+        var logo = document.getElementById("boot-logo");
+        if (!logo) return;
+        var log = logo;
+
+        log.className = "";
+
+        var self = this;
+        this._endAnim = () => {
+            self.toggleOverlayVisible(false);
+
+            Helpers.animateElement(log, () => {
+                log.classList.add("end");
+            });
+        };
+
+        Helpers.animateElement(log, () => {
+            log.classList.add("neutral");
+
+        }, "transform", function() {
+            log.classList.add("neutral-big");
+            if (this._endAnim) setTimeout(this._endAnim, 500);
+        }, this, 2000);
+    }
+
+    finishBootAnimationEarly() {
+        if (this._endAnim) this._endAnim();
+    }
+
+    isExposéSupported() {
+        return "TabScroller" in window && !(document.documentMode && document.documentMode < 10);
+    }
+
+    /** @param {boolean} enabled */
+    setExposéEnabled(enabled) {
+        if (enabled) this.enableExposé();
+        else this.disableExposé();
+    }
+
+    enableExposé() {
+        if (this.scrollTabs || !this.isExposéSupported()) return;
+
+        var windowSection = document.getElementById("window-section");
+        if (!windowSection) return;
+
+        if (!this.desktopParent) {
+            this.desktopParent = windowSection.parentNode;
+            this.desktopNextSibling = windowSection.nextSibling;
+        }
+
+        document.body.classList.add("exposé");
+
+        var main = document.getElementById("desktop-area");
+        this.scrollTabs = main ? new TabScroller(main) : null;
+        this.addDesktop("Main", windowSection);
+        this.addDesktop();
+        this.addDesktop();
+        if (window.os && window.os._layoutReady) this.populateDesktopShortcuts();
+    }
+
+    disableExposé() {
+        document.body.classList.remove("exposé");
+
+        var windowSection = document.getElementById("window-section");
+        var parent = this.desktopParent || document.getElementById("desktop-area");
+        if (windowSection && parent) {
+            if (this.desktopNextSibling && this.desktopNextSibling.parentNode === parent)
+                parent.insertBefore(windowSection, this.desktopNextSibling);
+            else parent.appendChild(windowSection);
+        }
+
+        if (this.scrollTabs && this.scrollTabs.container && this.scrollTabs.container.parentNode)
+            this.scrollTabs.container.parentNode.removeChild(this.scrollTabs.container);
+
+        this.scrollTabs = null;
+        this.desktops = [];
+        this.gapDesktop = null;
+    }
+
+    /**
+     * @param {string} [name] @param {HTMLElement} [desktopElement]
+     * @param desktopElement
+     */
+    addDesktop(name, desktopElement) {
+        if (!this.scrollTabs) return;
+        var desktop = new Desktop(name || `Desktop ${this.desktops.length + 1}`, desktopElement);
+        this.scrollTabs.addTab(desktop.target);
+        this.desktops.push(desktop);
+
+        this.addOrMoveDesktopGap();
+    }
+
+    addOrMoveDesktopGap() {
+        if (!this.scrollTabs) return;
+        if (!this.gapDesktop) {
+            this.gapDesktop = document.createElement("div");
+            this.gapDesktop.className = "tab-page";
+        }
+        this.scrollTabs.element.appendChild(this.gapDesktop);
+    }
+
+    static supportsFileView() {
+        return !!(document && document.body && document.body.classList && document.getElementById && typeof Helpers !== "undefined" && typeof Helpers.createList === "function");
+    }
+
+    getAppShortcutIcon(app) {
+        if (app && app.iconUrl) return app.iconUrl;
+        if (app && (app.src || app.distSrc) && typeof Helpers !== "undefined" && typeof Helpers.getDomain === "function") {
+            var domain = Helpers.getDomain(app.distSrc || app.src || "");
+            if (domain) return `https://${domain}/favicon.ico`;
+        }
+        return "Assets/icon-192.png";
+    }
+
+    openApplicationsFolder() {
+        var os = window.os;
+        if (os && typeof os.openFile === "function") os.openFile("/home/Desktop/Applications", null, () => {});
+        return null;
+    }
+
+    getApplicationShortcutItems() {
+        var self = this;
+        var items = [];
+        if (typeof appManager === "undefined") return items;
+        appManager.forEachApp(app => {
+            if (!app || app.hidden) return;
+            items.push({
+                name: app.title || app.id,
+                icon: self.getAppShortcutIcon(app),
+                iconPixelated: !!(app && app.iconPixelated),
+                appId: app.id
+            });
+        });
+        items.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+        return items;
+    }
+
+    getDesktopFolders() {
+        var nodes = document.querySelectorAll("#desktop-folder, .desktop-folder");
+        var folders = [];
+        for (var i = 0; i < nodes.length; i++) if (nodes[i]) folders.push(nodes[i]);
+        return folders;
+    }
+
+    populateDesktopShortcuts() {
+        var folders = this.getDesktopFolders();
+        var os = window.os;
+        if (!folders.length || !os || !os.fs) return;
+        var self = window.desktopManager;
+        var token = (this._populateToken || 0) + 1;
+        this._populateToken = token;
+        folders.forEach(folder => {
+            while (folder.firstChild) folder.removeChild(folder.firstChild);
+        });
+        var desktopPath = "/home/Desktop";
+        function isCurrent() { return token === self._populateToken; }
+        function render(items) {
+            if (!isCurrent()) return;
+            var apply = (err, icons) => {
+                if (!isCurrent()) return;
+                var layout = { folder: desktopPath, icons: err ? {} : (icons || {}) };
+                folders.forEach(folder => {
+                    if (!folder.parentNode) return;
+                    if (typeof os.loadLayout === "function") window.os.to(folder).addFileView(items, undefined, undefined, layout);
+                    else window.os.to(folder).addFileView(items);
+                });
+            };
+            if (typeof os.loadLayout === "function") os.loadLayout(desktopPath, apply);
+            else apply(null, {});
+        }
+        os.fs.readdir(desktopPath, (err, names) => {
+            var items = [];
+            var pending;
+            if (!isCurrent()) return;
+            if (err || !names) {
+                render([{
+                    name: "Applications",
+                    icon: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill='%23f4c542' d='M3 11h15l4 5h23v25H3z'/></svg>",
+                    file: "/home/Desktop/Applications",
+                    onFileDoubleClick() { os.openFile("/home/Desktop/Applications", null, () => {}); }
+                }]);
+                return;
+            }
+            pending = names.length;
+            if (!pending) { render([]); return; }
+            names.forEach(name => {
+                var full = `${desktopPath === "/" ? "" : desktopPath}/${name}`;
+                os.fs.stat(full, (statErr, info) => {
+                    if (!isCurrent()) return;
+                    var isDir = !statErr && info && info.type === "dir";
+                    var icon = isDir
+                        ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill='%23f4c542' d='M3 11h15l4 5h23v25H3z'/></svg>"
+                        : ((info && info.meta && info.meta.iconUrl) ? info.meta.iconUrl : "Assets/icon-192.png");
+                    var displayName = name;
+                    if (!statErr && info && info.meta) {
+                        displayName = info.meta.displayName || info.meta.name || info.meta.title || displayName;
+                    }
+                    if (displayName === name && /\.app$/i.test(name)) displayName = name.replace(/\.app$/i, "");
+                    items.push({
+                        name: displayName,
+                        layoutName: name,
+                        icon,
+                        iconPixelated: !!(info && info.meta && info.meta.iconPixelated),
+                        file: full,
+                        onFileDoubleClick() { os.openFile(full, null, () => {}); }
+                    });
+                    pending--;
+                    if (pending > 0) return;
+                    items.sort((a, b) => {
+                        var ad = a.file === "/home/Desktop/Applications" ? 0 : 1;
+                        var bd = b.file === "/home/Desktop/Applications" ? 0 : 1;
+                        if (ad !== bd) return ad - bd;
+                        return String(a.name).localeCompare(String(b.name));
+                    });
+                    render(items);
+                });
+            });
+        });
+
+        var applist = document.getElementById("applist");
+        if (applist && DesktopManager.supportsFileView()) applist.style.display = "none";
+    }
+
+    /** @param {string} theme */
+    static removeTheme(theme) {
+        document.body.classList.remove(theme);
+    }
+
+    /** @param {boolean} [force] */
+    static toggleCharms(force) {
+        var charms = document.getElementById("charms");
+        if (!charms) return;
+        if (charms.classList.toggle.length) return charms.classList.toggle("open", force);
+        // if (charms.classList.contains("open")) charms.classList.remove("open")
+        if (force) charms.classList.add("open");
+        else charms.classList.remove("open");
+        return force === true;
+    }
+
+    static getWallpaper() {
+        return document.getElementById("wallpaper");
+    }
+
+    /**
+     * @param {string} url
+     * @param {string} [blurredUrl]
+     * @param {()=>void | null} [onError]
+     */
+    applyWallpaperImage(url, blurredUrl, onError) {
+        this.wallpaperImage = document.createElement("img");
+        this.wallpaperImage.onerror = () => {
+            console.warn("Failed to load wallpaper image!");
+            if (onError) onError();
+        };
+
+        var self = this;
+
+        var loadHandler = () => {
+            var wallpaper = DesktopManager.getWallpaper();
+            if (!wallpaper || !self.wallpaperImage) return;
+            while (wallpaper.firstChild) wallpaper.removeChild(wallpaper.firstChild);
+            // wallpaper.setAttribute("data-wallpaper-src", url);
+            if (typeof blurredUrl === "string") wallpaper.setAttribute("data-blurred-src", blurredUrl);
+            else wallpaper.removeAttribute("data-blurred-src");
+
+            wallpaper.classList.toggle("legacy-wallpaper", !supportsObjectFit);
+            wallpaper.style.backgroundImage = "";
+            wallpaper.appendChild(self.wallpaperImage);
+        };
+
+        this.wallpaperImage.onload = loadHandler;
+
+        if (supportsObjectFit) {
+            this.wallpaperImage.src = url;
+            this.wallpaperImage.className = "wallpaper-image";
+        } else {
+            this.wallpaperImage.className = "wallpaper-image legacy-wallpaper-image";
+            this.wallpaperImage.removeAttribute("src");
+            this.wallpaperImage.style.backgroundImage = `url('${url.replace(/'/g, "\\'")}')`;
+            loadHandler();
+        }
+        if (blurredUrl) this.wallpaperImage.setAttribute("blurred-src", blurredUrl);
+
+    }
+
+    /** Recreate the wallpaper frame that the registered wallpaper apps render in. */
+    ensureWallpaperFrame() {
+        var wallpaper = DesktopManager.getWallpaper();
+        if (!wallpaper) return null;
+        var frame = document.getElementById("wallpaper-frame");
+        if (frame instanceof HTMLIFrameElement) return frame;
+        frame = document.createElement("iframe");
+        frame.id = "wallpaper-frame";
+        frame.frameBorder = "0";
+        wallpaper.appendChild(frame);
+        return frame;
+    }
+
+    /** Remove whatever is currently shown (image or frame) so switching is clean. */
+    clearWallpaperContent() {
+        var wallpaper = DesktopManager.getWallpaper();
+        if (!wallpaper) return;
+        this.wallpaperImage = null;
+        while (wallpaper.firstChild) wallpaper.removeChild(wallpaper.firstChild);
+        wallpaper.classList.remove("legacy-wallpaper");
+        wallpaper.classList.remove("legacy-wallpaper-image");
+        wallpaper.removeAttribute("data-blurred-src");
+        wallpaper.style.backgroundImage = "";
+    }
+
+    /**
+     * Apply one of the registered (provisioned) wallpaper apps, e.g. Frosted Colours or Horizon Background.
+     * @param id
+     */
+    applyRegisteredWallpaper(id) {
+        this.clearWallpaperContent();
+        var frame = this.ensureWallpaperFrame();
+        if (!frame) return;
+        if (typeof appManager !== "undefined" && typeof appManager.setWallpaper === "function")
+            appManager.setWallpaper(id);
+        else frame.src = "https://iemand005.github.io/FrostedColours/";
+    }
+
+    /** Restore the default registered wallpaper (the first one registered). */
+    restoreDefaultWallpaper() {
+        var defaultId = "colors";
+        if (typeof appManager !== "undefined" && appManager._wallpaper)
+            defaultId = appManager._wallpaper.id;
+        this.applyRegisteredWallpaper(defaultId);
+    }
+
+    /** Forget the user-picked wallpaper image so "None" persists across reloads. */
+    clearWallpaperCache() {
+        var fs = getWallpaperVfs();
+        if (!fs) return;
+        fs.readdir(WALLPAPER_VFS_DIR, (err, names) => {
+            var list = (!err && names && names.length) ? names : [];
+            list.forEach(name => {
+                if (isWallpaperFileName(name)) fs.remove(`${WALLPAPER_VFS_DIR}/${name}`, () => {});
+            });
+        });
+    }
 }
-
-Object.defineProperty(DesktopManager.prototype, "isExposé", {
-    get() { return Boolean(document.scrollingElement && document.scrollingElement.scrollTop); }
-});
-
-/**
- * @param {number} x
- * @param {number} y
- * @returns {number} The index of the desktop whose area contains the point, or -1.
- */
-DesktopManager.prototype.getDesktopIndexAt = function(x, y) {
-    for (var i = 0; i < this.desktops.length; i++) {
-        var desktop = this.desktops[i];
-		if (!desktop) continue;
-        var element = desktop.target;
-        var rect = element.getBoundingClientRect();
-        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return i;
-    }
-    return -1;
-};
-
-DesktopManager.prototype.init = function() {
-	if (flags.bootAnimation) this.playBootAnimation();
-
-    var windowSection = document.getElementById("window-section");
-    if (windowSection) {
-        this.desktopParent = windowSection.parentNode;
-        this.desktopNextSibling = windowSection.nextSibling;
-    }
-
-    this.setExposéEnabled(!(typeof flags !== "undefined" && flags.exposeAndDesktops === false));
-
-
-	initApps();
-
-	if (document.documentMode === 9) {
-		var script = document.createElement("script");
-		script.src = "./Scripts/Animation.js";
-		var head = document.getElementsByTagName("head")[0];
-		if (head) head.appendChild(script);
-		// Helpers.load
-	}
-
-	if (flags.bootAnimation)
-		setTimeout(this.finishBootAnimationEarly.bind(this), 200);
-};
-
-Object.defineProperty(DesktopManager.prototype, "overlay", {
-	get() { return document.getElementById("overlay"); }
-});
-
-Object.defineProperty(DesktopManager.prototype, "desktopIndex", {
-	get() { return this.scrollTabs ? Math.round(this.scrollTabs.element.scrollLeft / window.innerWidth) : 0; },
-	set(index) { if (this.scrollTabs) this.scrollTabs.element.scrollLeft = index * window.innerWidth; }
-});
-
-Object.defineProperty(DesktopManager.prototype, "currentDesktop", {
-	get() { return this.desktops[this.desktopIndex]; }
-});
-
-/**
- * @param {boolean} visible
- * @param {boolean} [animate]
- * @param {string} [extraClass]
- */
-DesktopManager.prototype.toggleOverlayVisible = function(visible, animate, extraClass) {
-	var overlay = this.overlay;
-	if (!overlay) return;
-	if (visible) overlay.classList.add("open");
-	else overlay.classList.remove("open");
-
-	if (animate !== false) overlay.classList.add("animating");
-	else overlay.classList.remove("animating");
-
-	if (extraClass) overlay.classList.add(extraClass);
-};
-
-DesktopManager.prototype.resetOverlay = function() {
-	var overlay = this.overlay;
-	if (!overlay) return;
-	overlay.className = "";
-};
-
-/** @typedef {"zoom" | "flip"} AnimationName */
-
-/** @param {AnimationName} [name] */
-DesktopManager.prototype.playBootAnimation = function(name) {
-	this.toggleOverlayVisible(true, false, name || "zoom");
-	var overlay = this.overlay;
-	if (!overlay) return;
-	var logo = document.getElementById("boot-logo");
-	if (!logo) return;
-	var log = logo;
-
-	log.className = "";
-
-	var self = this;
-	this._endAnim = () => {
-		self.toggleOverlayVisible(false);
-
-		Helpers.animateElement(log, () => {
-			log.classList.add("end");
-		});
-	};
-
-	Helpers.animateElement(log, () => {
-		log.classList.add("neutral");
-
-	}, "transform", function() {
-		log.classList.add("neutral-big");
-		if (this._endAnim) setTimeout(this._endAnim, 500);
-	}, this, 2000);
-};
-
-DesktopManager.prototype.finishBootAnimationEarly = function() {
-	if (this._endAnim) this._endAnim();
-};
-
-DesktopManager.prototype.isExposéSupported = () => "TabScroller" in window && !(document.documentMode && document.documentMode < 10);
-
-/** @param {boolean} enabled */
-DesktopManager.prototype.setExposéEnabled = function(enabled) {
-    if (enabled) this.enableExposé();
-    else this.disableExposé();
-};
-
-DesktopManager.prototype.enableExposé = function() {
-    if (this.scrollTabs || !this.isExposéSupported()) return;
-
-    var windowSection = document.getElementById("window-section");
-    if (!windowSection) return;
-
-    if (!this.desktopParent) {
-        this.desktopParent = windowSection.parentNode;
-        this.desktopNextSibling = windowSection.nextSibling;
-    }
-
-    document.body.classList.add("exposé");
-
-	var main = document.getElementById("desktop-area");
-    this.scrollTabs = main ? new TabScroller(main) : null;
-    this.addDesktop("Main", windowSection);
-    this.addDesktop();
-    this.addDesktop();
-	if (window.os && window.os._layoutReady) this.populateDesktopShortcuts();
-};
-
-DesktopManager.prototype.disableExposé = function() {
-    document.body.classList.remove("exposé");
-
-    var windowSection = document.getElementById("window-section");
-    var parent = this.desktopParent || document.getElementById("desktop-area");
-    if (windowSection && parent) {
-        if (this.desktopNextSibling && this.desktopNextSibling.parentNode === parent)
-            parent.insertBefore(windowSection, this.desktopNextSibling);
-        else parent.appendChild(windowSection);
-    }
-
-    if (this.scrollTabs && this.scrollTabs.container && this.scrollTabs.container.parentNode)
-        this.scrollTabs.container.parentNode.removeChild(this.scrollTabs.container);
-
-    this.scrollTabs = null;
-    this.desktops = [];
-    this.gapDesktop = null;
-};
-
-/**
- * @param {string} [name] @param {HTMLElement} [desktopElement]
- * @param desktopElement
- */
-DesktopManager.prototype.addDesktop = function(name, desktopElement) {
-    if (!this.scrollTabs) return;
-    var desktop = new Desktop(name || `Desktop ${this.desktops.length + 1}`, desktopElement);
-    this.scrollTabs.addTab(desktop.target);
-    this.desktops.push(desktop);
-
-    this.addOrMoveDesktopGap();
-};
-
-DesktopManager.prototype.addOrMoveDesktopGap = function() {
-    if (!this.scrollTabs) return;
-    if (!this.gapDesktop) {
-        this.gapDesktop = document.createElement("div");
-        this.gapDesktop.className = "tab-page";
-    }
-    this.scrollTabs.element.appendChild(this.gapDesktop);
-};
 
 /** @param {string} theme */
 function setTheme(theme) {
         document.body.classList.add(theme);
     window.windowManager.synchronizeStates();
 }
-
-DesktopManager.supportsFileView = () => !!(document && document.body && document.body.classList && document.getElementById && typeof Helpers !== "undefined" && typeof Helpers.createList === "function");
-
-DesktopManager.prototype.getAppShortcutIcon = app => {
-	if (app && app.iconUrl) return app.iconUrl;
-	if (app && (app.src || app.distSrc) && typeof Helpers !== "undefined" && typeof Helpers.getDomain === "function") {
-		var domain = Helpers.getDomain(app.distSrc || app.src || "");
-		if (domain) return `https://${domain}/favicon.ico`;
-	}
-	return "Assets/icon-192.png";
-};
-
-DesktopManager.prototype.openApplicationsFolder = () => {
-	var os = window.os;
-	if (os && typeof os.openFile === "function") os.openFile("/home/Desktop/Applications", null, () => {});
-	return null;
-};
-
-DesktopManager.prototype.getApplicationShortcutItems = function () {
-	var self = this;
-	var items = [];
-	if (typeof appManager === "undefined") return items;
-	appManager.forEachApp(app => {
-		if (!app || app.hidden) return;
-		items.push({
-			name: app.title || app.id,
-			icon: self.getAppShortcutIcon(app),
-			iconPixelated: !!(app && app.iconPixelated),
-			appId: app.id
-		});
-	});
-	items.sort((a, b) => String(a.name).localeCompare(String(b.name)));
-	return items;
-};
-
-DesktopManager.prototype.getDesktopFolders = () => {
-	var nodes = document.querySelectorAll("#desktop-folder, .desktop-folder");
-	var folders = [];
-	for (var i = 0; i < nodes.length; i++) if (nodes[i]) folders.push(nodes[i]);
-	return folders;
-};
-
-DesktopManager.prototype.populateDesktopShortcuts = function () {
-	var folders = this.getDesktopFolders();
-	var os = window.os;
-	if (!folders.length || !os || !os.fs) return;
-	var self = window.desktopManager;
-	var token = (this._populateToken || 0) + 1;
-	this._populateToken = token;
-	folders.forEach(folder => {
-		while (folder.firstChild) folder.removeChild(folder.firstChild);
-	});
-	var desktopPath = "/home/Desktop";
-	function isCurrent() { return token === self._populateToken; }
-	function render(items) {
-		if (!isCurrent()) return;
-		var apply = (err, icons) => {
-			if (!isCurrent()) return;
-			var layout = { folder: desktopPath, icons: err ? {} : (icons || {}) };
-			folders.forEach(folder => {
-				if (!folder.parentNode) return;
-				if (typeof os.loadLayout === "function") window.os.to(folder).addFileView(items, undefined, undefined, layout);
-				else window.os.to(folder).addFileView(items);
-			});
-		};
-		if (typeof os.loadLayout === "function") os.loadLayout(desktopPath, apply);
-		else apply(null, {});
-	}
-	os.fs.readdir(desktopPath, (err, names) => {
-		var items = [];
-		var pending;
-		if (!isCurrent()) return;
-		if (err || !names) {
-			render([{
-				name: "Applications",
-				icon: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill='%23f4c542' d='M3 11h15l4 5h23v25H3z'/></svg>",
-				file: "/home/Desktop/Applications",
-				onFileDoubleClick() { os.openFile("/home/Desktop/Applications", null, () => {}); }
-			}]);
-			return;
-		}
-		pending = names.length;
-		if (!pending) { render([]); return; }
-		names.forEach(name => {
-			var full = `${desktopPath === "/" ? "" : desktopPath}/${name}`;
-			os.fs.stat(full, (statErr, info) => {
-				if (!isCurrent()) return;
-				var isDir = !statErr && info && info.type === "dir";
-				var icon = isDir
-					? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill='%23f4c542' d='M3 11h15l4 5h23v25H3z'/></svg>"
-					: ((info && info.meta && info.meta.iconUrl) ? info.meta.iconUrl : "Assets/icon-192.png");
-				var displayName = name;
-				if (!statErr && info && info.meta) {
-					displayName = info.meta.displayName || info.meta.name || info.meta.title || displayName;
-				}
-				if (displayName === name && /\.app$/i.test(name)) displayName = name.replace(/\.app$/i, "");
-				items.push({
-					name: displayName,
-					layoutName: name,
-					icon,
-					iconPixelated: !!(info && info.meta && info.meta.iconPixelated),
-					file: full,
-					onFileDoubleClick() { os.openFile(full, null, () => {}); }
-				});
-				pending--;
-				if (pending > 0) return;
-				items.sort((a, b) => {
-					var ad = a.file === "/home/Desktop/Applications" ? 0 : 1;
-					var bd = b.file === "/home/Desktop/Applications" ? 0 : 1;
-					if (ad !== bd) return ad - bd;
-					return String(a.name).localeCompare(String(b.name));
-				});
-				render(items);
-			});
-		});
-	});
-
-	var applist = document.getElementById("applist");
-	if (applist && DesktopManager.supportsFileView()) applist.style.display = "none";
-};
-/** @param {string} theme */
-DesktopManager.removeTheme = theme => {
-	document.body.classList.remove(theme);
-};
-/** @param {boolean} [force] */
-DesktopManager.toggleCharms = force => {
-	var charms = document.getElementById("charms");
-    if (!charms) return;
-    if (charms.classList.toggle.length) return charms.classList.toggle("open", force);
-    // if (charms.classList.contains("open")) charms.classList.remove("open")
-    if (force) charms.classList.add("open");
-    else charms.classList.remove("open");
-    return force === true;
-};
-
-DesktopManager.getWallpaper = () => document.getElementById("wallpaper");
-
-/**
- * @param {string} url
- * @param {string} [blurredUrl]
- * @param {()=>void | null} [onError]
- */
-DesktopManager.prototype.applyWallpaperImage = function(url, blurredUrl, onError) {
-    this.wallpaperImage = document.createElement("img");
-    this.wallpaperImage.onerror = () => {
-        console.warn("Failed to load wallpaper image!");
-		if (onError) onError();
-    };
-
-    var self = this;
-
-    var loadHandler = () => {
-        var wallpaper = DesktopManager.getWallpaper();
-        if (!wallpaper || !self.wallpaperImage) return;
-        while (wallpaper.firstChild) wallpaper.removeChild(wallpaper.firstChild);
-        // wallpaper.setAttribute("data-wallpaper-src", url);
-        if (typeof blurredUrl === "string") wallpaper.setAttribute("data-blurred-src", blurredUrl);
-        else wallpaper.removeAttribute("data-blurred-src");
-
-        wallpaper.classList.toggle("legacy-wallpaper", !supportsObjectFit);
-        wallpaper.style.backgroundImage = "";
-        wallpaper.appendChild(self.wallpaperImage);
-    };
-
-	this.wallpaperImage.onload = loadHandler;
-
-    if (supportsObjectFit) {
-        this.wallpaperImage.src = url;
-        this.wallpaperImage.className = "wallpaper-image";
-    } else {
-        this.wallpaperImage.className = "wallpaper-image legacy-wallpaper-image";
-        this.wallpaperImage.removeAttribute("src");
-        this.wallpaperImage.style.backgroundImage = `url('${url.replace(/'/g, "\\'")}')`;
-       	loadHandler();
-    }
-    if (blurredUrl) this.wallpaperImage.setAttribute("blurred-src", blurredUrl);
-
-};
-
-/** Recreate the wallpaper frame that the registered wallpaper apps render in. */
-DesktopManager.prototype.ensureWallpaperFrame = () => {
-	var wallpaper = DesktopManager.getWallpaper();
-	if (!wallpaper) return null;
-	var frame = document.getElementById("wallpaper-frame");
-	if (frame instanceof HTMLIFrameElement) return frame;
-	frame = document.createElement("iframe");
-	frame.id = "wallpaper-frame";
-	frame.frameBorder = "0";
-	wallpaper.appendChild(frame);
-	return frame;
-};
-
-/** Remove whatever is currently shown (image or frame) so switching is clean. */
-DesktopManager.prototype.clearWallpaperContent = function() {
-	var wallpaper = DesktopManager.getWallpaper();
-	if (!wallpaper) return;
-	this.wallpaperImage = null;
-	while (wallpaper.firstChild) wallpaper.removeChild(wallpaper.firstChild);
-	wallpaper.classList.remove("legacy-wallpaper");
-	wallpaper.classList.remove("legacy-wallpaper-image");
-	wallpaper.removeAttribute("data-blurred-src");
-	wallpaper.style.backgroundImage = "";
-};
-
-/**
- * Apply one of the registered (provisioned) wallpaper apps, e.g. Frosted Colours or Horizon Background.
- * @param id
- */
-DesktopManager.prototype.applyRegisteredWallpaper = function(id) {
-	this.clearWallpaperContent();
-	var frame = this.ensureWallpaperFrame();
-	if (!frame) return;
-	if (typeof appManager !== "undefined" && typeof appManager.setWallpaper === "function")
-		appManager.setWallpaper(id);
-	else frame.src = "https://iemand005.github.io/FrostedColours/";
-};
-
-/** Restore the default registered wallpaper (the first one registered). */
-DesktopManager.prototype.restoreDefaultWallpaper = function() {
-	var defaultId = "colors";
-	if (typeof appManager !== "undefined" && appManager._wallpaper)
-		defaultId = appManager._wallpaper.id;
-	this.applyRegisteredWallpaper(defaultId);
-};
-
-/** Forget the user-picked wallpaper image so "None" persists across reloads. */
-DesktopManager.prototype.clearWallpaperCache = () => {
-	var fs = getWallpaperVfs();
-	if (!fs) return;
-	fs.readdir(WALLPAPER_VFS_DIR, (err, names) => {
-		var list = (!err && names && names.length) ? names : [];
-		list.forEach(name => {
-			if (isWallpaperFileName(name)) fs.remove(`${WALLPAPER_VFS_DIR}/${name}`, () => {});
-		});
-	});
-};
 
 window.desktopManager = new DesktopManager();
 
@@ -1113,9 +1118,11 @@ const vv = window.visualViewport;
 if (vv) {
 	var v = vv;
 	var updateZoomClass = () => {
+	  if (!document.body) return;
 	  document.body.classList.toggle('zoomed', v.scale > 1.01);
 	}
-	
+
 	v.addEventListener('resize', updateZoomClass);
-	updateZoomClass();
+	if (document.body) updateZoomClass();
+	else window.addEventListener('DOMContentLoaded', updateZoomClass, { once: true });
 }
