@@ -111,23 +111,6 @@ UI.mountSettingsButton = function(container) {
 
 if (typeof module !== "undefined" && module.exports) module.exports = UI;
 
-// Expose the shared UI components on the VulpOS instance so apps (and other
-// consumers) can source them from `os.ui` instead of a separate script load.
-if (typeof UI !== "undefined") {
-	UI.Tab = Tab;
-	UI.TabScroller = TabScroller;
-}
-if (typeof window !== "undefined" && window.os) {
-	/** @type {any} */
-	var ui = window.os.ui || (window.os.ui = /** @type {any} */ ({}));
-	ui.UI = (typeof UI !== "undefined" ? UI : ui.UI);
-	ui.Tab = Tab;
-	ui.TabScroller = TabScroller;
-}
-
-
-
-
 /**
  * @param {HTMLElement} content
  * @param {string} id
@@ -285,3 +268,18 @@ TabScroller.prototype.activateTab = function(index, scrollToTab, updateHash) {
 		tab.onActivate();
 	}
 };
+
+// Expose the shared UI components on the VulpOS instance so apps (and other
+// consumers) can source them from `os.ui` instead of a separate script load.
+if (typeof UI !== "undefined") {
+	UI.Tab = Tab;
+	UI.TabScroller = TabScroller;
+}
+if (typeof window !== "undefined" && window.os) {
+	/** @type {any} */
+	var ui = window.os.ui || (window.os.ui = /** @type {any} */ ({}));
+	ui.UI = (typeof UI !== "undefined" ? UI : ui.UI);
+	ui.Tab = Tab;
+	ui.TabScroller = TabScroller;
+}
+
