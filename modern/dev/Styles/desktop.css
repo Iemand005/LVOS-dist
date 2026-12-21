@@ -88,11 +88,14 @@ main {
 	height: 100%;
 	width: 100%;
 	pointer-events: none;
-	
+
 	position: fixed;
 
 	margin: 0 !important;
 	padding: 0 !important;
+
+	perspective: 1000px;
+	transform-style: preserve-3d;
 }
 
 body .tab-scroller {
@@ -137,12 +140,9 @@ body.color-debug .tab-page {
 @keyframes shrinkage {
 	from {
 		scale: 1;
-		/* translate: 	0% 0; */
-		/* transform: translateX(0); */
 	}
 	to {
 		scale: 0.5;
-		/* translate: -25% 0; */
 		transform: translateX(-50%);
 	}
 }
@@ -170,48 +170,10 @@ body.color-debug .tab-page {
 	}
 }
 
-@keyframes page-scale-cover {
-	33% {
-		transform: rotateY(-45deg) scale(0.8);
-		opacity: 0.7;
-	}
-
-	100% {
-		transform: rotateY(45deg) scale(0.8);
-		opacity: 0.7;
-	}
-
-	66%, 67% {
-		transform: rotateY(0deg) scale(1);
-		opacity: 1;
-	}
-}
-
-@keyframes page-scale-cube {
-	33% {
-		transform: rotateY(90deg) scale(0.8);
-		opacity: 0.7;
-	}
-
-	100% {
-		transform: rotateY(-90deg) scale(0.8);
-		opacity: 0.7;
-	}
-
-	66%, 67% {
-		transform: rotateY(0deg) scale(1);
-		opacity: 1;
-	}
-}
-
 :root {
 	--desktop-border-radius: 0px;
 }
 
-#window-section {
-	border-radius: var(--desktop-border-radius);
-	overflow: hidden;
-}
 
 @media (display-mode: window-controls-overlay) {
 	body > header {
@@ -272,24 +234,17 @@ body:not(.blur) .window > article {
 	height: 100%;
 	width: 100%;
 	overflow: hidden;
-	/*z-index: -1000;*/
 	pointer-events: none;
-	/* overflow: visible; */
-	/* transform-style: preserve-3d; */
 	-webkit-user-drop: element;
 	transition: transform 600ms ease-out;
 }
 
 #windows {
 	position: absolute;
-	bottom: 0;
-	right: 0;
-	left: 0;
 	top: 0;
-}
-
-#windows {
-	/* overflow: hidden; */
+	right: 0;
+	bottom: 0;
+	left: 0;
 	perspective: 900px;
 	display: flex;
 	flex-wrap: wrap;
@@ -297,7 +252,7 @@ body:not(.blur) .window > article {
 	justify-content: space-evenly;
 	pointer-events: none;
 	overflow: hidden !important;
-	/*Kenia*/
+	transition: opacity 50ms ease-out 200ms;
 }
 
 #windows > section,
@@ -314,8 +269,6 @@ body:not(.blur) .window > article {
 	right: 0;
 	left: 0;
 	top: 0;
-	/* z-index: -10000; */
-	/* background-color: red; */
 	background-position: center center;
 	background-repeat: no-repeat;
 	background-size: cover;
@@ -324,15 +277,9 @@ body:not(.blur) .window > article {
 	user-select: none;
 	pointer-events: none;
 
-	/* animation: shrink-wallpaper auto linear; */
 	animation-timeline: --page-scroll;
 }
 
-
-@keyframes shrink-wallpaper {
-	from { transform: scale(1); }
-	to { transform: scale(0.7); }
-}
 
 #wallpaper.legacy-wallpaper > img {
 	display: block;
@@ -374,10 +321,6 @@ body:not(.blur) .window > article {
 
 
 
-#windows {
-	transition: opacity 50ms ease-out 200ms;
-}
-
 
 @media only screen and (max-width: 300px), (pointer: none), (pointer: coarse) {
 	body:not(.desktop) #desktop {
@@ -403,6 +346,8 @@ body:not(.blur) .window > article {
 }
 
 #window-section {
+	border-radius: var(--desktop-border-radius);
+	overflow: hidden;
 	height: 100%;
 	width: 100%;
 
@@ -463,12 +408,6 @@ aside#charms.open {
 }
 
 
-#browserform {
-	height: 23px;
-}
-
-
-
 #overlay {
 	opacity: 0;
 	background: black;
@@ -498,10 +437,8 @@ aside#charms.open {
 #overlay > * {
 	transition: all 1163ms cubic-bezier(0.8, -0.01, 1, 1);
 	height: 100%;
-	/* opacity: 0; */
 }
 #overlay.shown > * {
-	/* opacity: 1; */
 }
 
 #boot-logo {
@@ -577,10 +514,6 @@ aside#charms.open {
 	transition: all 200ms cubic-bezier(.77,.14,.38,.51);
 }
 
-main {
-	perspective: 1000px;
-	transform-style: preserve-3d;
-}
 
 
 #dockapplist {
@@ -605,9 +538,7 @@ main {
 	top: 0;
 	bottom: 0;
 	display: flex;
-	/* align-items: center; */
 	margin: auto 0;
-	/* height: fit-content; */
 	font-size: 14px;
 	white-space: nowrap;
 	pointer-events: none;
@@ -662,11 +593,6 @@ aside#charms form {
 	bottom: 0;
 	background: rgba(0,0,0,0.0);
 	z-index: 1000;
-}
-
-#visualizer {
-	width: 100%;
-	height: 100%;
 }
 
 #start-button > img {
@@ -776,12 +702,6 @@ time span {
 body > canvas {
 	width: 100%;
 	height: 100%;
-}
-
-body.no-animations #charms *,
-body.no-animations #desktop * {
-	animation-duration: 2ms;
-	transition-duration: 0s;
 }
 
 .tab-scroller {

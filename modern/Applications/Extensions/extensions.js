@@ -1,12 +1,1 @@
-
-Loader.onVulpOS(os => {
-	const main = document.querySelector("main");
-	if (main) os.to(main).addList(os.wm.extensions.map(extension => ({
-        label: extension.name,
-        state: extension.enabled || false,
-
-        onInput(enabled) {
-			os.wm.toggleExtensionEnabled(extension, enabled);
-		}
-    })));
-});
+Loader.onVulpOS(e=>{const n=document.querySelector("main");n&&e.to(n).addList(e.wm.extensions.map(a=>({label:a.name,state:a.enabled||!1,onInput(t){e.wm.toggleExtensionEnabled(a,t)}})))});

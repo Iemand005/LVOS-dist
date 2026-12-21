@@ -1,11 +1,1 @@
-// Error page display handler for LWM
-// Lasse Lauwerys � 2024
-
-const reasoningElement = document.getElementById("reason");
-if (typeof URLSearchParams != "undefined") {
-  const urlSearchParams = new URLSearchParams(window.location.search);
-  const message = urlSearchParams.get("message");
-  reasoningElement.innerText = message;
-  document.getElementById("code").innerText = urlSearchParams.get("code");
-  document.getElementById("errormessage").innerText = urlSearchParams.get("errormessage");
-}
+const reasoningElement=document.getElementById("reason");if(typeof URLSearchParams<"u"){const e=new URLSearchParams(window.location.search),n=e.get("message");reasoningElement.innerText=n,document.getElementById("code").innerText=e.get("code"),document.getElementById("errormessage").innerText=e.get("errormessage")}
