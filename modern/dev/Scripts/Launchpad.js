@@ -13,8 +13,8 @@ class Launchpad {
 
     /** @param {HTMLElement} element */
     init(element) {
-        var closeButton = document.createElement("button");
-        var self = this;
+        const closeButton = document.createElement("button");
+        const self = this;
         closeButton.onclick = () => { self.close(); };
         closeButton.textContent = "Close";
         element.appendChild(closeButton);
@@ -24,13 +24,13 @@ class Launchpad {
         this.toggleButton = document.getElementById("start-button");
         this._syncToggle();
 
-        var container = document.getElementById("main-frame");
+        const container = document.getElementById("main-frame");
         if (container) mobileFrameManager.init(container);
     }
 
     _syncToggle() {
         if (!this.toggleButton) return;
-        var open = this.isOpen;
+        const open = this.isOpen;
         this.toggleButton.classList.toggle("active", open);
         this.toggleButton.setAttribute("aria-expanded", String(open));
     }
@@ -57,15 +57,15 @@ class Launchpad {
 
     /** @param {Application} app */
     _createMobileButton(app) {
-        var title = (app && app.title) || "?";
-        var openButton = document.createElement("button");
+        const title = (app && app.title) || "?";
+        const openButton = document.createElement("button");
         openButton.appendChild(document.createTextNode(title.charAt(0).toUpperCase()));
 
         if (app && app.accentColor) openButton.style.background = app.accentColor;
 
-        var iconUrl = app && app.iconUrl;
+        const iconUrl = app && app.iconUrl;
         if (iconUrl) {
-            var icon = document.createElement("img");
+            const icon = document.createElement("img");
             icon.onload = () => {
                 openButton.textContent = "";
                 openButton.appendChild(icon);
@@ -83,28 +83,28 @@ class Launchpad {
 
     /** @param {Dialog | Application} app */
     addApp(app) {
-        var appElement = document.createElement("li");
-        var openButton;
+        const appElement = document.createElement("li");
+        let openButton;
 
         if ("createOpenButton" in app) {
             openButton = app.createOpenButton();
         } else {
             openButton = this._createMobileButton(app);
             openButton.onclick = () => {
-                var os = window.os;
+                const os = window.os;
                 if (os && typeof os.openAppById === "function" && app && app.id) {
                     os.openAppById(app.id);
                     if (launchpad) launchpad.close();
                     return;
                 }
-                var wm = window.windowManager;
+                const wm = window.windowManager;
                 if (wm && typeof wm.openApp === "function") {
                     wm.openApp(app);
                     if (launchpad) launchpad.close();
                     return;
                 }
                 if (wm && typeof wm.launchApp === "function") {
-                    var dialog = app && app.multiple ? wm.spawnApp(app) : (wm.windows && app && app.id ? wm.windows[app.id] : null);
+                    let dialog = app && app.multiple ? wm.spawnApp(app) : (wm.windows && app && app.id ? wm.windows[app.id] : null);
                     if (!dialog) dialog = wm.launchApp(app);
                     if (dialog && typeof dialog.launch === "function") dialog.launch();
                     if (launchpad) launchpad.close();
@@ -113,7 +113,7 @@ class Launchpad {
                 mobileFrameManager.open(app);
             };
 
-            var appLabel = document.createElement("label");
+            const appLabel = document.createElement("label");
             appLabel.textContent = (app && app.title) || "Unknown";
             appElement.appendChild(appLabel);
         }
@@ -150,7 +150,7 @@ class MobileFrameManager {
             return;
         }
 
-        var frame = document.createElement("iframe");
+        const frame = document.createElement("iframe");
         frame.setAttribute("frameborder", "0");
         frame.src = app.src;
         this._frames[app.id] = frame;
@@ -161,14 +161,15 @@ class MobileFrameManager {
     /** @param {string} id */
     _showFrame(id) {
         if (!this._container) return;
-        var keys = Object.keys(this._frames);
-        for (var i = 0; i < keys.length; i++) {
-            var key = keys[i];
+        const keys = Object.keys(this._frames);
+
+        for (const key of keys) {
             if (key) {
-                var frame = this._frames[key];
+                const frame = this._frames[key];
                 if (frame) frame.style.display = key === id ? "block" : "none";
             }
         }
+
         this._activeId = id;
         this._container.classList.add("open");
     }
@@ -180,7 +181,7 @@ class MobileFrameManager {
 
     goBack() {
         if (!this._activeId) return false;
-        var frame = this._frames[this._activeId];
+        const frame = this._frames[this._activeId];
         if (frame && frame.contentWindow) {
             frame.contentWindow.history.back();
             return true;

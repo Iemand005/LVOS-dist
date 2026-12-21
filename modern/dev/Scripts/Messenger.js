@@ -20,17 +20,17 @@
        */
       static receive(callback, destroyWhenType) {
           /** @type {(this: Window, ev: MessageEvent<any>) => any} */
-          var messageListener = function (ev) {
+          const messageListener = function (ev) {
               try {
                   /** @type {LVMessage} */
-                  var data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+                  const data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
 
                   if (data.type) switch (data.type) {
                       default: callback(data.type, data.data, data.id); break;
                       case "identify":
                           console.log("Reveived an identity request", ev);
                           /** @type {Identity} */
-                          var identity = { name: "LVOS" };
+                          const identity = { name: "LVOS" };
                           if (ev.source instanceof Window && typeof ev.source.postMessage === "function")
                               LVMessenger.broadcast(ev.source, "identity",  identity);
                           else console.warn("Couldn't send identity request!", ev);
@@ -56,8 +56,8 @@
        * @param {CallbackFor<T>} [callback]
        */
       static broadcastToParent(type, message, id, callback) {
-          var target = getParentWindow();
-          var response;
+          const target = getParentWindow();
+          let response;
           try {
               if (target && typeof target.__LVMessengerReceive === "function")
                   response = target.__LVMessengerReceive(type, message, id);
@@ -90,7 +90,7 @@
       }
 
       static callParent(type, message) {
-          var target = getParentWindow();
+          const target = getParentWindow();
           if (!target || typeof target.__LVMessengerReceive !== "function") return false;
           return target.__LVMessengerReceive(type, message, window);
       }
@@ -135,14 +135,14 @@
        */
       static getFrameForSource(source) {
           if (!source) return null;
-          var wm = window.windowManager;
+          const wm = window.windowManager;
           if (wm) {
-              var dialog = wm.windows && wm.windows[source];
+              const dialog = wm.windows && wm.windows[source];
               return dialog && dialog.frame || null;
           }
-          var manager = window.mobileFrameManager;
+          const manager = window.mobileFrameManager;
           if (!manager) return null;
-          var frames = manager._frames;
+          const frames = manager._frames;
           if (frames && frames[source]) return frames[source];
           return typeof manager.getActiveFrame === "function" ? manager.getActiveFrame() : null;
       }
@@ -155,18 +155,18 @@
           if (!frame) return;
           LVMessenger.broadcastToChild("prepareToLaunchOverlay", frame);
           try {
-              var url = new URL(frame.src, location.href);
+              const url = new URL(frame.src, location.href);
               url.searchParams.set("fullscreen", "true");
               frame.src = url.href;
           } catch (ex) {
               if (!frame.src.includes("fullscreen=true"))
                   frame.src += `${!frame.src.includes("?") ? "?" : "&"}fullscreen=true`;
           }
-          var container = document.getElementById("main-frame");
+          const container = document.getElementById("main-frame");
           if (container) container.classList.add("fullscreen");
           try {
               if (typeof frame.requestFullscreen === "function") {
-                  var request = frame.requestFullscreen();
+                  const request = frame.requestFullscreen();
                   if (request && typeof request["catch"] === "function") request["catch"](() => {});
               } else if (typeof frame.msRequestFullscreen === "function") frame.msRequestFullscreen();
           } catch (ex) {}
@@ -178,14 +178,14 @@
   }
 
   function getDialogForSource(source) {
-      var wm = window.windowManager;
+      const wm = window.windowManager;
       if (!wm || !wm.windows || !source) return null;
 
       if (typeof source === "string") return wm.windows[source] || null;
 
-      for (var id in wm.windows) {
+      for (const id in wm.windows) {
           if (!wm.windows.hasOwnProperty(id)) continue;
-          var candidate = wm.windows[id];
+          const candidate = wm.windows[id];
           if (candidate && candidate.frame && candidate.frame.contentWindow === source) return candidate;
       }
       return null;
@@ -198,7 +198,7 @@
    * @param {string | Window} [source]
    */
   function messageReceived(type, data, source) {
-      var wm = window.windowManager;
+      const wm = window.windowManager;
 
       switch (type) {
           case "os": return window.os;
@@ -206,8 +206,8 @@
 
       if (!source) return;
 
-      var dialog = getDialogForSource(source);
-      var frame = dialog ? dialog.frame : LVMessenger.getFrameForSource(typeof source === "string" ? source : undefined);
+      const dialog = getDialogForSource(source);
+      const frame = dialog ? dialog.frame : LVMessenger.getFrameForSource(typeof source === "string" ? source : undefined);
 
       if (dialog && type === "window-size" && data && typeof data === "object")
           dialog.resizeBody(data.width, data.height);
@@ -220,10 +220,10 @@
               return true;
           case "mount-directory":
               if (!wm || !dialog || !dialog.application || !data || !data.handle) return false;
-              var appId = String(data.appId || "files").split("#")[0];
+              const appId = String(data.appId || "files").split("#")[0];
               if (appId !== "files" || String(dialog.application.id).split("#")[0] !== "files") return false;
-              var mountApp = (typeof appManager !== "undefined" && appManager.getApp(appId)) || dialog.application;
-              var mounted = wm.spawnApp(mountApp);
+              const mountApp = (typeof appManager !== "undefined" && appManager.getApp(appId)) || dialog.application;
+              const mounted = wm.spawnApp(mountApp);
               if (!mounted) return false;
               mounted._mountedDirectory = data.handle;
               mounted.launch();
@@ -231,7 +231,7 @@
           case "get-mounted-directory":
               if (dialog && dialog._mountedDirectory) return dialog._mountedDirectory;
               if (dialog && dialog._pendingFiles && dialog._pendingFiles.length) {
-                  var pending = dialog._pendingFiles[0];
+                  const pending = dialog._pendingFiles[0];
                   if (pending && typeof pending.path === "string" && pending.path) return pending.path;
               }
               return dialog && dialog._mountedDirectory || null;
@@ -240,7 +240,7 @@
               if (typeof window.desktopManager !== "undefined" && window.desktopManager && typeof window.desktopManager.getApplicationShortcutItems === "function")
                   return window.desktopManager.getApplicationShortcutItems();
               if (typeof appManager !== "undefined" && appManager && typeof appManager.forEachApp === "function") {
-                  var list = [];
+                  const list = [];
                   appManager.forEachApp(app => {
                       if (!app || app.hidden) return;
                       list.push({ name: app.title || app.id, icon: (app.iconUrl || (typeof Helpers !== "undefined" && Helpers.getDomain ? (`https://${Helpers.getDomain(app.distSrc || app.src || "")}/favicon.ico`) : "")) || "Assets/icon-192.png", iconPixelated: !!(app && app.iconPixelated), appId: app.id });
@@ -251,14 +251,14 @@
               return [];
           case "launchOverlay":
               if (dialog) {
-                  var overlay = Helpers.getOverlay();
+                  const overlay = Helpers.getOverlay();
                   if (!overlay) break;
 
                   overlay.ontransitionend = () => {
                       if (!dialog) return;
                       dialog.messageFrame("prepareToLaunchOverlay");
                       if (dialog.frame) {
-                          var oriel = new URL(dialog.frame.src);
+                          const oriel = new URL(dialog.frame.src);
                           oriel.searchParams.set("fullscreen", String(true));
                           dialog.frame.src = oriel.href;
                       }
@@ -273,12 +273,12 @@
               break;
           case "readyToLaunchOverlay":
               if (dialog) {
-                  var overlay1 = Helpers.getOverlay();
+                  const overlay1 = Helpers.getOverlay();
                   if (!overlay1) break;
                   if (dialog.body) overlay1.appendChild(dialog.body);
                   window.setTimeout(overlay1.classList.add.bind(overlay1.classList, "shown"), 500);
               } else if (frame) {
-                  var container = document.getElementById("main-frame");
+                  const container = document.getElementById("main-frame");
                   if (container) container.classList.add("fullscreen");
               }
               break;

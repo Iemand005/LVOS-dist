@@ -6,7 +6,7 @@ class Speech {
     }
 
     say(msg) {
-        var utterance = new SpeechSynthesisUtterance(msg);
+        const utterance = new SpeechSynthesisUtterance(msg);
         utterance.rate = this.speed;
         utterance.volume = this.volume;
         utterance.pitch = this.pitch;
@@ -14,4 +14,4 @@ class Speech {
     }
 }
 
-var speech = new Speech;
+const speech = new Speech;

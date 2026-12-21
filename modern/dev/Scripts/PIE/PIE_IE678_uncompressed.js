@@ -5,18 +5,18 @@ http://css3pie.com
 Dual-licensed for use under the Apache License Version 2.0 or the General Public License (GPL) Version 2.
 */
 ((win, doc) => {
-    var PIE = win[ 'PIE' ] || ( win[ 'PIE' ] = {} );
+    const PIE = win[ 'PIE' ] || ( win[ 'PIE' ] = {} );
 /**
  * Simple utility for merging objects
  * @param {Object} obj1 The main object into which all others will be merged
  * @param {...Object} var_args Other objects which will be merged into the first, in order
  */
 PIE.merge = function( obj1 ) {
-    var i;
-    var len;
-    var p;
-    var objN;
-    var args = arguments;
+    let i;
+    let len;
+    let p;
+    let objN;
+    const args = arguments;
     for( i = 1, len = args.length; i < len; i++ ) {
         objN = args[i];
         for( p in objN ) {
@@ -91,11 +91,11 @@ try {
      * IE version detection approach by James Padolsey, with modifications -- from
      * http://james.padolsey.com/javascript/detect-ie-in-js-using-conditional-comments/
      */
-    var ieVersion = 4;
+    let ieVersion = 4;
 
-    var div = doc.createElement('div');
-    var all = div.getElementsByTagName('i');
-    var shape;
+    const div = doc.createElement('div');
+    const all = div.getElementsByTagName('i');
+    let shape;
     while (
         div.innerHTML = `<!--[if gt IE ${++ieVersion}]><i></i><![endif]-->`,
         all[0]
@@ -120,8 +120,8 @@ try {
  * Utility functions
  */
 (() => {
-    var idNum = 0;
-    var imageSizes = {};
+    let idNum = 0;
+    const imageSizes = {};
 
 
     PIE.Util = {
@@ -145,9 +145,9 @@ try {
          * @param {Object} ctx A context object which will be used as the 'this' value within the executed callback function
          */
         withImageSize(src, func, ctx) {
-            var size = imageSizes[ src ];
-            var img;
-            var queue;
+            let size = imageSizes[ src ];
+            let img;
+            let queue;
             if( size ) {
                 // If we have a queue, add to it
                 if( Object.prototype.toString.call( size ) === '[object Array]' ) {
@@ -162,7 +162,7 @@ try {
                 img = new Image();
                 img.onload = () => {
                     size = imageSizes[ src ] = { w: img.width, h: img.height };
-                    for( var i = 0, len = queue.length; i < len; i++ ) {
+                    for( let i = 0, len = queue.length; i < len; i++ ) {
                         queue[ i ][ 0 ].call( queue[ i ][ 1 ], size );
                     }
                     img.onload = null;
@@ -184,15 +184,15 @@ PIE.GradientUtil = {
     },
 
     getGradientMetrics(el, width, height, gradientInfo) {
-        var angle = gradientInfo.angle;
-        var toPos = gradientInfo.gradientTo;
-        var dX;
-        var dY;
-        var endPoint;
-        var startX;
-        var startY;
-        var endX;
-        var endY;
+        let angle = gradientInfo.angle;
+        const toPos = gradientInfo.gradientTo;
+        let dX;
+        let dY;
+        let endPoint;
+        let startX;
+        let startY;
+        let endX;
+        let endY;
 
         // If an angle was specified, just use it
         if (angle) {
@@ -265,14 +265,14 @@ PIE.GradientUtil = {
             // General approach: determine the Ax+By=C formula for each line (the slope of the second
             // line is the negative inverse of the first) and then solve for where both formulas have
             // the same x/y values.
-            var a1 = Math.tan( ( angle - 90 ) * Math.PI / 180 );
+            const a1 = Math.tan( ( angle - 90 ) * Math.PI / 180 );
 
-            var c1 = a1 * x1 - y1;
-            var a2 = -1 / a1;
-            var c2 = a2 * x2 - y2;
-            var d = a2 - a1;
-            var endX = ( c2 - c1 ) / d;
-            var endY = ( a1 * c2 - a2 * c1 ) / d;
+            const c1 = a1 * x1 - y1;
+            const a2 = -1 / a1;
+            const c2 = a2 * x2 - y2;
+            const d = a2 - a1;
+            const endX = ( c2 - c1 ) / d;
+            const endY = ( a1 * c2 - a2 * c1 ) / d;
             return [ endX, endY ];
         }
     },
@@ -286,8 +286,8 @@ PIE.GradientUtil = {
      * @return {Number} the distance
      */
     distance(p1x, p1y, p2x, p2y) {
-        var dx = p2x - p1x;
-        var dy = p2y - p1y;
+        const dx = p2x - p1x;
+        const dy = p2y - p1y;
         return Math.abs(
             dx === 0 ? dy :
             dy === 0 ? dx :
@@ -312,9 +312,9 @@ PIE.Observable = function() {
 PIE.Observable.prototype = {
 
     observe(fn) {
-        var id = PIE.Util.getUID( fn );
-        var indexes = this.indexes;
-        var observers = this.observers;
+        const id = PIE.Util.getUID( fn );
+        const indexes = this.indexes;
+        const observers = this.observers;
         if( !( id in indexes ) ) {
             indexes[ id ] = observers.length;
             observers.push( fn );
@@ -322,8 +322,8 @@ PIE.Observable.prototype = {
     },
 
     unobserve(fn) {
-        var id = PIE.Util.getUID( fn );
-        var indexes = this.indexes;
+        const id = PIE.Util.getUID( fn );
+        const indexes = this.indexes;
         if( id && id in indexes ) {
             delete this.observers[ indexes[ id ] ];
             delete indexes[ id ];
@@ -331,8 +331,8 @@ PIE.Observable.prototype = {
     },
 
     fire() {
-        var o = this.observers;
-        var i = o.length;
+        const o = this.observers;
+        let i = o.length;
         while( i-- ) {
             o[ i ] && o[ i ]();
         }
@@ -348,8 +348,8 @@ PIE.Observable.prototype = {
 
 PIE.Heartbeat = new PIE.Observable();
 PIE.Heartbeat.run = function() {
-    var me = this;
-    var interval;
+    const me = this;
+    let interval;
     if( !me.running ) {
         interval = doc.documentElement.currentStyle.getAttribute( `${PIE.CSS_PREFIX}poll-interval` ) || 250;
         (function beat() {
@@ -409,7 +409,7 @@ PIE.OnUnload.attachManagedEvent( win, 'onresize', () => { PIE.OnResize.fire(); }
  */
 (() => {
 
-    var elements;
+    let elements;
 
     function beforePrint() {
         elements = PIE.Element.destroyAll();
@@ -417,7 +417,7 @@ PIE.OnUnload.attachManagedEvent( win, 'onresize', () => { PIE.OnResize.fire(); }
 
     function afterPrint() {
         if( elements ) {
-            for( var i = 0, len = elements.length; i < len; i++ ) {
+            for( let i = 0, len = elements.length; i < len; i++ ) {
                 PIE[ 'attach' ]( elements[i] );
             }
             elements = 0;
@@ -441,13 +441,13 @@ PIE.OnUnload.attachManagedEvent( doc, 'onmouseup', () => { PIE.OnMouseup.fire();
  *                 been validated as a valid length or percentage syntax.
  */
 PIE.Length = (() => {
-    var lengthCalcEl = doc.createElement( 'length-calc' );
-    var parent = doc.body || doc.documentElement;
-    var s = lengthCalcEl.style;
-    var conversions = {};
-    var units = [ 'mm', 'cm', 'in', 'pt', 'pc' ];
-    var i = units.length;
-    var instances = {};
+    const lengthCalcEl = doc.createElement( 'length-calc' );
+    const parent = doc.body || doc.documentElement;
+    const s = lengthCalcEl.style;
+    const conversions = {};
+    const units = [ 'mm', 'cm', 'in', 'pt', 'pc' ];
+    let i = units.length;
+    const instances = {};
 
     s.position = 'absolute';
     s.top = s.left = '-9999px';
@@ -488,8 +488,8 @@ PIE.Length = (() => {
          * @return {number} The value
          */
         getNumber() {
-            var num = this.num;
-            var UNDEF;
+            let num = this.num;
+            let UNDEF;
             if( num === UNDEF ) {
                 num = this.num = parseFloat( this.val );
             }
@@ -501,8 +501,8 @@ PIE.Length = (() => {
          * @return {string} The unit
          */
         getUnit() {
-            var unit = this.unit;
-            var m;
+            let unit = this.unit;
+            let m;
             if( !unit ) {
                 m = this.val.match( this.unitRE );
                 unit = this.unit = ( m && m[0] ) || 'px';
@@ -525,8 +525,8 @@ PIE.Length = (() => {
          *                  function which will be called to return the number.
          */
         pixels(el, pct100) {
-            var num = this.getNumber();
-            var unit = this.getUnit();
+            const num = this.getNumber();
+            const unit = this.getUnit();
             switch( unit ) {
                 case "px":
                     return num;
@@ -553,10 +553,10 @@ PIE.Length = (() => {
          * @return {number}
          */
         getEmPixels(el) {
-            var fs = el.currentStyle.fontSize;
-            var px;
-            var parent;
-            var me;
+            const fs = el.currentStyle.fontSize;
+            let px;
+            let parent;
+            let me;
 
             if( fs.indexOf( 'px' ) > 0 ) {
                 return parseFloat( fs );
@@ -593,9 +593,9 @@ PIE.Length = (() => {
  * @param {Array.<PIE.Tokenizer.Token>} tokens The tokens making up the background position value.
  */
 PIE.BgPosition = (() => {
-    var length_fifty = PIE.getLength( '50%' );
-    var vert_idents = { 'top': 1, 'center': 1, 'bottom': 1 };
-    var horiz_idents = { 'left': 1, 'center': 1, 'right': 1 };
+    const length_fifty = PIE.getLength( '50%' );
+    const vert_idents = { 'top': 1, 'center': 1, 'bottom': 1 };
+    const horiz_idents = { 'left': 1, 'center': 1, 'right': 1 };
 
     class BgPosition {
         constructor(tokens) {
@@ -612,17 +612,17 @@ PIE.BgPosition = (() => {
          */
         getValues() {
             if( !this._values ) {
-                var tokens = this.tokens;
-                var len = tokens.length;
-                var Tokenizer = PIE.Tokenizer;
-                var identType = Tokenizer.Type;
-                var length_zero = PIE.getLength( '0' );
-                var type_ident = identType.IDENT;
-                var type_length = identType.LENGTH;
-                var type_percent = identType.PERCENT;
-                var type;
-                var value;
-                var vals = [ 'left', length_zero, 'top', length_zero ];
+                const tokens = this.tokens;
+                let len = tokens.length;
+                const Tokenizer = PIE.Tokenizer;
+                const identType = Tokenizer.Type;
+                const length_zero = PIE.getLength( '0' );
+                const type_ident = identType.IDENT;
+                const type_length = identType.LENGTH;
+                const type_percent = identType.PERCENT;
+                let type;
+                let value;
+                const vals = [ 'left', length_zero, 'top', length_zero ];
 
                 // If only one value, the second is assumed to be 'center'
                 if( len === 1 ) {
@@ -678,9 +678,9 @@ PIE.BgPosition = (() => {
          * @return {Object} { x: Number, y: Number }
          */
         coords(el, width, height) {
-            var vals = this.getValues();
-            var pxX = vals[1].pixels( el, width );
-            var pxY = vals[3].pixels( el, height );
+            const vals = this.getValues();
+            const pxX = vals[1].pixels( el, width );
+            const pxY = vals[3].pixels( el, height );
 
             return {
                 x: vals[0] === 'right' ? width - pxX : pxX,
@@ -698,9 +698,9 @@ PIE.BgPosition = (() => {
  * @param {String|PIE.Length} h The height parameter, if any
  */
 PIE.BgSize = (() => {
-    var CONTAIN = 'contain';
-    var COVER = 'cover';
-    var AUTO = 'auto';
+    const CONTAIN = 'contain';
+    const COVER = 'cover';
+    const AUTO = 'auto';
 
     class BgSize {
         constructor(w, h) {
@@ -709,11 +709,11 @@ PIE.BgSize = (() => {
         }
 
         pixels(el, areaW, areaH, imgW, imgH) {
-            var me = this;
-            var w = me.w;
-            var h = me.h;
-            var areaRatio = areaW / areaH;
-            var imgRatio = imgW / imgH;
+            const me = this;
+            let w = me.w;
+            let h = me.h;
+            const areaRatio = areaW / areaH;
+            const imgRatio = imgW / imgH;
 
             if ( w === CONTAIN ) {
                 w = imgRatio > areaRatio ? areaW : areaH * imgRatio;
@@ -764,9 +764,9 @@ PIE.Angle = (() => {
          * @return {number} The degrees value
          */
         degrees() {
-            var deg = this._deg;
-            var u;
-            var n;
+            let deg = this._deg;
+            let u;
+            let n;
             if( deg === undefined ) {
                 u = this.getUnit();
                 n = parseFloat( this.val, 10 );
@@ -791,12 +791,12 @@ PIE.Color = (() => {
      * modified for formatting and size optimizations
      */
     function hsl2rgb( h, s, l ) {
-        var m1;
-        var m2;
-        var r;
-        var g;
-        var b;
-        var round = Math.round;
+        let m1;
+        let m2;
+        let r;
+        let g;
+        let b;
+        const round = Math.round;
         s /= 100;
         l /= 100;
         if ( !s ) { r = g = b = l * 255; }
@@ -812,7 +812,7 @@ PIE.Color = (() => {
         return { r: round( r ), g: round( g ), b: round( b ) };
     }
     function hueToRgb( m1, m2, hue ) {
-        var v;
+        let v;
         if ( hue < 0 ) { hue += 1; }
         else if ( hue > 1 ) { hue -= 1; }
         if ( 6 * hue < 1 ) { v = m1 + ( m2 - m1 ) * hue * 6; }
@@ -825,7 +825,7 @@ PIE.Color = (() => {
 
 
 
-    var instances = {};
+    const instances = {};
 
     class Color {
         constructor(val) {
@@ -837,12 +837,12 @@ PIE.Color = (() => {
          */
         parse() {
             if( !this._color ) {
-                var me = this;
-                var color = me.val;
-                var alpha;
-                var vLower;
-                var m;
-                var rgb;
+                const me = this;
+                let color = me.val;
+                let alpha;
+                let vLower;
+                let m;
+                let rgb;
 
                 // RGB or RGBA colors
                 if( m = color.match( Color.rgbOrRgbaRE ) ) {
@@ -889,7 +889,7 @@ PIE.Color = (() => {
          * @param el
          */
         hexValue(el) {
-            var color = this.colorValue( el );
+            let color = this.colorValue( el );
             // At this point the color should be either a 3- or 6-digit hex value, or the string "transparent".
 
             function ch( i ) {
@@ -931,11 +931,11 @@ PIE.Color = (() => {
      */
     Color.names = {};
 
-    var names = 'black|0|navy|3k|darkblue|b|mediumblue|1u|blue|1e|darkgreen|jk1|green|5j4|teal|3k|darkcyan|26j|deepskyblue|ad0|darkturquoise|2xe|mediumspringgreen|8nd|lime|va|springgreen|3j|aqua|3k|cyan|0|midnightblue|xunl|dodgerblue|7ogf|lightseagreen|2zsb|forestgreen|2lbs|seagreen|guut|darkslategray|12pk|limegreen|4wkj|mediumseagreen|dwlb|turquoise|5v8f|royalblue|r2p|steelblue|75qr|darkslateblue|2fh3|mediumturquoise|ta9|indigo|32d2|darkolivegreen|emr1|cadetblue|ebu9|cornflowerblue|6z4d|mediumaquamarine|3459|dimgray|3nwf|slateblue|1bok|olivedrab|1opi|slategray|6y5p|lightslategray|9vk9|mediumslateblue|5g0l|lawngreen|27ma|chartreuse|48ao|aquamarine|5w|maroon|18|purple|3k|olive|p6o|gray|3k|lightslateblue|5j7j|skyblue|4q98|lightskyblue|f|blueviolet|3bhk|darkred|15we|darkmagenta|3v|saddlebrown|djc|darkseagreen|69vg|lightgreen|1og1|mediumpurple|3ivc|darkviolet|sfv|palegreen|6zt1|darkorchid|awk|yellowgreen|292e|sienna|7r3v|brown|6sxp|darkgray|6bgf|lightblue|5vlp|greenyellow|7k9|paleturquoise|2pxb|lightsteelblue|169c|powderblue|5jc|firebrick|1rgc|darkgoldenrod|8z55|mediumorchid|2jm0|rosybrown|34jg|darkkhaki|1mfw|silver|49jp|mediumvioletred|8w5h|indianred|8tef|peru|82r|violetred|3ntd|feldspar|212d|chocolate|16eh|tan|ewe|lightgrey|1kqv|palevioletred|6h8g|metle|fnp|orchid|2dj2|goldenrod|abu|crimson|20ik|gainsboro|13mo|plum|12pt|burlywood|1j8q|lightcyan|3794|lavender|8agr|darksalmon|3rsw|violet|6wz8|palegoldenrod|k3g|lightcoral|28k6|khaki|k5o|aliceblue|3n7|honeydew|1dd|azure|f|sandybrown|5469|wheat|1q37|beige|4kp|whitesmoke|p|mintcream|1z9|ghostwhite|46bp|salmon|25bn|antiquewhite|l7p|linen|zz|lightgoldenrodyellow|1yk|oldlace|46qc|red|1gka|magenta|73|fuchsia|0|deeppink|3v8|orangered|9kd|tomato|5zb|hotpink|19p|coral|49o|darkorange|2i8|lightsalmon|41m|orange|w6|lightpink|3i9|pink|1ze|gold|4dx|peachpuff|qh|navajowhite|s4|moccasin|16w|bisque|f|mistyrose|t|blanchedalmond|1d8|papayawhip|so|lavenderblush|80|seashell|zd|cornsilk|ku|lemonchiffon|dt|floralwhite|z|snow|a|yellow|sm|lightyellow|68|ivory|g|white|f'.split('|');
-    var i = 0;
-    var len = names.length;
-    var color = 0;
-    var hexColor;
+    const names = 'black|0|navy|3k|darkblue|b|mediumblue|1u|blue|1e|darkgreen|jk1|green|5j4|teal|3k|darkcyan|26j|deepskyblue|ad0|darkturquoise|2xe|mediumspringgreen|8nd|lime|va|springgreen|3j|aqua|3k|cyan|0|midnightblue|xunl|dodgerblue|7ogf|lightseagreen|2zsb|forestgreen|2lbs|seagreen|guut|darkslategray|12pk|limegreen|4wkj|mediumseagreen|dwlb|turquoise|5v8f|royalblue|r2p|steelblue|75qr|darkslateblue|2fh3|mediumturquoise|ta9|indigo|32d2|darkolivegreen|emr1|cadetblue|ebu9|cornflowerblue|6z4d|mediumaquamarine|3459|dimgray|3nwf|slateblue|1bok|olivedrab|1opi|slategray|6y5p|lightslategray|9vk9|mediumslateblue|5g0l|lawngreen|27ma|chartreuse|48ao|aquamarine|5w|maroon|18|purple|3k|olive|p6o|gray|3k|lightslateblue|5j7j|skyblue|4q98|lightskyblue|f|blueviolet|3bhk|darkred|15we|darkmagenta|3v|saddlebrown|djc|darkseagreen|69vg|lightgreen|1og1|mediumpurple|3ivc|darkviolet|sfv|palegreen|6zt1|darkorchid|awk|yellowgreen|292e|sienna|7r3v|brown|6sxp|darkgray|6bgf|lightblue|5vlp|greenyellow|7k9|paleturquoise|2pxb|lightsteelblue|169c|powderblue|5jc|firebrick|1rgc|darkgoldenrod|8z55|mediumorchid|2jm0|rosybrown|34jg|darkkhaki|1mfw|silver|49jp|mediumvioletred|8w5h|indianred|8tef|peru|82r|violetred|3ntd|feldspar|212d|chocolate|16eh|tan|ewe|lightgrey|1kqv|palevioletred|6h8g|metle|fnp|orchid|2dj2|goldenrod|abu|crimson|20ik|gainsboro|13mo|plum|12pt|burlywood|1j8q|lightcyan|3794|lavender|8agr|darksalmon|3rsw|violet|6wz8|palegoldenrod|k3g|lightcoral|28k6|khaki|k5o|aliceblue|3n7|honeydew|1dd|azure|f|sandybrown|5469|wheat|1q37|beige|4kp|whitesmoke|p|mintcream|1z9|ghostwhite|46bp|salmon|25bn|antiquewhite|l7p|linen|zz|lightgoldenrodyellow|1yk|oldlace|46qc|red|1gka|magenta|73|fuchsia|0|deeppink|3v8|orangered|9kd|tomato|5zb|hotpink|19p|coral|49o|darkorange|2i8|lightsalmon|41m|orange|w6|lightpink|3i9|pink|1ze|gold|4dx|peachpuff|qh|navajowhite|s4|moccasin|16w|bisque|f|mistyrose|t|blanchedalmond|1d8|papayawhip|so|lavenderblush|80|seashell|zd|cornsilk|ku|lemonchiffon|dt|floralwhite|z|snow|a|yellow|sm|lightyellow|68|ivory|g|white|f'.split('|');
+    let i = 0;
+    const len = names.length;
+    let color = 0;
+    let hexColor;
     for(; i < len; i += 2) {
         color += parseInt(names[i + 1], 36);
         hexColor = color.toString(16);
@@ -981,7 +981,7 @@ PIE.Tokenizer = (() => {
      * Enumeration of token type constants.
      * @enum {number}
      */
-    var Type = Tokenizer.Type = {
+    const Type = Tokenizer.Type = {
         ANGLE: 1,
         CHARACTER: 2,
         COLOR: 4,
@@ -1034,15 +1034,15 @@ PIE.Tokenizer = (() => {
          * @return {PIE.Tokenizer.Token}
          */
         next(forget) {
-            var css;
-            var ch;
-            var firstChar;
-            var match;
-            var val;
-            var me = this;
+            let css;
+            let ch;
+            let firstChar;
+            let match;
+            let val;
+            const me = this;
 
             function newToken( type, value ) {
-                var tok = new Tokenizer.Token( type, value );
+                const tok = new Tokenizer.Token( type, value );
                 if( !forget ) {
                     me.tokens.push( tok );
                     me.tokenIndex++;
@@ -1179,7 +1179,7 @@ PIE.Tokenizer = (() => {
          * @return {boolean}
          */
         hasNext() {
-            var next = this.next();
+            const next = this.next();
             this.prev();
             return !!next;
         },
@@ -1211,9 +1211,9 @@ PIE.Tokenizer = (() => {
          * @return {Array.<PIE.Tokenizer.Token>}
          */
         until(func, require) {
-            var list = [];
-            var t;
-            var hit;
+            const list = [];
+            let t;
+            let hit;
             while( t = this.next() ) {
                 if( func( t ) ) {
                     hit = true;
@@ -1251,23 +1251,23 @@ PIE.BoundsInfo.prototype = {
      * but more accurate method?
      */
     positionChanged() {
-        var last = this._lastBounds;
-        var bounds;
+        const last = this._lastBounds;
+        let bounds;
         return !last || ( ( bounds = this.getBounds() ) && ( last.x !== bounds.x || last.y !== bounds.y ) );
     },
 
     sizeChanged() {
-        var last = this._lastBounds;
-        var bounds;
+        const last = this._lastBounds;
+        let bounds;
         return !last || ( ( bounds = this.getBounds() ) && ( last.w !== bounds.w || last.h !== bounds.h ) );
     },
 
     getLiveBounds() {
-        var el = this.targetElement;
-        var rect = el.getBoundingClientRect();
-        var isIE9 = PIE.ieDocMode === 9;
-        var isIE7 = PIE.ieVersion === 7;
-        var width = rect.right - rect.left;
+        const el = this.targetElement;
+        const rect = el.getBoundingClientRect();
+        const isIE9 = PIE.ieDocMode === 9;
+        const isIE7 = PIE.ieVersion === 7;
+        const width = rect.right - rect.left;
         return {
             x: rect.left,
             y: rect.top,
@@ -1306,15 +1306,15 @@ PIE.BoundsInfo.prototype = {
 (() => {
 
 function cacheWhenLocked( fn ) {
-    var uid = PIE.Util.getUID( fn );
+    const uid = PIE.Util.getUID( fn );
     return function() {
         if( this._locked ) {
-            var cache = this._lockedValues || ( this._lockedValues = {} );
+            const cache = this._lockedValues || ( this._lockedValues = {} );
             return ( uid in cache ) ? cache[ uid ] : ( cache[ uid ] = fn.call( this ) );
         } else {
             return fn.call( this );
         }
-    }
+    };
 }
 
 
@@ -1343,8 +1343,8 @@ PIE.StyleInfoBase = {
      * @return {Object}
      */
     getProps() {
-        var css = this.getCss();
-        var cache = this.constructor._propsCache;
+        const css = this.getCss();
+        const cache = this.constructor._propsCache;
         return css ? ( css in cache ? cache[ css ] : ( cache[ css ] = this.parseCss( css ) ) ) : null;
     },
 
@@ -1353,14 +1353,14 @@ PIE.StyleInfoBase = {
      * @return {string}
      */
     getCss: cacheWhenLocked( function() {
-        var el = this.targetElement;
-        var ctor = this.constructor;
-        var s = el.style;
-        var cs = el.currentStyle;
-        var cssProp = this.cssProperty;
-        var styleProp = this.styleProperty;
-        var prefixedCssProp = ctor._prefixedCssProp || ( ctor._prefixedCssProp = PIE.CSS_PREFIX + cssProp );
-        var prefixedStyleProp = ctor._prefixedStyleProp || ( ctor._prefixedStyleProp = PIE.STYLE_PREFIX + styleProp.charAt(0).toUpperCase() + styleProp.substring(1) );
+        const el = this.targetElement;
+        const ctor = this.constructor;
+        const s = el.style;
+        const cs = el.currentStyle;
+        const cssProp = this.cssProperty;
+        const styleProp = this.styleProperty;
+        const prefixedCssProp = ctor._prefixedCssProp || ( ctor._prefixedCssProp = PIE.CSS_PREFIX + cssProp );
+        const prefixedStyleProp = ctor._prefixedStyleProp || ( ctor._prefixedStyleProp = PIE.STYLE_PREFIX + styleProp.charAt(0).toUpperCase() + styleProp.substring(1) );
         return s[ prefixedStyleProp ] || cs.getAttribute( prefixedCssProp ) || s[ styleProp ] || cs.getAttribute( cssProp );
     } ),
 
@@ -1377,8 +1377,8 @@ PIE.StyleInfoBase = {
      * @return {boolean}
      */
     changed: cacheWhenLocked( function() {
-        var currentCss = this.getCss();
-        var changed = currentCss !== this._lastCss;
+        const currentCss = this.getCss();
+        const changed = currentCss !== this._lastCss;
         this._lastCss = currentCss;
         return changed;
     } ),
@@ -1461,28 +1461,28 @@ PIE.BackgroundStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
      * @override
      */
     parseCss(css) {
-        var el = this.targetElement;
-        var cs = el.currentStyle;
-        var tokenizer;
-        var token;
-        var image;
-        var tok_type = PIE.Tokenizer.Type;
-        var type_operator = tok_type.OPERATOR;
-        var type_ident = tok_type.IDENT;
-        var type_color = tok_type.COLOR;
-        var tokType;
-        var tokVal;
-        var beginCharIndex = 0;
-        var positionIdents = this.positionIdents;
-        var gradient;
-        var stop;
-        var width;
-        var height;
-        var gradientTo;
-        var len;
-        var tbIdents;
-        var lrIdents;
-        var props = { bgImages: [] };
+        const el = this.targetElement;
+        const cs = el.currentStyle;
+        let tokenizer;
+        let token;
+        let image;
+        const tok_type = PIE.Tokenizer.Type;
+        const type_operator = tok_type.OPERATOR;
+        const type_ident = tok_type.IDENT;
+        const type_color = tok_type.COLOR;
+        let tokType;
+        let tokVal;
+        let beginCharIndex = 0;
+        const positionIdents = this.positionIdents;
+        let gradient;
+        let stop;
+        let width;
+        let height;
+        let gradientTo;
+        let len;
+        let tbIdents;
+        let lrIdents;
+        const props = { bgImages: [] };
 
         function isBgPosToken( token ) {
             return token && token.isLengthOrPercent() || ( token.tokenType & type_ident && token.tokenValue in positionIdents );
@@ -1653,11 +1653,11 @@ PIE.BackgroundStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
         else {
             this.withActualBg( PIE.ieDocMode < 9 ?
                 function() {
-                    var propNames = this.propertyNames;
-                    var posX = cs[`${propNames.POSITION}X`];
-                    var posY = cs[`${propNames.POSITION}Y`];
-                    var img = cs[propNames.IMAGE];
-                    var color = cs[propNames.COLOR];
+                    const propNames = this.propertyNames;
+                    const posX = cs[`${propNames.POSITION}X`];
+                    const posY = cs[`${propNames.POSITION}Y`];
+                    const img = cs[propNames.IMAGE];
+                    const color = cs[propNames.COLOR];
 
                     if( color !== 'transparent' ) {
                         props.color = PIE.getColor( color )
@@ -1672,19 +1672,19 @@ PIE.BackgroundStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
                     }
                 } :
                 function() {
-                    var propNames = this.propertyNames;
-                    var splitter = /\s*,\s*/;
-                    var images = cs[propNames.IMAGE].split( splitter );
-                    var color = cs[propNames.COLOR];
-                    var repeats;
-                    var positions;
-                    var origins;
-                    var clips;
-                    var sizes;
-                    var i;
-                    var len;
-                    var image;
-                    var sizeParts;
+                    const propNames = this.propertyNames;
+                    const splitter = /\s*,\s*/;
+                    const images = cs[propNames.IMAGE].split( splitter );
+                    const color = cs[propNames.COLOR];
+                    let repeats;
+                    let positions;
+                    let origins;
+                    let clips;
+                    let sizes;
+                    let i;
+                    let len;
+                    let image;
+                    let sizeParts;
 
                     if( color !== 'transparent' ) {
                         props.color = PIE.getColor( color )
@@ -1729,17 +1729,17 @@ PIE.BackgroundStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
      * @param fn
      */
     withActualBg(fn) {
-        var isIE9 = PIE.ieDocMode > 8;
-        var propNames = this.propertyNames;
-        var rs = this.targetElement.runtimeStyle;
-        var rsImage = rs[propNames.IMAGE];
-        var rsColor = rs[propNames.COLOR];
-        var rsRepeat = rs[propNames.REPEAT];
-        var rsClip;
-        var rsOrigin;
-        var rsSize;
-        var rsPosition;
-        var ret;
+        const isIE9 = PIE.ieDocMode > 8;
+        const propNames = this.propertyNames;
+        const rs = this.targetElement.runtimeStyle;
+        const rsImage = rs[propNames.IMAGE];
+        const rsColor = rs[propNames.COLOR];
+        const rsRepeat = rs[propNames.REPEAT];
+        let rsClip;
+        let rsOrigin;
+        let rsSize;
+        let rsPosition;
+        let ret;
 
         if( rsImage ) rs[propNames.IMAGE] = '';
         if( rsColor ) rs[propNames.COLOR] = '';
@@ -1773,14 +1773,14 @@ PIE.BackgroundStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
     getCss: PIE.StyleInfoBase.cacheWhenLocked( function() {
         return this.getCss3() ||
                this.withActualBg( function() {
-                   var cs = this.targetElement.currentStyle;
-                   var propNames = this.propertyNames;
+                   const cs = this.targetElement.currentStyle;
+                   const propNames = this.propertyNames;
                    return `${cs[propNames.COLOR]} ${cs[propNames.IMAGE]} ${cs[propNames.REPEAT]} ${cs[`${propNames.POSITION}X`]} ${cs[`${propNames.POSITION}Y`]}`;
                } );
     } ),
 
     getCss3: PIE.StyleInfoBase.cacheWhenLocked( function() {
-        var el = this.targetElement;
+        const el = this.targetElement;
         return el.style[ this.styleProperty ] || el.currentStyle.getAttribute( this.cssProperty );
     } ),
 
@@ -1792,12 +1792,12 @@ PIE.BackgroundStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
      * @param {PIE.BorderStyleInfo} borderInfo
      */
     getBgAreaSize(bgOrigin, boundsInfo, borderInfo, paddingInfo) {
-        var el = this.targetElement;
-        var bounds = boundsInfo.getBounds();
-        var w = bounds.w;
-        var h = bounds.h;
-        var borders;
-        var paddings;
+        const el = this.targetElement;
+        const bounds = boundsInfo.getBounds();
+        let w = bounds.w;
+        let h = bounds.h;
+        let borders;
+        let paddings;
 
         if( bgOrigin !== 'border-box' ) {
             borders = borderInfo.getProps();
@@ -1823,8 +1823,8 @@ PIE.BackgroundStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
      * Tests if style.PiePngFix or the -pie-png-fix property is set to true in IE6.
      */
     isPngFix() {
-        var val = 0;
-        var el;
+        let val = 0;
+        let el;
         if( PIE.ieVersion < 7 ) {
             el = this.targetElement;
             val = ( `${el.style[ `${PIE.STYLE_PREFIX}PngFix` ] || el.currentStyle.getAttribute( `${PIE.CSS_PREFIX}png-fix` )}` === 'true' );
@@ -1857,26 +1857,26 @@ PIE.BorderStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
     },
 
     parseCss(css) {
-        var w = {};
-        var s = {};
-        var c = {};
-        var active = false;
-        var colorsSame = true;
-        var stylesSame = true;
-        var widthsSame = true;
+        const w = {};
+        const s = {};
+        const c = {};
+        let active = false;
+        let colorsSame = true;
+        let stylesSame = true;
+        let widthsSame = true;
 
         this.withActualBorder( function() {
-            var el = this.targetElement;
-            var cs = el.currentStyle;
-            var i = 0;
-            var style;
-            var color;
-            var width;
-            var lastStyle;
-            var lastColor;
-            var lastWidth;
-            var side;
-            var ltr;
+            const el = this.targetElement;
+            const cs = el.currentStyle;
+            let i = 0;
+            let style;
+            let color;
+            let width;
+            let lastStyle;
+            let lastColor;
+            let lastWidth;
+            let side;
+            let ltr;
             for( ; i < 4; i++ ) {
                 side = this.sides[ i ];
 
@@ -1914,9 +1914,9 @@ PIE.BorderStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
     },
 
     getCss: PIE.StyleInfoBase.cacheWhenLocked( function() {
-        var el = this.targetElement;
-        var cs = el.currentStyle;
-        var css;
+        const el = this.targetElement;
+        const cs = el.currentStyle;
+        let css;
 
         // Don't redraw or hide borders for cells in border-collapse:collapse tables
         if( !( el.tagName in PIE.tableCellTags && el.offsetParent.currentStyle.borderCollapse === 'collapse' ) ) {
@@ -1933,10 +1933,10 @@ PIE.BorderStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
      * @param fn
      */
     withActualBorder(fn) {
-        var rs = this.targetElement.runtimeStyle;
-        var rsWidth = rs.borderWidth;
-        var rsColor = rs.borderColor;
-        var ret;
+        const rs = this.targetElement.runtimeStyle;
+        const rsWidth = rs.borderWidth;
+        const rsColor = rs.borderColor;
+        let ret;
 
         if( rsWidth ) rs.borderWidth = '';
         if( rsColor ) rs.borderColor = '';
@@ -1962,20 +1962,20 @@ PIE.BorderStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
         styleProperty: 'borderRadius',
 
         parseCss(css) {
-            var p = null;
-            var x;
-            var y;
-            var tokenizer;
-            var token;
-            var length;
-            var hasNonZero = false;
+            let p = null;
+            let x;
+            let y;
+            let tokenizer;
+            let token;
+            let length;
+            let hasNonZero = false;
 
             if( css ) {
                 tokenizer = new PIE.Tokenizer( css );
 
                 function collectLengths() {
-                    var arr = [];
-                    var num;
+                    const arr = [];
+                    let num;
                     while( ( token = tokenizer.next() ) && token.isLengthOrPercent() ) {
                         length = PIE.getLength( token.tokenValue );
                         num = length.getNumber();
@@ -2017,8 +2017,8 @@ PIE.BorderStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
         }
     } );
 
-    var zero = PIE.getLength( '0' );
-    var zeros = { 'tl': zero, 'tr': zero, 'br': zero, 'bl': zero };
+    const zero = PIE.getLength( '0' );
+    const zeros = { 'tl': zero, 'tr': zero, 'br': zero, 'bl': zero };
     PIE.BorderRadiusStyleInfo.ALL_ZERO = { x: zeros, y: zeros };
 })();/**
  * Handles parsing, caching, and detecting changes to border-image CSS
@@ -2033,19 +2033,19 @@ PIE.BorderImageStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
     repeatIdents: { 'stretch':1, 'round':1, 'repeat':1, 'space':1 },
 
     parseCss(css) {
-        var p = null;
-        var tokenizer;
-        var token;
-        var type;
-        var value;
-        var slices;
-        var widths;
-        var outsets;
-        var slashCount = 0;
-        var Type = PIE.Tokenizer.Type;
-        var IDENT = Type.IDENT;
-        var NUMBER = Type.NUMBER;
-        var PERCENT = Type.PERCENT;
+        let p = null;
+        let tokenizer;
+        let token;
+        let type;
+        let value;
+        let slices;
+        let widths;
+        let outsets;
+        let slashCount = 0;
+        const Type = PIE.Tokenizer.Type;
+        const IDENT = Type.IDENT;
+        const NUMBER = Type.NUMBER;
+        const PERCENT = Type.PERCENT;
 
         if( css ) {
             tokenizer = new PIE.Tokenizer( css );
@@ -2167,23 +2167,23 @@ PIE.BoxShadowStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
     styleProperty: 'boxShadow',
 
     parseCss(css) {
-        var props;
-        var getLength = PIE.getLength;
-        var Type = PIE.Tokenizer.Type;
-        var tokenizer;
+        let props;
+        const getLength = PIE.getLength;
+        const Type = PIE.Tokenizer.Type;
+        let tokenizer;
 
         if( css ) {
             tokenizer = new PIE.Tokenizer( css );
             props = { outset: [], inset: [] };
 
             function parseItem() {
-                var token;
-                var type;
-                var value;
-                var color;
-                var lengths;
-                var inset;
-                var len;
+                let token;
+                let type;
+                let value;
+                let color;
+                let lengths;
+                let inset;
+                let len;
 
                 while( token = tokenizer.next() ) {
                     value = token.tokenValue;
@@ -2235,9 +2235,9 @@ PIE.BoxShadowStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
 PIE.PaddingStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
 
     parseCss(css) {
-        var tokenizer = new PIE.Tokenizer( css );
-        var arr = [];
-        var token;
+        const tokenizer = new PIE.Tokenizer( css );
+        const arr = [];
+        let token;
 
         while( ( token = tokenizer.next() ) && token.isLengthOrPercent() ) {
             arr.push( PIE.getLength( token.tokenValue ) );
@@ -2251,10 +2251,10 @@ PIE.PaddingStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
     },
 
     getCss: PIE.StyleInfoBase.cacheWhenLocked( function() {
-        var el = this.targetElement;
-        var rs = el.runtimeStyle;
-        var rsPadding = rs.padding;
-        var padding;
+        const el = this.targetElement;
+        const rs = el.runtimeStyle;
+        const rsPadding = rs.padding;
+        let padding;
         if( rsPadding ) rs.padding = '';
         padding = el.currentStyle.padding;
         if( rsPadding ) rs.padding = rsPadding;
@@ -2270,11 +2270,11 @@ PIE.PaddingStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
 PIE.VisibilityStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
 
     getCss: PIE.StyleInfoBase.cacheWhenLocked( function() {
-        var el = this.targetElement;
-        var rs = el.runtimeStyle;
-        var cs = el.currentStyle;
-        var rsVis = rs.visibility;
-        var ret;
+        const el = this.targetElement;
+        const rs = el.runtimeStyle;
+        const cs = el.currentStyle;
+        const rsVis = rs.visibility;
+        let ret;
         rs.visibility = '';
         ret = `${cs.visibility}|${cs.display}`;
         rs.visibility = rsVis;
@@ -2282,7 +2282,7 @@ PIE.VisibilityStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
     } ),
 
     parseCss() {
-        var info = this.getCss().split('|');
+        const info = this.getCss().split('|');
         return {
             visible: info[0] !== 'hidden',
             displayed: info[1] !== 'none'
@@ -2304,10 +2304,10 @@ PIE.VisibilityStyleInfo = PIE.StyleInfoBase.newStyleInfo( {
  * update itself incrementally if its DOM element already exists.
  */
 PIE.VmlShape = (() => {
-    var nsPrefix = 'pievml';
-    var attrsPrefix = '_attrs_';
+    const nsPrefix = 'pievml';
+    const attrsPrefix = '_attrs_';
 
-    var objectSetters = {
+    const objectSetters = {
         'colors': function( fill, name, value ) {
             if( fill[ name ] ) { //sometimes the colors object isn't initialized so we have to assign it directly (?)
                 fill[ name ].value = value;
@@ -2328,7 +2328,7 @@ PIE.VmlShape = (() => {
         'o:opacity2': function( fill, name, value ) {
             // The VML DOM does not allow dynamic setting of o:opacity2, so we must regenerate
             // the entire shape from markup instead.
-            var me = this;
+            const me = this;
             if( value !== me.lastOpacity2 ) {
                 me.getShape().insertAdjacentHTML( 'afterEnd', me.getMarkup() );
                 me.destroy();
@@ -2339,12 +2339,12 @@ PIE.VmlShape = (() => {
 
     function createSetter( objName ) {
         return function() {
-            var args = arguments;
-            var i;
-            var len = args.length;
-            var obj;
-            var name;
-            var setter;
+            const args = arguments;
+            let i;
+            const len = args.length;
+            let obj;
+            let name;
+            let setter;
 
             // Store the property locally
             obj = this[ attrsPrefix + objName ] || ( this[ attrsPrefix + objName ] = {} );
@@ -2419,9 +2419,9 @@ PIE.VmlShape = (() => {
         },
 
         getStyleCssText() {
-            var styles = this[ `${attrsPrefix}style` ] || {};
-            var cssText = [];
-            var p;
+            const styles = this[ `${attrsPrefix}style` ] || {};
+            const cssText = [];
+            let p;
 
             for( p in styles ) {
                 if( styles.hasOwnProperty( p ) ) {
@@ -2433,17 +2433,17 @@ PIE.VmlShape = (() => {
         },
 
         getMarkup() {
-            var m;
-            var me = this;
-            var tag = me.tagName;
-            var tagStart = `<${nsPrefix}:`;
-            var subElEnd = ` style="${me.behaviorStyle}" />`;
+            let m;
+            const me = this;
+            const tag = me.tagName;
+            const tagStart = `<${nsPrefix}:`;
+            const subElEnd = ` style="${me.behaviorStyle}" />`;
 
             me.mightBeRendered = 1;
 
             function pushAttrs( keyVals ) {
                 if( keyVals ) {
-                    for( var key in keyVals ) {
+                    for( const key in keyVals ) {
                         if( keyVals.hasOwnProperty( key ) ) {
                             m.push( ` ${key}="${keyVals[key]}"` );
                         }
@@ -2452,7 +2452,7 @@ PIE.VmlShape = (() => {
             }
 
             function pushElement( name ) {
-                var attrs = me[ attrsPrefix + name ];
+                const attrs = me[ attrsPrefix + name ];
                 if( attrs ) {
                     m.push( tagStart + name );
                     pushAttrs( attrs );
@@ -2472,8 +2472,8 @@ PIE.VmlShape = (() => {
         },
 
         destroy() {
-            var shape = this.getShape();
-            var par = shape && shape.parentNode;
+            const shape = this.getShape();
+            const par = shape && shape.parentNode;
             if( par ) {
                 par.removeChild(shape);
                 delete this._shape;
@@ -2551,8 +2551,8 @@ PIE.merge(PIE.RendererBase, {
      * @return {PIE.VmlShape}
      */
     getShape(name, zIndex) {
-        var shapes = this._shapes || ( this._shapes = {} );
-        var shape = shapes[ name ];
+        const shapes = this._shapes || ( this._shapes = {} );
+        let shape = shapes[ name ];
         if( !shape ) {
             shape = shapes[ name ] = new PIE.VmlShape( name, zIndex );
             this.parent.enqueueShapeForRender( shape );
@@ -2567,8 +2567,8 @@ PIE.merge(PIE.RendererBase, {
      * @return {boolean}
      */
     deleteShape(name) {
-        var shapes = this._shapes;
-        var shape = shapes && shapes[ name ];
+        const shapes = this._shapes;
+        const shape = shapes && shapes[ name ];
         if( shape ) {
             shape.destroy();
             this.parent.removeShape( shape );
@@ -2585,19 +2585,19 @@ PIE.merge(PIE.RendererBase, {
      * @return {Object}
      */
     getRadiiPixels(radii) {
-        var el = this.targetElement;
-        var bounds = this.boundsInfo.getBounds();
-        var w = bounds.w;
-        var h = bounds.h;
-        var tlX;
-        var tlY;
-        var trX;
-        var trY;
-        var brX;
-        var brY;
-        var blX;
-        var blY;
-        var f;
+        const el = this.targetElement;
+        const bounds = this.boundsInfo.getBounds();
+        const w = bounds.w;
+        const h = bounds.h;
+        let tlX;
+        let tlY;
+        let trX;
+        let trY;
+        let brX;
+        let brY;
+        let blX;
+        let blY;
+        let f;
 
         tlX = radii.x['tl'].pixels( el, w );
         tlY = radii.y['tl'].pixels( el, h );
@@ -2655,7 +2655,7 @@ PIE.merge(PIE.RendererBase, {
      * @return {string} the VML path
      */
     getBoxPath(shrinkT, shrinkR, shrinkB, shrinkL, mult, radii) {
-        var coords = this.getBoxPathCoords( shrinkT, shrinkR, shrinkB, shrinkL, mult, radii );
+        const coords = this.getBoxPathCoords( shrinkT, shrinkR, shrinkB, shrinkL, mult, radii );
         return `m${coords[ 0 ]},${coords[ 1 ]}qy${coords[ 2 ]},${coords[ 3 ]}l${coords[ 4 ]},${coords[ 5 ]}qx${coords[ 6 ]},${coords[ 7 ]}l${coords[ 8 ]},${coords[ 9 ]}qy${coords[ 10 ]},${coords[ 11 ]}l${coords[ 12 ]},${coords[ 13 ]}qx${coords[ 14 ]},${coords[ 15 ]}x`;
     },
 
@@ -2671,15 +2671,15 @@ PIE.merge(PIE.RendererBase, {
      * @return {Array.<number>} all the coordinates going clockwise, starting with the top-left corner's lower vertex
      */
     getBoxPathCoords(shrinkT, shrinkR, shrinkB, shrinkL, mult, radii) {
-        var bounds = this.boundsInfo.getBounds();
-        var w = bounds.w * mult;
-        var h = bounds.h * mult;
-        var M = Math;
-        var floor = M.floor;
-        var ceil = M.ceil;
-        var max = M.max;
-        var min = M.min;
-        var coords;
+        const bounds = this.boundsInfo.getBounds();
+        const w = bounds.w * mult;
+        const h = bounds.h * mult;
+        const M = Math;
+        const floor = M.floor;
+        const ceil = M.ceil;
+        const max = M.max;
+        const min = M.min;
+        let coords;
 
         shrinkT *= mult;
         shrinkR *= mult;
@@ -2693,14 +2693,14 @@ PIE.merge(PIE.RendererBase, {
         if ( radii ) {
             radii = this.getRadiiPixels( radii );
 
-            var tlRadiusX = radii.x['tl'] * mult;
-            var tlRadiusY = radii.y['tl'] * mult;
-            var trRadiusX = radii.x['tr'] * mult;
-            var trRadiusY = radii.y['tr'] * mult;
-            var brRadiusX = radii.x['br'] * mult;
-            var brRadiusY = radii.y['br'] * mult;
-            var blRadiusX = radii.x['bl'] * mult;
-            var blRadiusY = radii.y['bl'] * mult;
+            const tlRadiusX = radii.x['tl'] * mult;
+            const tlRadiusY = radii.y['tl'] * mult;
+            const trRadiusX = radii.x['tr'] * mult;
+            const trRadiusY = radii.y['tr'] * mult;
+            const brRadiusX = radii.x['br'] * mult;
+            const brRadiusY = radii.y['br'] * mult;
+            const blRadiusX = radii.x['bl'] * mult;
+            const blRadiusY = radii.y['bl'] * mult;
 
             coords = [
                 floor( shrinkL ),                                       // top-left lower x
@@ -2722,11 +2722,11 @@ PIE.merge(PIE.RendererBase, {
             ];
         } else {
             // Skip most of the heavy math for a simple non-rounded box
-            var t = floor( shrinkT );
+            const t = floor( shrinkT );
 
-            var r = ceil( w - shrinkR );
-            var b = ceil( h - shrinkB );
-            var l = floor( shrinkL );
+            const r = ceil( w - shrinkR );
+            const b = ceil( h - shrinkB );
+            const l = floor( shrinkL );
 
             coords = [ l, t, l, t, r, t, r, t, r, b, r, b, l, b, l, b ];
         }
@@ -2742,14 +2742,14 @@ PIE.merge(PIE.RendererBase, {
      * by the border size.
      */
     hideBorder() {
-        var el = this.targetElement;
-        var cs = el.currentStyle;
-        var rs = el.runtimeStyle;
-        var tag = el.tagName;
-        var isIE6 = PIE.ieVersion === 6;
-        var sides;
-        var side;
-        var i;
+        const el = this.targetElement;
+        const cs = el.currentStyle;
+        const rs = el.runtimeStyle;
+        const tag = el.tagName;
+        const isIE6 = PIE.ieVersion === 6;
+        let sides;
+        let side;
+        let i;
 
         if( ( isIE6 && ( tag in PIE.childlessElements || tag === 'FIELDSET' ) ) ||
                 tag === 'BUTTON' || ( tag === 'INPUT' && el.type in PIE.inputButtonTypes ) ) {
@@ -2773,9 +2773,9 @@ PIE.merge(PIE.RendererBase, {
             // won't work for elements which cannot take children, e.g. input/button/textarea/img/etc. Look into
             // using a compositor filter or some other filter which masks the border.
             if( el.childNodes.length !== 1 || el.firstChild.tagName !== 'ie6-mask' ) {
-                var cont = doc.createElement( 'ie6-mask' );
-                var s = cont.style;
-                var child;
+                const cont = doc.createElement( 'ie6-mask' );
+                const s = cont.style;
+                let child;
                 s.visibility = 'visible';
                 s.zoom = 1;
                 while( child = el.firstChild ) {
@@ -2800,8 +2800,8 @@ PIE.merge(PIE.RendererBase, {
      * structures, but individual renderers may override as necessary.
      */
     destroy() {
-        var shapes = this._shapes;
-        var s;
+        const shapes = this._shapes;
+        let s;
         if ( shapes ) {
             for( s in shapes ) {
                 if( shapes.hasOwnProperty( s ) ) {
@@ -2820,8 +2820,8 @@ PIE.merge(PIE.RendererBase, {
 PIE.RootRenderer = PIE.RendererBase.newRenderer( {
 
     isActive() {
-        var children = this.childRenderers;
-        for( var i in children ) {
+        const children = this.childRenderers;
+        for( const i in children ) {
             if( children.hasOwnProperty( i ) && children[ i ].isActive() ) {
                 return true;
             }
@@ -2830,19 +2830,19 @@ PIE.RootRenderer = PIE.RendererBase.newRenderer( {
     },
 
     getBoxCssText() {
-        var el = this.getPositioningElement();
-        var par = el;
-        var docEl;
-        var parRect;
-        var tgtCS = el.currentStyle;
-        var tgtPos = tgtCS.position;
-        var boxPos;
-        var cs;
-        var x = 0;
-        var y = 0;
-        var elBounds = this.boundsInfo.getBounds();
-        var vis = this.styleInfos.visibilityInfo.getProps();
-        var logicalZoomRatio = elBounds.logicalZoomRatio;
+        const el = this.getPositioningElement();
+        let par = el;
+        let docEl;
+        let parRect;
+        const tgtCS = el.currentStyle;
+        const tgtPos = tgtCS.position;
+        let boxPos;
+        let cs;
+        let x = 0;
+        let y = 0;
+        const elBounds = this.boundsInfo.getBounds();
+        const vis = this.styleInfos.visibilityInfo.getProps();
+        const logicalZoomRatio = elBounds.logicalZoomRatio;
 
         if( tgtPos === 'fixed' && PIE.ieVersion > 6 ) {
             x = elBounds.x * logicalZoomRatio;
@@ -2878,15 +2878,15 @@ PIE.RootRenderer = PIE.RendererBase.newRenderer( {
     },
 
     updateBoxStyles() {
-        var me = this;
-        var boxEl = me.getBoxEl();
+        const me = this;
+        const boxEl = me.getBoxEl();
         if( boxEl && ( me.boundsInfo.positionChanged() || me.styleInfos.visibilityInfo.changed() ) ) {
             boxEl.style.cssText = `${me.getBoxCssText()}z-index:${me.getBoxZIndex()}`;
         }
     },
 
     getPositioningElement() {
-        var el = this.targetElement;
+        const el = this.targetElement;
         return el.tagName in PIE.tableCellTags ? el.offsetParent : el;
     },
 
@@ -2895,7 +2895,7 @@ PIE.RootRenderer = PIE.RendererBase.newRenderer( {
      * if it has been inserted.
      */
     getBoxEl() {
-        var box = this._box;
+        let box = this._box;
         if( !box ) {
             box = this._box = doc.getElementById( `_pie${PIE.Util.getUID( this )}` );
         }
@@ -2906,7 +2906,7 @@ PIE.RootRenderer = PIE.RendererBase.newRenderer( {
      * Determine the target z-index for the box el
      */
     getBoxZIndex() {
-        var cs = this.targetElement.currentStyle;
+        const cs = this.targetElement.currentStyle;
         return cs.position === 'static' ? '-1' : cs.zIndex;
     },
 
@@ -2914,16 +2914,16 @@ PIE.RootRenderer = PIE.RendererBase.newRenderer( {
      * Render any child rendrerer shapes which have not already been rendered into the DOM.
      */
     updateRendering() {
-        var me = this;
-        var queue = me._shapeRenderQueue;
-        var renderedShapes;
-        var markup;
-        var i;
-        var len;
-        var j;
-        var ref;
-        var pos;
-        var vis;
+        const me = this;
+        const queue = me._shapeRenderQueue;
+        let renderedShapes;
+        let markup;
+        let i;
+        let len;
+        let j;
+        let ref;
+        let pos;
+        let vis;
 
         if (me.isActive()) {
             if( queue ) {
@@ -2987,8 +2987,8 @@ PIE.RootRenderer = PIE.RendererBase.newRenderer( {
      * Add a VmlShape into the queue to get rendered in finishUpdate
      */
     enqueueShapeForRender(shape) {
-        var me = this;
-        var queue = me._shapeRenderQueue || ( me._shapeRenderQueue = [] );
+        const me = this;
+        const queue = me._shapeRenderQueue || ( me._shapeRenderQueue = [] );
         queue.push( shape );
     },
 
@@ -2996,8 +2996,8 @@ PIE.RootRenderer = PIE.RendererBase.newRenderer( {
      * Remove a VmlShape from the DOM and also from the internal list of rendered shapes.
      */
     removeShape(shape) {
-        var shapes = this._renderedShapes;
-        var i;
+        const shapes = this._renderedShapes;
+        let i;
         if ( shapes ) {
             for( i = shapes.length; i--; ) {
                 if( shapes[ i ] === shape ) {
@@ -3009,8 +3009,8 @@ PIE.RootRenderer = PIE.RendererBase.newRenderer( {
     },
 
     destroy() {
-        var box = this._box;
-        var par;
+        const box = this._box;
+        let par;
         if( box && ( par = box.parentNode ) ) {
             par.removeChild( box );
         }
@@ -3034,12 +3034,12 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
     shapeZIndex: 2,
 
     needsUpdate() {
-        var si = this.styleInfos;
+        const si = this.styleInfos;
         return si.backgroundInfo.changed() || si.borderRadiusInfo.changed();
     },
 
     isActive() {
-        var si = this.styleInfos;
+        const si = this.styleInfos;
         return si.borderImageInfo.isActive() ||
                si.borderRadiusInfo.isActive() ||
                si.backgroundInfo.isActive() ||
@@ -3050,7 +3050,7 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
      * Draw the shapes
      */
     draw() {
-        var bounds = this.boundsInfo.getBounds();
+        const bounds = this.boundsInfo.getBounds();
         if( bounds.w && bounds.h ) {
             this.drawBgColor();
             this.drawBgImages();
@@ -3061,12 +3061,12 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
      * Draw the background color shape
      */
     drawBgColor() {
-        var props = this.styleInfos.backgroundInfo.getProps();
-        var bounds = this.boundsInfo.getBounds();
-        var el = this.targetElement;
-        var color = props && props.color;
-        var shape;
-        var alpha;
+        const props = this.styleInfos.backgroundInfo.getProps();
+        const bounds = this.boundsInfo.getBounds();
+        const el = this.targetElement;
+        const color = props && props.color;
+        let shape;
+        let alpha;
 
         if( color && color.alpha() > 0 ) {
             this.hideBackground();
@@ -3091,14 +3091,14 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
      * Draw all the background image layers
      */
     drawBgImages() {
-        var props = this.styleInfos.backgroundInfo.getProps();
-        var bounds = this.boundsInfo.getBounds();
-        var images = props && props.bgImages;
-        var img;
-        var shape;
-        var w;
-        var h;
-        var i;
+        const props = this.styleInfos.backgroundInfo.getProps();
+        const bounds = this.boundsInfo.getBounds();
+        const images = props && props.bgImages;
+        let img;
+        let shape;
+        let w;
+        let h;
+        let i;
 
         if( images ) {
             this.hideBackground();
@@ -3143,37 +3143,37 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
      */
     positionBgImage(shape, src, index) {
         PIE.Util.withImageSize( src, function( imgSize ) {
-            var me = this;
-            var el = me.targetElement;
-            var bounds = me.boundsInfo.getBounds();
-            var elW = bounds.w;
-            var elH = bounds.h;
+            const me = this;
+            const el = me.targetElement;
+            const bounds = me.boundsInfo.getBounds();
+            const elW = bounds.w;
+            const elH = bounds.h;
 
             // It's possible that the element dimensions are zero now but weren't when the original
             // update executed, make sure that's not the case to avoid divide-by-zero error
             if( elW && elH ) {
-                var styleInfos = me.styleInfos; //prior to IE8 requires 1 extra pixel in the image clip region
-                var bgInfo = styleInfos.backgroundInfo;
-                var bg = bgInfo.getProps().bgImages[ index ];
-                var bgAreaSize = bgInfo.getBgAreaSize( bg.bgOrigin, me.boundsInfo, styleInfos.borderInfo, styleInfos.paddingInfo );
+                const styleInfos = me.styleInfos; //prior to IE8 requires 1 extra pixel in the image clip region
+                const bgInfo = styleInfos.backgroundInfo;
+                const bg = bgInfo.getProps().bgImages[ index ];
+                const bgAreaSize = bgInfo.getBgAreaSize( bg.bgOrigin, me.boundsInfo, styleInfos.borderInfo, styleInfos.paddingInfo );
 
-                var adjustedImgSize = ( bg.bgSize || PIE.BgSize.DEFAULT ).pixels(
+                const adjustedImgSize = ( bg.bgSize || PIE.BgSize.DEFAULT ).pixels(
                     me.targetElement, bgAreaSize.w, bgAreaSize.h, imgSize.w, imgSize.h
                 );
 
-                var bgOriginXY = me.getBgOriginXY( bg.bgOrigin );
-                var bgPos = bg.bgPosition ? bg.bgPosition.coords( el, bgAreaSize.w - adjustedImgSize.w, bgAreaSize.h - adjustedImgSize.h ) : { x:0, y:0 };
-                var repeat = bg.imgRepeat;
-                var pxX;
-                var pxY;
-                var clipT = 0;
-                var clipL = 0;
-                var clipR = elW + 1;
+                const bgOriginXY = me.getBgOriginXY( bg.bgOrigin );
+                const bgPos = bg.bgPosition ? bg.bgPosition.coords( el, bgAreaSize.w - adjustedImgSize.w, bgAreaSize.h - adjustedImgSize.h ) : { x:0, y:0 };
+                const repeat = bg.imgRepeat;
+                let pxX;
+                let pxY;
+                let clipT = 0;
+                let clipL = 0;
+                let clipR = elW + 1;
 
-                var //make sure the default clip region is not inside the box (by a subpixel)
+                let //make sure the default clip region is not inside the box (by a subpixel)
                 clipB = elH + 1;
 
-                var clipAdjust = PIE.ieVersion === 8 ? 0 : 1;
+                const clipAdjust = PIE.ieVersion === 8 ? 0 : 1;
 
                 // Positioning - find the pixel offset from the top/left and convert to a ratio
                 // The position is shifted by half a pixel, to adjust for the half-pixel coordorigin shift which is
@@ -3215,15 +3215,15 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
      * @param {String} bgClip
      */
     getBgClipPath(bounds, bgClip) {
-        var me = this;
-        var shrinkT = 0;
-        var shrinkR = 0;
-        var shrinkB = 0;
-        var shrinkL = 0;
-        var el = me.targetElement;
-        var styleInfos = me.styleInfos;
-        var borders;
-        var paddings;
+        const me = this;
+        let shrinkT = 0;
+        let shrinkR = 0;
+        let shrinkB = 0;
+        let shrinkL = 0;
+        const el = me.targetElement;
+        const styleInfos = me.styleInfos;
+        let borders;
+        let paddings;
 
         if ( bgClip && bgClip !== 'border-box' ) {
             borders = styleInfos.borderInfo.getProps();
@@ -3257,13 +3257,13 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
      * @param {String} bgOrigin
      */
     getBgOriginXY(bgOrigin) {
-        var me = this;
-        var el = me.targetElement;
-        var styleInfos = me.styleInfos;
-        var x = 0;
-        var y = 0;
-        var borders;
-        var paddings;
+        const me = this;
+        const el = me.targetElement;
+        const styleInfos = me.styleInfos;
+        let x = 0;
+        let y = 0;
+        let borders;
+        let paddings;
 
         if( bgOrigin !== 'border-box' ) {
             borders = styleInfos.borderInfo.getProps();
@@ -3291,23 +3291,23 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
      * @param {Object} info The object holding the information about the gradient
      */
     addLinearGradient(shape, info) {
-        var el = this.targetElement;
-        var bounds = this.boundsInfo.getBounds();
-        var w = bounds.w;
-        var h = bounds.h;
-        var stops = info.stops;
-        var stopCount = stops.length;
-        var PI = Math.PI;
-        var metrics = PIE.GradientUtil.getGradientMetrics( el, w, h, info );
-        var angle = metrics.angle;
-        var lineLength = metrics.lineLength;
-        var vmlAngle;
-        var vmlColors;
-        var stopPx;
-        var i;
-        var j;
-        var before;
-        var after;
+        const el = this.targetElement;
+        const bounds = this.boundsInfo.getBounds();
+        const w = bounds.w;
+        const h = bounds.h;
+        const stops = info.stops;
+        const stopCount = stops.length;
+        const PI = Math.PI;
+        const metrics = PIE.GradientUtil.getGradientMetrics( el, w, h, info );
+        const angle = metrics.angle;
+        const lineLength = metrics.lineLength;
+        let vmlAngle;
+        let vmlColors;
+        let stopPx;
+        let i;
+        let j;
+        let before;
+        let after;
 
         // In VML land, the angle of the rendered gradient depends on the aspect ratio of the shape's
         // bounding box; for example specifying a 45 deg angle actually results in a gradient
@@ -3385,14 +3385,14 @@ PIE.BackgroundRenderer = PIE.RendererBase.newRenderer( {
      * Hide the actual background image and color of the element.
      */
     hideBackground() {
-        var rs = this.targetElement.runtimeStyle;
+        const rs = this.targetElement.runtimeStyle;
         rs.backgroundImage = 'url(about:blank)'; //ensures the background area reacts to mouse events
         rs.backgroundColor = 'transparent';
     },
 
     destroy() {
         PIE.RendererBase.destroy.call( this );
-        var rs = this.targetElement.runtimeStyle;
+        const rs = this.targetElement.runtimeStyle;
         rs.backgroundImage = rs.backgroundColor = '';
     }
 
@@ -3438,12 +3438,12 @@ PIE.BorderRenderer = PIE.RendererBase.newRenderer( {
 
 
     needsUpdate() {
-        var si = this.styleInfos;
+        const si = this.styleInfos;
         return si.borderInfo.changed() || si.borderRadiusInfo.changed();
     },
 
     isActive() {
-        var si = this.styleInfos;
+        const si = this.styleInfos;
         return si.borderRadiusInfo.isActive() &&
                !si.borderImageInfo.isActive() &&
                si.borderInfo.isActive(); //check BorderStyleInfo last because it's the most expensive
@@ -3453,14 +3453,14 @@ PIE.BorderRenderer = PIE.RendererBase.newRenderer( {
      * Draw the border shape(s)
      */
     draw() {
-        var me = this;
-        var props = me.styleInfos.borderInfo.getProps();
-        var bounds = me.boundsInfo.getBounds();
-        var shape;
-        var segmentsInfo;
-        var i;
-        var j;
-        var len;
+        const me = this;
+        const props = me.styleInfos.borderInfo.getProps();
+        const bounds = me.boundsInfo.getBounds();
+        let shape;
+        let segmentsInfo;
+        let i;
+        let j;
+        let len;
 
         if( props ) {
             me.hideBorder();
@@ -3495,9 +3495,9 @@ PIE.BorderRenderer = PIE.RendererBase.newRenderer( {
      * @param {string} style The border style, either 'dotted' or 'dashed'
      */
     dashify(path, startCoord, endCoord, sideWidth, shift, isVertical, style) {
-        var dashLength = sideWidth * ( style === 'dashed' ? 3 : 1 );
-        var shift2 = shift + sideWidth;
-        var dashEndCoord;
+        const dashLength = sideWidth * ( style === 'dashed' ? 3 : 1 );
+        const shift2 = shift + sideWidth;
+        let dashEndCoord;
 
         // If dash is longer than the box edge, don't make any cutouts
         if( dashLength < endCoord - startCoord ) {
@@ -3526,36 +3526,36 @@ PIE.BorderRenderer = PIE.RendererBase.newRenderer( {
      * @return {Array.<string>} Pairs of segment info: 1st item in each pair is the path string, 2nd is the fill color
      */
     getBorderSegmentsInfo() {
-        var me = this;
-        var borderInfo = me.styleInfos.borderInfo;
-        var segmentsInfo = [];
+        const me = this;
+        const borderInfo = me.styleInfos.borderInfo;
+        const segmentsInfo = [];
 
         if( borderInfo.isActive() ) {
-            var mult = 2;
-            var el = me.targetElement;
-            var bounds = me.boundsInfo.getBounds();
-            var borderProps = borderInfo.getProps();
-            var widths = borderProps.widths;
-            var styles = borderProps.styles;
-            var colors = borderProps.colors;
-            var M = Math;
-            var abs = M.abs;
-            var round = M.round;
-            var wT = round( widths['t'].pixels( el ) );
-            var wR = round( widths['r'].pixels( el ) );
-            var wB = round( widths['b'].pixels( el ) );
-            var wL = round( widths['l'].pixels( el ) );
-            var path = [];
-            var innerCoords;
-            var outerCoords;
-            var doubleOuterCoords;
-            var doubleInnerCoords;
-            var sideArgs = me.sideArgs;
-            var side;
-            var deg = 65535;
-            var dashedStyles = me.dashedStyles;
-            var style;
-            var color;
+            const mult = 2;
+            const el = me.targetElement;
+            const bounds = me.boundsInfo.getBounds();
+            const borderProps = borderInfo.getProps();
+            const widths = borderProps.widths;
+            const styles = borderProps.styles;
+            const colors = borderProps.colors;
+            const M = Math;
+            const abs = M.abs;
+            const round = M.round;
+            const wT = round( widths['t'].pixels( el ) );
+            const wR = round( widths['r'].pixels( el ) );
+            const wB = round( widths['b'].pixels( el ) );
+            const wL = round( widths['l'].pixels( el ) );
+            const path = [];
+            let innerCoords;
+            let outerCoords;
+            let doubleOuterCoords;
+            let doubleInnerCoords;
+            const sideArgs = me.sideArgs;
+            let side;
+            const deg = 65535;
+            const dashedStyles = me.dashedStyles;
+            let style;
+            let color;
 
             // When the border has uniform color and style all the way around, we can get
             // away with a single VML path shape, otherwise we need four separate shapes.
@@ -3594,17 +3594,17 @@ PIE.BorderRenderer = PIE.RendererBase.newRenderer( {
                 // Build the segment for each side
                 for( side in sideArgs ) {
                     if ( sideArgs.hasOwnProperty( side ) && colors[ side ].alpha() > 0 ) {
-                        var args = sideArgs[ side ];
-                        var centerX1 = args[ 0 ];
-                        var centerY1 = args[ 1 ];
-                        var outerX1 = args[ 2 ];
-                        var outerY1 = args[ 3 ];
-                        var centerX2 = args[ 4 ];
-                        var centerY2 = args[ 5 ];
-                        var outerX2 = args[ 6 ];
-                        var outerY2 = args[ 7 ];
-                        var baseAngle = args[ 8 ];
-                        var isTopLeft = side === 't' || side === 'l';
+                        const args = sideArgs[ side ];
+                        const centerX1 = args[ 0 ];
+                        const centerY1 = args[ 1 ];
+                        const outerX1 = args[ 2 ];
+                        const outerY1 = args[ 3 ];
+                        const centerX2 = args[ 4 ];
+                        const centerY2 = args[ 5 ];
+                        const outerX2 = args[ 6 ];
+                        const outerY2 = args[ 7 ];
+                        const baseAngle = args[ 8 ];
+                        const isTopLeft = side === 't' || side === 'l';
 
                         style = styles[ side ];
 
@@ -3676,7 +3676,7 @@ PIE.BorderRenderer = PIE.RendererBase.newRenderer( {
     },
 
     destroy() {
-        var me = this;
+        const me = this;
         if (me.finalized || !me.styleInfos.borderImageInfo.isActive()) {
             me.targetElement.runtimeStyle.borderColor = '';
         }
@@ -3705,34 +3705,34 @@ PIE.BorderImageRenderer = PIE.RendererBase.newRenderer( {
     },
 
     draw() {
-        var me = this;
-        var props = me.styleInfos.borderImageInfo.getProps();
-        var borderProps = me.styleInfos.borderInfo.getProps();
-        var bounds = me.boundsInfo.getBounds();
-        var el = me.targetElement;
+        const me = this;
+        const props = me.styleInfos.borderImageInfo.getProps();
+        const borderProps = me.styleInfos.borderInfo.getProps();
+        const bounds = me.boundsInfo.getBounds();
+        const el = me.targetElement;
 
         PIE.Util.withImageSize( props.src, function( imgSize ) {
-            var me = this;
-            var elW = bounds.w;
-            var elH = bounds.h;
-            var zero = PIE.getLength( '0' );
-            var widths = props.widths || ( borderProps ? borderProps.widths : { 't': zero, 'r': zero, 'b': zero, 'l': zero } );
-            var widthT = widths['t'].pixels( el );
-            var widthR = widths['r'].pixels( el );
-            var widthB = widths['b'].pixels( el );
-            var widthL = widths['l'].pixels( el );
-            var slices = props.slice;
-            var sliceT = slices['t'].pixels( el );
-            var sliceR = slices['r'].pixels( el );
-            var sliceB = slices['b'].pixels( el );
-            var sliceL = slices['l'].pixels( el );
-            var src = props.src;
-            var imgW = imgSize.w;
-            var imgH = imgSize.h;
+            const me = this;
+            const elW = bounds.w;
+            const elH = bounds.h;
+            const zero = PIE.getLength( '0' );
+            const widths = props.widths || ( borderProps ? borderProps.widths : { 't': zero, 'r': zero, 'b': zero, 'l': zero } );
+            const widthT = widths['t'].pixels( el );
+            const widthR = widths['r'].pixels( el );
+            const widthB = widths['b'].pixels( el );
+            const widthL = widths['l'].pixels( el );
+            const slices = props.slice;
+            const sliceT = slices['t'].pixels( el );
+            const sliceR = slices['r'].pixels( el );
+            const sliceB = slices['b'].pixels( el );
+            const sliceL = slices['l'].pixels( el );
+            const src = props.src;
+            const imgW = imgSize.w;
+            const imgH = imgSize.h;
 
             function setSizeAndPos( rect, rectX, rectY, rectW, rectH, sliceX, sliceY, sliceW, sliceH ) {
                 // Hide the piece entirely if we have zero dimensions for the image, the rect, or the slice
-                var max = Math.max;
+                const max = Math.max;
                 if ( !imgW || !imgH || !rectW || !rectH || !sliceW || !sliceH ) {
                     rect.setStyles( 'display', 'none' );
                 } else {
@@ -3778,10 +3778,10 @@ PIE.BorderImageRenderer = PIE.RendererBase.newRenderer( {
 
     prepareUpdate() {
         if (this.isActive()) {
-            var me = this;
-            var el = me.targetElement;
-            var rs = el.runtimeStyle;
-            var widths = me.styleInfos.borderImageInfo.getProps().widths;
+            const me = this;
+            const el = me.targetElement;
+            const rs = el.runtimeStyle;
+            const widths = me.styleInfos.borderImageInfo.getProps().widths;
 
             // Force border-style to solid so it doesn't collapse
             rs.borderStyle = 'solid';
@@ -3800,8 +3800,8 @@ PIE.BorderImageRenderer = PIE.RendererBase.newRenderer( {
     },
 
     destroy() {
-        var me = this;
-        var rs = me.targetElement.runtimeStyle;
+        const me = this;
+        const rs = me.targetElement.runtimeStyle;
         rs.borderStyle = '';
         if (me.finalized || !me.styleInfos.borderInfo.isActive()) {
             rs.borderColor = rs.borderWidth = '';
@@ -3822,41 +3822,41 @@ PIE.BoxShadowOutsetRenderer = PIE.RendererBase.newRenderer( {
     shapeZIndex: 1,
 
     needsUpdate() {
-        var si = this.styleInfos;
+        const si = this.styleInfos;
         return si.boxShadowInfo.changed() || si.borderRadiusInfo.changed();
     },
 
     isActive() {
-        var boxShadowInfo = this.styleInfos.boxShadowInfo;
+        const boxShadowInfo = this.styleInfos.boxShadowInfo;
         return boxShadowInfo.isActive() && boxShadowInfo.getProps().outset[0];
     },
 
     draw() {
-        var me = this;
-        var el = me.targetElement;
-        var styleInfos = me.styleInfos;
-        var shadowInfos = styleInfos.boxShadowInfo.getProps().outset;
-        var radii = styleInfos.borderRadiusInfo.getProps();
-        var len = shadowInfos.length;
-        var i = len;
-        var bounds = me.boundsInfo.getBounds();
-        var w = bounds.w;
-        var h = bounds.h;
-        var shadowInfo;
-        var shape;
-        var xOff;
-        var yOff;
-        var spread;
-        var blur;
-        var shrink;
-        var color;
-        var alpha;
-        var path;
-        var totalW;
-        var totalH;
-        var focusX;
-        var focusY;
-        var focusAdjustRatio;
+        const me = this;
+        const el = me.targetElement;
+        const styleInfos = me.styleInfos;
+        const shadowInfos = styleInfos.boxShadowInfo.getProps().outset;
+        let radii = styleInfos.borderRadiusInfo.getProps();
+        let len = shadowInfos.length;
+        let i = len;
+        const bounds = me.boundsInfo.getBounds();
+        const w = bounds.w;
+        const h = bounds.h;
+        let shadowInfo;
+        let shape;
+        let xOff;
+        let yOff;
+        let spread;
+        let blur;
+        let shrink;
+        let color;
+        let alpha;
+        let path;
+        let totalW;
+        let totalH;
+        let focusX;
+        let focusY;
+        let focusAdjustRatio;
 
         while( i-- ) {
             shadowInfo = shadowInfos[ i ];
@@ -3940,12 +3940,12 @@ PIE.ImgRenderer = PIE.RendererBase.newRenderer( {
     shapeZIndex: 6,
 
     needsUpdate() {
-        var si = this.styleInfos;
+        const si = this.styleInfos;
         return this.targetElement.src !== this._lastSrc || si.borderRadiusInfo.changed();
     },
 
     isActive() {
-        var si = this.styleInfos;
+        const si = this.styleInfos;
         return si.borderRadiusInfo.isActive() || si.backgroundInfo.isPngFix();
     },
 
@@ -3953,17 +3953,17 @@ PIE.ImgRenderer = PIE.RendererBase.newRenderer( {
         this._lastSrc = src;
         this.hideActualImg();
 
-        var shape = this.getShape( 'img', this.shapeZIndex );
-        var bounds = this.boundsInfo.getBounds();
-        var w = bounds.w;
-        var h = bounds.h;
-        var borderProps = this.styleInfos.borderInfo.getProps();
-        var borderWidths = borderProps && borderProps.widths;
-        var el = this.targetElement;
+        const shape = this.getShape( 'img', this.shapeZIndex );
+        const bounds = this.boundsInfo.getBounds();
+        const w = bounds.w;
+        const h = bounds.h;
+        const borderProps = this.styleInfos.borderInfo.getProps();
+        let borderWidths = borderProps && borderProps.widths;
+        const el = this.targetElement;
         var src = el.src;
-        var round = Math.round;
-        var paddings = this.styleInfos.paddingInfo.getProps();
-        var zero;
+        const round = Math.round;
+        const paddings = this.styleInfos.paddingInfo.getProps();
+        let zero;
 
         // In IE6, the BorderRenderer will have hidden the border by moving the border-width to
         // the padding; therefore we want to pretend the borders have no width so they aren't doubled
@@ -4002,18 +4002,18 @@ PIE.ImgRenderer = PIE.RendererBase.newRenderer( {
 } );
 
 PIE.Element = (() => {
-    var wrappers = {};
-    var lazyInitCssProp = `${PIE.CSS_PREFIX}lazy-init`;
-    var pollCssProp = `${PIE.CSS_PREFIX}poll`;
-    var trackActiveCssProp = `${PIE.CSS_PREFIX}track-active`;
-    var trackHoverCssProp = `${PIE.CSS_PREFIX}track-hover`;
-    var hoverClass = `${PIE.CLASS_PREFIX}hover`;
-    var activeClass = `${PIE.CLASS_PREFIX}active`;
-    var focusClass = `${PIE.CLASS_PREFIX}focus`;
-    var firstChildClass = `${PIE.CLASS_PREFIX}first-child`;
-    var ignorePropertyNames = { 'background':1, 'bgColor':1, 'display': 1 };
-    var classNameRegExes = {};
-    var dummyArray = [];
+    let wrappers = {};
+    const lazyInitCssProp = `${PIE.CSS_PREFIX}lazy-init`;
+    const pollCssProp = `${PIE.CSS_PREFIX}poll`;
+    const trackActiveCssProp = `${PIE.CSS_PREFIX}track-active`;
+    const trackHoverCssProp = `${PIE.CSS_PREFIX}track-hover`;
+    const hoverClass = `${PIE.CLASS_PREFIX}hover`;
+    const activeClass = `${PIE.CLASS_PREFIX}active`;
+    const focusClass = `${PIE.CLASS_PREFIX}focus`;
+    const firstChildClass = `${PIE.CLASS_PREFIX}first-child`;
+    const ignorePropertyNames = { 'background':1, 'bgColor':1, 'display': 1 };
+    const classNameRegExes = {};
+    const dummyArray = [];
 
 
     function addClass( el, className ) {
@@ -4021,14 +4021,14 @@ PIE.Element = (() => {
     }
 
     function removeClass( el, className ) {
-        var re = classNameRegExes[ className ] ||
+        const re = classNameRegExes[ className ] ||
             ( classNameRegExes[ className ] = new RegExp( `\\b${className}\\b`, 'g' ) );
         el.className = el.className.replace( re, '' );
     }
 
     function delayAddClass( el, className /*, className2*/ ) {
-        var classes = dummyArray.slice.call( arguments, 1 );
-        var i = classes.length;
+        const classes = dummyArray.slice.call( arguments, 1 );
+        let i = classes.length;
         setTimeout( () => {
             if( el ) {
                 while( i-- ) {
@@ -4039,8 +4039,8 @@ PIE.Element = (() => {
     }
 
     function delayRemoveClass( el, className /*, className2*/ ) {
-        var classes = dummyArray.slice.call( arguments, 1 );
-        var i = classes.length;
+        const classes = dummyArray.slice.call( arguments, 1 );
+        let i = classes.length;
         setTimeout( () => {
             if( el ) {
                 while( i-- ) {
@@ -4054,19 +4054,19 @@ PIE.Element = (() => {
 
     class Element {
         constructor(el) {
-            var me = this;
-            var childRenderers;
-            var rootRenderer;
-            var boundsInfo = new PIE.BoundsInfo( el );
-            var styleInfos;
-            var styleInfosArr;
-            var initializing;
-            var initialized;
-            var eventsAttached;
-            var eventListeners = [];
-            var delayed;
-            var destroyed;
-            var poll;
+            let me = this;
+            let childRenderers;
+            let rootRenderer;
+            let boundsInfo = new PIE.BoundsInfo( el );
+            let styleInfos;
+            let styleInfosArr;
+            let initializing;
+            let initialized;
+            let eventsAttached;
+            let eventListeners = [];
+            let delayed;
+            let destroyed;
+            let poll;
 
             me.el = el;
 
@@ -4075,13 +4075,13 @@ PIE.Element = (() => {
              */
             function init() {
                 if( !initialized ) {
-                    var docEl;
-                    var bounds;
-                    var ieDocMode = PIE.ieDocMode;
-                    var cs = el.currentStyle;
-                    var lazy = cs.getAttribute( lazyInitCssProp ) === 'true';
-                    var trackActive = cs.getAttribute( trackActiveCssProp ) !== 'false';
-                    var trackHover = cs.getAttribute( trackHoverCssProp ) !== 'false';
+                    let docEl;
+                    let bounds;
+                    const ieDocMode = PIE.ieDocMode;
+                    const cs = el.currentStyle;
+                    const lazy = cs.getAttribute( lazyInitCssProp ) === 'true';
+                    const trackActive = cs.getAttribute( trackActiveCssProp ) !== 'false';
+                    const trackHover = cs.getAttribute( trackHoverCssProp ) !== 'false';
 
                     // Polling for size/position changes: default to on in IE8, off otherwise, overridable by -pie-poll
                     poll = cs.getAttribute( pollCssProp );
@@ -4229,9 +4229,9 @@ PIE.Element = (() => {
                     if( initialized ) {
                         lockAll();
 
-                        var i = 0;
-                        var len = childRenderers.length;
-                        var sizeChanged = boundsInfo.sizeChanged();
+                        let i = 0;
+                        const len = childRenderers.length;
+                        const sizeChanged = boundsInfo.sizeChanged();
                         for( ; i < len; i++ ) {
                             childRenderers[i].prepareUpdate();
                         }
@@ -4329,7 +4329,7 @@ PIE.Element = (() => {
              * which adds these listeners as requested with the -pie-watch-ancestors CSS property.
              */
             function ancestorPropChanged() {
-                var name = event.propertyName;
+                const name = event.propertyName;
                 if( name === 'className' || name === 'id' || name.indexOf( 'style.' ) === 0 ) {
                     propChanged();
                 }
@@ -4337,13 +4337,13 @@ PIE.Element = (() => {
 
             function lockAll() {
                 boundsInfo.lock();
-                for( var i = styleInfosArr.length; i--; ) {
+                for( let i = styleInfosArr.length; i--; ) {
                     styleInfosArr[i].lock();
                 }
             }
 
             function unlockAll() {
-                for( var i = styleInfosArr.length; i--; ) {
+                for( let i = styleInfosArr.length; i--; ) {
                     styleInfosArr[i].unlock();
                 }
                 boundsInfo.unlock();
@@ -4360,8 +4360,8 @@ PIE.Element = (() => {
              */
             function removeEventListeners() {
                 if (eventsAttached) {
-                    var i = eventListeners.length;
-                    var listener;
+                    let i = eventListeners.length;
+                    let listener;
 
                     while( i-- ) {
                         listener = eventListeners[ i ];
@@ -4381,8 +4381,8 @@ PIE.Element = (() => {
              */
             function destroy() {
                 if( !destroyed ) {
-                    var i;
-                    var len;
+                    let i;
+                    let len;
 
                     removeEventListeners();
 
@@ -4417,9 +4417,9 @@ PIE.Element = (() => {
              * based on CSS rules using descendant selectors.
              */
             function initAncestorEventListeners() {
-                var watch = el.currentStyle.getAttribute( `${PIE.CSS_PREFIX}watch-ancestors` );
-                var i;
-                var a;
+                let watch = el.currentStyle.getAttribute( `${PIE.CSS_PREFIX}watch-ancestors` );
+                let i;
+                let a;
                 if( watch ) {
                     watch = parseInt( watch, 10 );
                     i = 0;
@@ -4445,8 +4445,8 @@ PIE.Element = (() => {
              * pseudo-class selector.
              */
             function initFirstChildPseudoClass() {
-                var tmpEl = el;
-                var isFirst = 1;
+                let tmpEl = el;
+                let isFirst = 1;
                 while( tmpEl = tmpEl.previousSibling ) {
                     if( tmpEl.nodeType === 1 ) {
                         isFirst = 0;
@@ -4466,13 +4466,13 @@ PIE.Element = (() => {
         }
 
         static getInstance(el) {
-            var id = el[ 'uniqueID' ];
+            const id = el[ 'uniqueID' ];
             return wrappers[ id ] || ( wrappers[ id ] = new Element( el ) );
         }
 
         static destroy(el) {
-            var id = el[ 'uniqueID' ];
-            var wrapper = wrappers[ id ];
+            const id = el[ 'uniqueID' ];
+            const wrapper = wrappers[ id ];
             if( wrapper ) {
                 wrapper.destroy();
                 delete wrappers[ id ];
@@ -4480,10 +4480,10 @@ PIE.Element = (() => {
         }
 
         static destroyAll() {
-            var els = [];
-            var wrapper;
+            const els = [];
+            let wrapper;
             if( wrappers ) {
-                for( var w in wrappers ) {
+                for( const w in wrappers ) {
                     if( wrappers.hasOwnProperty( w ) ) {
                         wrapper = wrappers[ w ];
                         els.push( wrapper.el );

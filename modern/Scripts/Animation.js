@@ -5,11 +5,11 @@ class Anim {
      * @param {()=>void} complete
      */
     static animate(duration, update, complete) {
-        var start = new Date().getTime();
+        const start = new Date().getTime();
 
         function tick() {
-            var now = new Date().getTime();
-            var t = (now - start) / duration;
+            const now = new Date().getTime();
+            let t = (now - start) / duration;
 
             if (t > 1) t = 1;
 

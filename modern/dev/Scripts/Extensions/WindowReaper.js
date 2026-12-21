@@ -1,6 +1,6 @@
 
-var reapDelay = 10000;
-var timeout = 0;
+let reapDelay = 10000;
+let timeout = 0;
 
 if (window.windowManager) window.windowManager.registerExtension({
 	id: "window-reaper",

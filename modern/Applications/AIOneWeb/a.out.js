@@ -61,32 +61,32 @@
 // after the generated code, you will need to define   var Module = {};
 // before the code. Then that object will be used in the code, and you
 // can continue to use Module afterwards as well.
-var Module = typeof Module !== 'undefined' ? Module : {};
+const Module = typeof Module !== 'undefined' ? Module : {};
 
 // Determine the runtime environment we are in. You can customize this by
 // setting the ENVIRONMENT setting at compile time (see settings.js).
 
 // Attempt to auto-detect the environment
-var ENVIRONMENT_IS_WEB = !!globalThis.window;
-var ENVIRONMENT_IS_WORKER = !!globalThis.WorkerGlobalScope;
+const ENVIRONMENT_IS_WEB = !!globalThis.window;
+const ENVIRONMENT_IS_WORKER = !!globalThis.WorkerGlobalScope;
 // N.b. Electron.js environment is simultaneously a NODE-environment, but
 // also a web environment.
-var ENVIRONMENT_IS_NODE = globalThis.process?.versions?.node && globalThis.process?.type != 'renderer';
-var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIRONMENT_IS_WORKER;
+const ENVIRONMENT_IS_NODE = globalThis.process?.versions?.node && globalThis.process?.type != 'renderer';
+const ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIRONMENT_IS_WORKER;
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
 
 
-var programArgs = [];
-var thisProgram = './this.program';
-var quit_ = (status, toThrow) => {
+let programArgs = [];
+let thisProgram = './this.program';
+let quit_ = (status, toThrow) => {
   throw toThrow;
 };
 
 // In MODULARIZE mode _scriptName needs to be captured already at the very top of the page immediately when the page is parsed, so it is generated there
 // before the page load. In non-MODULARIZE modes generate it here.
-var _scriptName = globalThis.document?.currentScript?.src;
+let _scriptName = globalThis.document?.currentScript?.src;
 
 if (typeof __filename !== 'undefined') { // Node
   _scriptName = __filename;
@@ -96,7 +96,7 @@ if (ENVIRONMENT_IS_WORKER) {
 }
 
 // `/` should be present at the end if `scriptDirectory` is not empty
-var scriptDirectory = '';
+let scriptDirectory = '';
 function locateFile(path) {
   if (Module['locateFile']) {
     return Module['locateFile'](path, scriptDirectory);
@@ -105,9 +105,9 @@ function locateFile(path) {
 }
 
 // Hooks that are implemented differently in different runtime environments.
-var readAsync;
+let readAsync;
 
-var readBinary;
+let readBinary;
 
 if (ENVIRONMENT_IS_NODE) {
   const isNode = globalThis.process?.versions?.node && globalThis.process?.type != 'renderer';
@@ -115,7 +115,7 @@ if (ENVIRONMENT_IS_NODE) {
 
   // These modules will usually be used on Node.js. Load them eagerly to avoid
   // the complexity of lazy-loading.
-  var fs = require('node:fs');
+  const fs = require('node:fs');
 
   scriptDirectory = `${__dirname}/`;
 
@@ -123,7 +123,7 @@ if (ENVIRONMENT_IS_NODE) {
 readBinary = (filename) => {
   // We need to re-wrap `file://` strings to URLs.
   filename = isFileURI(filename) ? new URL(filename) : filename;
-  var ret = fs.readFileSync(filename);
+  const ret = fs.readFileSync(filename);
   assert(Buffer.isBuffer(ret));
   return ret;
 };
@@ -131,7 +131,7 @@ readBinary = (filename) => {
 readAsync = async (filename, binary = true) => {
   // See the comment in the `readBinary` function.
   filename = isFileURI(filename) ? new URL(filename) : filename;
-  var ret = fs.readFileSync(filename, binary ? undefined : 'utf8');
+  const ret = fs.readFileSync(filename, binary ? undefined : 'utf8');
   assert(binary ? Buffer.isBuffer(ret) : typeof ret === 'string');
   return ret;
 };
@@ -174,7 +174,7 @@ if (ENVIRONMENT_IS_WEB || ENVIRONMENT_IS_WORKER) {
 // include: web_or_worker_shell_read.js
 if (ENVIRONMENT_IS_WORKER) {
     readBinary = (url) => {
-      var xhr = new XMLHttpRequest();
+      const xhr = new XMLHttpRequest();
       xhr.open('GET', url, false);
       xhr.responseType = 'arraybuffer';
       xhr.send(null);
@@ -189,7 +189,7 @@ if (ENVIRONMENT_IS_WORKER) {
     // So use XHR on webview if URL is a file URL.
     if (isFileURI(url)) {
       return new Promise((resolve, reject) => {
-        var xhr = new XMLHttpRequest();
+        const xhr = new XMLHttpRequest();
         xhr.open('GET', url, true);
         xhr.responseType = 'arraybuffer';
         xhr.onload = () => {
@@ -203,7 +203,7 @@ if (ENVIRONMENT_IS_WORKER) {
         xhr.send(null);
       });
     }
-    var response = await fetch(url, { credentials: 'same-origin' });
+    const response = await fetch(url, { credentials: 'same-origin' });
     if (response.ok) {
       return response.arrayBuffer();
     }
@@ -216,18 +216,18 @@ if (ENVIRONMENT_IS_WORKER) {
   throw new Error('environment detection error');
 }
 
-var out = console.log.bind(console);
-var err = console.error.bind(console);
+let out = console.log.bind(console);
+let err = console.error.bind(console);
 
-var IDBFS = 'IDBFS is no longer included by default; build with -lidbfs.js';
-var PROXYFS = 'PROXYFS is no longer included by default; build with -lproxyfs.js';
-var WORKERFS = 'WORKERFS is no longer included by default; build with -lworkerfs.js';
-var FETCHFS = 'FETCHFS is no longer included by default; build with -lfetchfs.js';
-var ICASEFS = 'ICASEFS is no longer included by default; build with -licasefs.js';
-var JSFILEFS = 'JSFILEFS is no longer included by default; build with -ljsfilefs.js';
-var OPFS = 'OPFS is no longer included by default; build with -lopfs.js';
+const IDBFS = 'IDBFS is no longer included by default; build with -lidbfs.js';
+const PROXYFS = 'PROXYFS is no longer included by default; build with -lproxyfs.js';
+const WORKERFS = 'WORKERFS is no longer included by default; build with -lworkerfs.js';
+const FETCHFS = 'FETCHFS is no longer included by default; build with -lfetchfs.js';
+const ICASEFS = 'ICASEFS is no longer included by default; build with -licasefs.js';
+const JSFILEFS = 'JSFILEFS is no longer included by default; build with -ljsfilefs.js';
+const OPFS = 'OPFS is no longer included by default; build with -lopfs.js';
 
-var NODEFS = 'NODEFS is no longer included by default; build with -lnodefs.js';
+const NODEFS = 'NODEFS is no longer included by default; build with -lnodefs.js';
 
 // perform assertions in shell.js after we set up out() and err(), as otherwise
 // if an assertion fails it cannot print the message
@@ -247,7 +247,7 @@ assert(!ENVIRONMENT_IS_SHELL, 'shell environment detected but not enabled at bui
 // An online HTML version (which may be of a different version of Emscripten)
 //    is up at http://kripken.github.io/emscripten-site/docs/api_reference/preamble.js.html
 
-var wasmBinary;
+let wasmBinary;
 
 if (!globalThis.WebAssembly) {
   err('no native wasm support detected');
@@ -261,12 +261,12 @@ if (!globalThis.WebAssembly) {
 
 // whether we are quitting the application. no code should run after this.
 // set in exit() and abort()
-var ABORT = false;
+let ABORT = false;
 
 // set by exit() and abort().  Passed to 'onExit' handler.
 // NOTE: This is also used as the process return code in shell environments
 // but only when noExitRuntime is false.
-var EXITSTATUS;
+let EXITSTATUS;
 
 // In STRICT mode, we only define assert() when ASSERTIONS is set.  i.e. we
 // don't define it at all in release modes.  This matches the behaviour of
@@ -304,7 +304,7 @@ class EmscriptenSjLj extends EmscriptenEH {}
 
 // end include: runtime_exceptions.js
 // include: runtime_debug.js
-var runtimeDebug = true; // Switch to false at runtime to disable logging at the right times
+const runtimeDebug = true; // Switch to false at runtime to disable logging at the right times
 
 // Used by XXXXX_DEBUG settings to output debug messages.
 function dbg(...args) {
@@ -491,14 +491,14 @@ function checkStackCookie() {
 // end include: runtime_stack_check.js
 // Memory management
 
-var runtimeInitialized = false;
+let runtimeInitialized = false;
 
 
 
 function updateMemoryViews() {
   // When memory growth is disabled this function should be called exactly once.
   assert(!HEAP8, 'updateMemoryViews should only be called once when ALLOW_MEMORY_GROWTH=0');
-  var b = wasmMemory.buffer;
+  const b = wasmMemory.buffer;
   HEAP8 = new Int8Array(b);
   
   
@@ -518,7 +518,7 @@ assert(globalThis.Int32Array && globalThis.Float64Array && Int32Array.prototype.
        'JS engine does not provide full typed array support');
 
 function preRun() {
-  var preRun = Module['preRun'];
+  let preRun = Module['preRun'];
   if (preRun) {
     if (typeof preRun === 'function') preRun = [preRun];
     onPreRuns.push(...preRun);
@@ -547,7 +547,7 @@ function initRuntime() {
 function postRun() {
   checkStackCookie();
 
-  var postRun = Module['postRun'];
+  let postRun = Module['postRun'];
   if (postRun) {
     if (typeof postRun === 'function') postRun = [postRun];
     onPostRuns.push(...postRun);
@@ -587,7 +587,7 @@ function abort(what) {
 function fsMissing() {
   abort('Filesystem support (FS) was not included. The problem is that you are using files from JS, but files were not used from C/C++, so filesystem support was not auto-included. You can force-include filesystem support with -sFORCE_FILESYSTEM');
 }
-var FS = {
+const FS = {
   init: fsMissing,
   createDataFile: fsMissing,
   createPreloadedFile: fsMissing,
@@ -610,7 +610,7 @@ function createExportWrapper(name, func, nargs) {
   };
 }
 
-var wasmBinaryFile;
+let wasmBinaryFile;
 
 function findWasmBinary() {
   return locateFile('a.out.wasm');
@@ -630,7 +630,7 @@ async function getWasmBinary(binaryFile) {
   if (!wasmBinary) {
     // Fetch the binary using readAsync
     try {
-      var response = await readAsync(binaryFile);
+      const response = await readAsync(binaryFile);
       return new Uint8Array(response);
     } catch {
       // Fall back to getBinarySync below;
@@ -643,8 +643,8 @@ async function getWasmBinary(binaryFile) {
 
 async function instantiateArrayBuffer(binaryFile, imports) {
   try {
-    var binary = await getWasmBinary(binaryFile);
-    var instance = await WebAssembly.instantiate(binary, imports);
+    const binary = await getWasmBinary(binaryFile);
+    const instance = await WebAssembly.instantiate(binary, imports);
     return instance;
   } catch (reason) {
     err(`failed to asynchronously prepare wasm: ${reason}`);
@@ -667,8 +667,8 @@ async function instantiateAsync(binary, binaryFile, imports) {
       && !ENVIRONMENT_IS_NODE
      ) {
     try {
-      var response = fetch(binaryFile, { credentials: 'same-origin' });
-      var instantiationResult = await WebAssembly.instantiateStreaming(response, imports);
+      const response = fetch(binaryFile, { credentials: 'same-origin' });
+      const instantiationResult = await WebAssembly.instantiateStreaming(response, imports);
       return instantiationResult;
     } catch (reason) {
       // We expect the most common failure cause to be a bad MIME type for the binary,
@@ -683,7 +683,7 @@ async function instantiateAsync(binary, binaryFile, imports) {
 
 function getWasmImports() {
   // prepare imports
-  var imports = {
+  const imports = {
     'env': wasmImports,
     'wasi_snapshot_preview1': wasmImports,
   };
@@ -710,7 +710,7 @@ async function createWasm() {
   // Async compilation can be confusing when an error on the page overwrites Module
   // (for example, if the order of elements is wrong, and the one defining Module is
   // later), so we save Module and check it later.
-  var trueModule = Module;
+  let trueModule = Module;
   function receiveInstantiationResult(result) {
     // 'result' is a ResultObject object which has both the module and instance.
     // receiveInstance() will swap in the exports (to Module.asm) so they can be called
@@ -721,7 +721,7 @@ async function createWasm() {
     return receiveInstance(result['instance']);
   }
 
-  var info = getWasmImports();
+  const info = getWasmImports();
 
   // User shell pages can write their own Module.instantiateWasm = function(imports, successCallback) callback
   // to manually instantiate the Wasm module themselves. This allows pages to
@@ -729,7 +729,7 @@ async function createWasm() {
   // performing.
   // Also pthreads and wasm workers initialize the wasm instance through this
   // path.
-  var instantiateWasm = Module['instantiateWasm'];
+  const instantiateWasm = Module['instantiateWasm'];
   if (instantiateWasm) {
     return new Promise((resolve) => {
       try {
@@ -742,8 +742,8 @@ async function createWasm() {
   }
 
   wasmBinaryFile ??= findWasmBinary();
-  var result = await instantiateAsync(wasmBinary, wasmBinaryFile, info);
-  var exports = receiveInstantiationResult(result);
+  const result = await instantiateAsync(wasmBinary, wasmBinaryFile, info);
+  const exports = receiveInstantiationResult(result);
   return exports;
 }
 
@@ -776,13 +776,13 @@ var callRuntimeCallbacks = (callbacks) => {
     }
   };
 var onPostRuns = [];
-var addOnPostRun = (cb) => onPostRuns.push(cb);
+const addOnPostRun = (cb) => onPostRuns.push(cb);
 
 var onPreRuns = [];
-var addOnPreRun = (cb) => onPreRuns.push(cb);
+const addOnPreRun = (cb) => onPreRuns.push(cb);
 
 
-var noExitRuntime = true;
+let noExitRuntime = true;
 
 function ptrToString(ptr) {
     assert(typeof ptr === 'number', `ptrToString expects a number, got ${typeof ptr}`);
@@ -791,9 +791,9 @@ function ptrToString(ptr) {
     return `0x${ptr.toString(16).padStart(8, '0')}`;
   }
 
-var stackRestore = (val) => __emscripten_stack_restore(val);
+const stackRestore = (val) => __emscripten_stack_restore(val);
 
-var stackSave = () => _emscripten_stack_get_current();
+const stackSave = () => _emscripten_stack_get_current();
 
 var warnOnce = (text) => {
     warnOnce.shown ||= {};
@@ -844,7 +844,7 @@ Module['FS_createPreloadedFile'] = FS.createPreloadedFile;
   assert(typeof Module['wasmMemory'] === 'undefined', 'Use of `wasmMemory` detected.  Use -sIMPORTED_MEMORY to define wasmMemory externally');
   assert(typeof Module['INITIAL_MEMORY'] === 'undefined', 'Detected runtime INITIAL_MEMORY setting.  Use -sIMPORTED_MEMORY to define wasmMemory dynamically');
 
-  var preInit = Module['preInit'];
+  let preInit = Module['preInit'];
   if (preInit) {
     if (typeof preInit === 'function') Module['preInit'] = preInit = [preInit];
     // Written as a loop so that preInit functions that themselves add more
@@ -857,7 +857,7 @@ Module['FS_createPreloadedFile'] = FS.createPreloadedFile;
 }
 
 // Begin runtime exports
-var missingLibrarySymbols = [
+const missingLibrarySymbols = [
 'writeI53ToI64',
 'writeI53ToI64Clamped',
 'writeI53ToI64Signaling',
@@ -1053,7 +1053,7 @@ var missingLibrarySymbols = [
 ];
 missingLibrarySymbols.forEach(missingLibrarySymbol)
 
-var unexportedSymbols = [
+const unexportedSymbols = [
 'run',
 'out',
 'err',
@@ -1283,17 +1283,17 @@ function checkIncomingModuleAPI() {
 }
 
 // Imports from the Wasm binary.
-var _fflush = makeInvalidEarlyAccess('_fflush');
-var _setThrew = makeInvalidEarlyAccess('_setThrew');
-var _emscripten_stack_init = makeInvalidEarlyAccess('_emscripten_stack_init');
-var _emscripten_stack_get_free = makeInvalidEarlyAccess('_emscripten_stack_get_free');
-var _emscripten_stack_get_base = makeInvalidEarlyAccess('_emscripten_stack_get_base');
+let _fflush = makeInvalidEarlyAccess('_fflush');
+let _setThrew = makeInvalidEarlyAccess('_setThrew');
+let _emscripten_stack_init = makeInvalidEarlyAccess('_emscripten_stack_init');
+let _emscripten_stack_get_free = makeInvalidEarlyAccess('_emscripten_stack_get_free');
+let _emscripten_stack_get_base = makeInvalidEarlyAccess('_emscripten_stack_get_base');
 var _emscripten_stack_get_end = makeInvalidEarlyAccess('_emscripten_stack_get_end');
 var __emscripten_stack_restore = makeInvalidEarlyAccess('__emscripten_stack_restore');
-var __emscripten_stack_alloc = makeInvalidEarlyAccess('__emscripten_stack_alloc');
+let __emscripten_stack_alloc = makeInvalidEarlyAccess('__emscripten_stack_alloc');
 var _emscripten_stack_get_current = makeInvalidEarlyAccess('_emscripten_stack_get_current');
-var memory = makeInvalidEarlyAccess('memory');
-var __indirect_function_table = makeInvalidEarlyAccess('__indirect_function_table');
+let memory = makeInvalidEarlyAccess('memory');
+let __indirect_function_table = makeInvalidEarlyAccess('__indirect_function_table');
 var wasmMemory = makeInvalidEarlyAccess('wasmMemory');
 
 function assignWasmExports(wasmExports) {
@@ -1329,7 +1329,7 @@ var wasmImports = {
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
 
-var calledRun;
+let calledRun;
 
 function stackCheckInit() {
   // This is normally called automatically during __wasm_call_ctors but need to
@@ -1348,7 +1348,7 @@ async function run() {
 
   preRun();
 
-  var setStatus = Module['setStatus'];
+  const setStatus = Module['setStatus'];
   if (setStatus) {
     setStatus('Running...');
     // Yield to the event loop to allow the browser to paint "Running..."
@@ -1381,9 +1381,9 @@ function checkUnflushedContent() {
   // How we flush the streams depends on whether we are in SYSCALLS_REQUIRE_FILESYSTEM=0
   // mode (which has its own special function for this; otherwise, all
   // the code is inside libc)
-  var oldOut = out;
-  var oldErr = err;
-  var has = false;
+  const oldOut = out;
+  const oldErr = err;
+  let has = false;
   out = err = (x) => {
     has = true;
   }

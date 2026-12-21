@@ -20,7 +20,7 @@ if (typeof HTMLElement != 'undefined') {
 
 // This one was a little bit more difficult to get working right but I tested most values like numbers, null, true, false, undefined and it all gave the same results as the Array.fill method in Chrome does so I expect this polyfill to work the same for my applications.
 if(!Array.prototype.fill) Array.prototype.fill = function(value, from, to){
-    for (/*let*/var index = typeof from != 'undefined' ? Number(from) : 0; index < Number(typeof to != 'undefined' ? to : this.length); index++) this[index] = value;
+    for (/*let*/let index = typeof from != 'undefined' ? Number(from) : 0; index < Number(typeof to != 'undefined' ? to : this.length); index++) this[index] = value;
     return this;
 };
 
@@ -47,8 +47,8 @@ if (typeof Object.create != "function") Object.create = proto => {
 };
 
 if (typeof Object.keys != "function") Object.keys = obj => {
-	var keys = [];
-	var key;
+	const keys = [];
+	let key;
 	if (obj === null || (typeof obj !== "object" && typeof obj !== "function")) throw new TypeError("Object.keys called on non-object");
 	for (key in obj) if (Object.prototype.hasOwnProperty.call(obj, key)) keys.push(key);
 	return keys;
@@ -56,11 +56,11 @@ if (typeof Object.keys != "function") Object.keys = obj => {
 
 if (typeof Object.assign != "function") Object.assign = function (target) {
     if (target == null) throw new TypeError("Cannot convert undefined or null to object");
-    var to = Object(target);
-    for (var i = 1; i < arguments.length; i++) {
-        var source = arguments[i];
+    const to = Object(target);
+    for (let i = 1; i < arguments.length; i++) {
+        const source = arguments[i];
         if (source == null) continue;
-        for (var key in source) if (Object.prototype.hasOwnProperty.call(source, key)) to[key] = source[key];
+        for (const key in source) if (Object.prototype.hasOwnProperty.call(source, key)) to[key] = source[key];
     }
     return to;
 };
@@ -70,15 +70,15 @@ if (typeof Object.assign != "function") Object.assign = function (target) {
  * @param {(value: T, key: number, array: T[]) => void} callbackfn 
  * @param {any} thisArg
  */
-var forEachIndexed = function(callbackfn, thisArg) {
-    for (var i = 0; i < this.length; ++i) callbackfn.call(thisArg, this[i], i, this);
+const forEachIndexed = function(callbackfn, thisArg) {
+    for (let i = 0; i < this.length; ++i) callbackfn.call(thisArg, this[i], i, this);
 };
 
 
 // Deze is niet volledig, ik moet nog de thisArguments toevoegen, wat ook afhangt van de stricte modus. Ik gebruik hier wel hasOwnProperty om te verifiëren dat we geen sleutels binnen krijgen die niet in ons object bestaan (gebeurt normaal niet).
 if(!Array.prototype.forEach) Array.prototype.forEach = forEachIndexed;
 // IE9 does not expose a global NodeList constructor, so only patch it when it exists.
-var nodeListPrototype = typeof NodeList != "undefined" ? NodeList.prototype : null;
+const nodeListPrototype = typeof NodeList != "undefined" ? NodeList.prototype : null;
 if (nodeListPrototype && !nodeListPrototype.forEach) nodeListPrototype.forEach = forEachIndexed;
 
 if (!(document.documentMode && document.documentMode < 9))
@@ -104,11 +104,11 @@ if (!document.querySelectorAll) document.querySelectorAll = selector => document
 
 if (!document.querySelector) document.querySelector = selector => document.querySelectorAll(selector)[0]
 
-var getElementsByClassName = () => (function(className) {
-    var results = [];
-    var all = this.getElementsByTagName('*');
-    var pattern = new RegExp(`(^|\\s)${className}(\\s|$)`);
-    for (var i = 0; i < all.length; i++) {
+const getElementsByClassName = () => (function(className) {
+    const results = [];
+    const all = this.getElementsByTagName('*');
+    const pattern = new RegExp(`(^|\\s)${className}(\\s|$)`);
+    for (let i = 0; i < all.length; i++) {
         if (pattern.test(all[i].className)) results.push(all[i]);
     }
     return results;
@@ -124,10 +124,10 @@ if (typeof Document != 'undefined' && Document.prototype && !Document.prototype.
 
 if (typeof Element != 'undefined' && !Element.prototype.getElementsByClassName) {
     Element.prototype.getElementsByClassName = function(className) {
-        var results = [];
-        var all = this.getElementsByTagName('*');
-        var pattern = new RegExp(`(^|\\s)${className}(\\s|$)`);
-        for (var i = 0; i < all.length; i++) {
+        const results = [];
+        const all = this.getElementsByTagName('*');
+        const pattern = new RegExp(`(^|\\s)${className}(\\s|$)`);
+        for (let i = 0; i < all.length; i++) {
             if (pattern.test(all[i].className)) results.push(all[i]);
         }
         return results;
@@ -138,12 +138,12 @@ if (typeof Element != 'undefined' && !Element.prototype.getElementsByClassName) 
 
 // Function.prototype.bind =
 if (!Function.prototype.bind) Function.prototype.bind = function(thisArg) {
-    var fn = this;
-    var slice = Array.prototype.slice;
-    var args = slice.call(arguments, 1);
+    const fn = this;
+    const slice = Array.prototype.slice;
+    const args = slice.call(arguments, 1);
 
     return function() {
-      var finalArgs = args.concat(slice.call(arguments));
+      const finalArgs = args.concat(slice.call(arguments));
       return fn.apply(thisArg, finalArgs);
     };  
   };
@@ -174,20 +174,20 @@ try {
 if (typeof HTMLElement != 'undefined' && !("classList" in document.documentElement)) {
     Object.defineProperty(HTMLElement.prototype, "classList", {
         get() {
-            var self = this;
+            const self = this;
             
             function getClassesArray() {
                 return self.className.split(" ").filter(value => value.length > 0);
             }
 
-            var api = {
+            const api = {
                 add(className) {
                     if (!api.contains(className)) {
                         self.className += (self.className ? " " : "") + className;
                     }
                 },
                 remove(className) {
-                    var reg = new RegExp(`(\\s|^)${className}(\\s|$)`);
+                    const reg = new RegExp(`(\\s|^)${className}(\\s|$)`);
                     self.className = self.className.replace(reg, ' ').replace(/^\s+|\s+$/g, "");
                 },
                 contains(className) {
@@ -233,14 +233,14 @@ if (!Array.prototype.find) {
 }
 
 var find = function(callback) {
-    for (var index in this) if (this.hasOwnProperty(index) && callback(this[index], index, this)) return this[index];
+    for (const index in this) if (this.hasOwnProperty(index) && callback(this[index], index, this)) return this[index];
 };
 
 if (!Array.prototype.indexOf) {
 	Array.prototype.indexOf = function (searchElement, fromIndex) {
-		var len = this.length >>> 0;
-		var n = fromIndex | 0;
-		var k;
+		const len = this.length >>> 0;
+		const n = fromIndex | 0;
+		let k;
 		if (len === 0) return -1;
 		if (n >= len) return -1;
 		k = Math.max(n >= 0 ? n : len - Math.abs(n), 0);
@@ -260,23 +260,23 @@ if (!navigator.getUserMedia) navigator.getUserMedia = navigator.webkitGetUserMed
 // I tested this one with "String.prototype.repeat.bind("hey", 2)()", this gives me the same result with polyfill as the native code!
 if (!String.prototype.repeat) String.prototype.repeat = function (e) {
     if (typeof this == 'undefined') throw new TypeError("String.prototype.repeat called on null or undefined"); // To correspond to String.prototype.repeat.bind(null, undefined)() in Google Chrome
-    /*let*/var result = "";
-    for (/*let*/var i = 0; i < e; i++) result += this;
+    /*let*/let result = "";
+    for (/*let*/let i = 0; i < e; i++) result += this;
     return result;
 }
 
 if (typeof URLSearchParams == "undefined") {
     window.URLSearchParams = function (search) {
-        /*const*/var items = search.replace("?", "").split("&");
+        /*const*/const items = search.replace("?", "").split("&");
         // /*const*/var kv = items[0].split("=");
         // /*const*/var key = kv[0], value = kv[1];
         this._data = new Map();
-        /*const*/var self = this;
+        /*const*/const self = this;
         items.forEach(item => {
-            /*const*/var kv = item.split("=");
+            /*const*/const kv = item.split("=");
             if (kv.length != 2) return;
-            /*const*/var key = kv[0];
-            /*const*/var value = kv[1];
+            /*const*/const key = kv[0];
+            /*const*/const value = kv[1];
 
             self._data.set(key, value);
         });
@@ -320,10 +320,10 @@ if (!document.elementsFromPoint) document.elementsFromPoint = point => {
 }
 
 if (typeof Array.from != "function") {
-    var arrayFromPolyfill = arrayLike => {
-        var newArray = [];
+    const arrayFromPolyfill = arrayLike => {
+        const newArray = [];
         if (!arrayLike || typeof arrayLike.length != "number") return newArray;
-        for (var i = 0; i < arrayLike.length; i++) newArray.push(arrayLike[i]);
+        for (let i = 0; i < arrayLike.length; i++) newArray.push(arrayLike[i]);
         return newArray;
     };
 
@@ -341,13 +341,13 @@ if (typeof Array.from != "function") {
 }
 
 (() => {
-    var lastTime = 0;
+    let lastTime = 0;
 
     if (!window.requestAnimationFrame) window.requestAnimationFrame = (callback, element) => {
-        var currTime = new Date().getTime();
-        var fps = 60;
-        var timeToCall = Math.max(0, 1000/fps - (currTime - lastTime));
-        var id = window.setTimeout(() => { callback(currTime + timeToCall); }, timeToCall);
+        const currTime = new Date().getTime();
+        const fps = 60;
+        const timeToCall = Math.max(0, 1000/fps - (currTime - lastTime));
+        const id = window.setTimeout(() => { callback(currTime + timeToCall); }, timeToCall);
         lastTime = currTime + timeToCall;
         return id;
     };
@@ -357,9 +357,9 @@ if (typeof Array.from != "function") {
     if (typeof window.Promise === 'function')
       return;
 
-    var PENDING = 0;
-    var FULFILLED = 1;
-    var REJECTED = 2;
+    const PENDING = 0;
+    const FULFILLED = 1;
+    const REJECTED = 2;
 
     class ES3Promise {
         constructor(executor) {
@@ -367,15 +367,15 @@ if (typeof Array.from != "function") {
             throw new TypeError('Promise resolver is geen functie');
           }
 
-          var self = this;
+          const self = this;
           self._state = PENDING;
           self._value = undefined;
           self._deferreds = [];
 
-          var resolve = newValue => {
+          const resolve = newValue => {
             try {
               if (newValue && (typeof newValue == 'object' || typeof newValue == 'function')) {
-                var then = newValue.then;
+                const then = newValue.then;
                 if (typeof then == 'function') {
                   then.call(newValue, resolve, reject);
                   return;
@@ -406,13 +406,13 @@ if (typeof Array.from != "function") {
         }
 
         _handleDeferreds() {
-          var self = this;
+          const self = this;
           if (self._state === PENDING) return;
 
           setTimeout(() => {
             while (self._deferreds.length > 0) {
-              var deferred = self._deferreds.shift(); 
-              var callback = self._state === FULFILLED ? deferred.onFulfilled : deferred.onRejected;
+              const deferred = self._deferreds.shift(); 
+              const callback = self._state === FULFILLED ? deferred.onFulfilled : deferred.onRejected;
 
               if (typeof callback != 'function') {
                 if (self._state === FULFILLED) {
@@ -424,7 +424,7 @@ if (typeof Array.from != "function") {
               }
 
               try {
-                var ret = callback(self._value);
+                const ret = callback(self._value);
                 deferred.resolve(ret);
               } catch (err) {
                 deferred.reject(err);
@@ -447,7 +447,7 @@ if (typeof Array.from != "function") {
     }
 
     ES3Promise.prototype['then'] = function (onFulfilled, onRejected) {
-      var self = this;
+      const self = this;
       return new ES3Promise((resolve, reject) => {
         self._deferreds.push({
           onFulfilled,
@@ -503,11 +503,11 @@ if (typeof Array.from != "function") {
 	}
 
 	function addEventListenerPolyfill(type, handler) {
-		var element = this;
+		const element = this;
 		if (!element._events) element._events = {};
 		if (!element._events[type]) element._events[type] = [];
 
-		var wrapper = createCustomEvent(element, type, handler);
+		const wrapper = createCustomEvent(element, type, handler);
 		element._events[type].push({ original: handler, wrapper });
 
 		if (element.attachEvent) {
@@ -516,11 +516,11 @@ if (typeof Array.from != "function") {
 	}
 
 	function removeEventListenerPolyfill(type, handler) {
-		var element = this;
+		const element = this;
 		if (!element._events || !element._events[type]) return;
 
-		var list = element._events[type];
-		for (var i = 0; i < list.length; i++) {
+		const list = element._events[type];
+		for (let i = 0; i < list.length; i++) {
 			if (list[i].original === handler) {
 				if (element.detachEvent) {
 					element.detachEvent(`on${type}`, list[i].wrapper);
@@ -532,12 +532,12 @@ if (typeof Array.from != "function") {
 	}
 
 	// Apply polyfill globally to Element, Document, and Window
-	var targets = [win, doc];
+	const targets = [win, doc];
 	if (typeof Element !== "undefined") targets.push(Element.prototype);
 	if (typeof HTMLDocument !== "undefined") targets.push(HTMLDocument.prototype);
 	if (typeof HTMLDocument !== "undefined") targets.push(HTMLDocument.prototype);
 
-	for (var i = 0; i < targets.length; i++) {
+	for (let i = 0; i < targets.length; i++) {
 		if (targets[i]) {
 			targets[i].addEventListener = addEventListenerPolyfill;
 			targets[i].removeEventListener = removeEventListenerPolyfill;
@@ -561,7 +561,7 @@ if (typeof Array.from != "function") {
 
     if (window.addEventListener) return;
 
-    var patch = target => {
+    const patch = target => {
         if (!target) return;
 
         if (!target._ieListeners) {
@@ -569,11 +569,11 @@ if (typeof Array.from != "function") {
         }
 
         target.addEventListener = function (type, listener) {
-            var self = this;
-            var eventType = `on${type}`;
+            const self = this;
+            const eventType = `on${type}`;
 
-            var wrapped = () => {
-                var event = window.event;
+            const wrapped = () => {
+                const event = window.event;
 
                 if (!event.target) {
                     event.target = event.srcElement;
@@ -611,12 +611,12 @@ if (typeof Array.from != "function") {
         };
 
         target.removeEventListener = function (type, listener) {
-            var eventType = `on${type}`;
+            const eventType = `on${type}`;
 
             if (!this._ieListeners) return;
 
-            for (var i = 0; i < this._ieListeners.length; i++) {
-                var item = this._ieListeners[i];
+            for (let i = 0; i < this._ieListeners.length; i++) {
+                const item = this._ieListeners[i];
 
                 if (item.type === type && item.original === listener) {
                     this.detachEvent(eventType, item.wrapped);
@@ -639,13 +639,13 @@ if (typeof Array.from != "function") {
         return; // already supported
     }
 
-    var getRect = el => {
-        var x = 0;
-        var y = 0;
-        var w = el.offsetWidth || 0;
-        var h = el.offsetHeight || 0;
+    const getRect = el => {
+        let x = 0;
+        let y = 0;
+        const w = el.offsetWidth || 0;
+        const h = el.offsetHeight || 0;
 
-        var node = el;
+        let node = el;
 
         while (node) {
             x += node.offsetLeft || 0;
@@ -674,7 +674,7 @@ if (typeof window.HTMLInputElement == "undefined") window.HTMLInputElement = Ele
 if (typeof window.HTMLTemplateElement == "undefined") window.HTMLTemplateElement = () => {};
 
 // IE / HTA settings storage. Settings.js falls back to this when localStorage is missing.
-var STORAGE_FILE = "app_storage.json";
+const STORAGE_FILE = "app_storage.json";
 
 (() => {
 	try {
@@ -686,14 +686,14 @@ var STORAGE_FILE = "app_storage.json";
 
             /** @param {string} key @param {*} value */
             setItem(key, value) {
-                var data = {};
+                let data = {};
                 if (this.fso.FileExists(STORAGE_FILE)) try {
-                    var readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
+                    const readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
                     data = JSON.parse(readFile.ReadAll());
                     readFile.Close();
                 } catch (e) { data = {}; }
                 data[key] = value;
-                var writeFile = this.fso.OpenTextFile(STORAGE_FILE, 2, true);
+                const writeFile = this.fso.OpenTextFile(STORAGE_FILE, 2, true);
                 writeFile.Write(JSON.stringify(data));
                 writeFile.Close();
             }
@@ -701,8 +701,8 @@ var STORAGE_FILE = "app_storage.json";
             getItem(key) {
                 if (!this.fso.FileExists(STORAGE_FILE)) return null;
                 try {
-                    var readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
-                    var data = JSON.parse(readFile.ReadAll());
+                    const readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
+                    const data = JSON.parse(readFile.ReadAll());
                     readFile.Close();
                     return data[key] !== undefined ? data[key] : null;
                 } catch (e) {
@@ -730,17 +730,17 @@ var STORAGE_FILE = "app_storage.json";
 (() => {
     if (typeof window.BroadcastChannel !== "undefined") return;
 
-    var instances = [];
-    var originId = String(new Date().getTime()) + String(Math.random()).slice(2);
-    var counter = 0;
-    var KEY_PREFIX = "__lvbc__";
+    const instances = [];
+    const originId = String(new Date().getTime()) + String(Math.random()).slice(2);
+    let counter = 0;
+    const KEY_PREFIX = "__lvbc__";
 
-    var clone = value => {
+    const clone = value => {
 		if (value === null || typeof value !== "object") return value;
 		try { return JSON.parse(JSON.stringify(value)); } catch (ex) { return null; }
 	};
 
-    var deliver = (channel, data) => {
+    const deliver = (channel, data) => {
 		if (channel.closed || typeof channel.onmessage !== "function") return;
 		channel.onmessage({ type: "message", data: clone(data), target: channel });
 	};
@@ -758,8 +758,8 @@ var STORAGE_FILE = "app_storage.json";
 
         postMessage(message) {
             if (this.closed) return;
-            var i;
-            var other;
+            let i;
+            let other;
             // Same document: hand the message straight to the other channels on this name.
             for (i = 0; i < instances.length; i++) {
                 other = instances[i];
@@ -774,20 +774,20 @@ var STORAGE_FILE = "app_storage.json";
 
         close() {
             this.closed = true;
-            var index = instances.indexOf(this);
+            const index = instances.indexOf(this);
             if (index > -1) instances.splice(index, 1);
         }
     }
 
-    var onStorageEvent = ev => {
+    const onStorageEvent = ev => {
 		if (!ev || !ev.key || ev.key.indexOf(KEY_PREFIX) !== 0 || ev.newValue == null) return;
-		var name = ev.key.slice(KEY_PREFIX.length);
-		var payload;
+		const name = ev.key.slice(KEY_PREFIX.length);
+		let payload;
 		try { payload = JSON.parse(ev.newValue); } catch (ex) { return; }
 		if (!payload || payload.id === originId) return;
-		for (var i = 0; i < instances.length; i++)
+		for (let i = 0; i < instances.length; i++)
 			if (!instances[i].closed && instances[i].name === name) deliver(instances[i], payload.data);
-	}
+	};
 
     if (window.addEventListener) window.addEventListener("storage", onStorageEvent, false);
 	else if (window.attachEvent) window.attachEvent("onstorage", onStorageEvent);
@@ -827,7 +827,7 @@ if (typeof Event !== "undefined" && Event.prototype) {
 	if (typeof doc.hasFocus === "function") return; // Native support exists
 
 	// Track document focus state manually
-	var isFocused = true;
+	let isFocused = true;
 
 	function onFocus() {
 		isFocused = true;
@@ -862,7 +862,7 @@ if (typeof Event !== "undefined" && Event.prototype) {
 if (!Array.prototype.find) {
 	/** @param {Parameters<typeof Array.prototype.find>[0]} predicate */
 	Array.prototype.find = function (predicate) {
-		for (var i = 0; i < this.length; i++) {
+		for (let i = 0; i < this.length; i++) {
 			if (predicate(this[i], i, this)) {
 				return this[i];
 			}

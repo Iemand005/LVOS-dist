@@ -14,12 +14,12 @@ class WindowTweaker {
     }
 
     syncFaces() {
-        var flipper = this.flipper;
+        const flipper = this.flipper;
         if (flipper) flipper.classList.toggle("flipped", this.flipped === true);
     }
 
     flip() {
-        var flipper = this.flipper;
+        const flipper = this.flipper;
         if (!flipper) return;
         this.flipped = !this.flipped;
         this.syncFaces();
@@ -27,17 +27,17 @@ class WindowTweaker {
 
     /** @param {HTMLElement} back */
     buildBackface(back) {
-        var dialog = this.dialog;
-        var self = this;
-        var os = window.os;
+        const dialog = this.dialog;
+        const self = this;
+        const os = window.os;
 
         back.innerHTML = "";
 
-        var title = document.createElement("h2");
+        const title = document.createElement("h2");
         title.textContent = "Window Tweaker";
         back.appendChild(title);
 
-        var hint = document.createElement("p");
+        const hint = document.createElement("p");
         hint.textContent = "Configure this window's properties. Flip back with the title bar button.";
         back.appendChild(hint);
 
@@ -57,7 +57,7 @@ class WindowTweaker {
 
         /** @param {string} label @param {()=>number} get @param {(v:number)=>void} set @param {number} [min] @param {number} [max] @param {number} [step] @param {"number"|"range"} [type] */
         function numItem(label, get, set, min, max, step, type) {
-            var value = Number(get());
+            const value = Number(get());
             return {
                 label,
                 type: type || "number",
@@ -79,7 +79,7 @@ class WindowTweaker {
 
         /** @param {string} label @param {string} prop */
         function textItem(label, prop) {
-            var value = dialog[prop];
+            const value = dialog[prop];
             return {
                 label,
                 type: "text",
@@ -88,7 +88,7 @@ class WindowTweaker {
             };
         }
 
-        var builder = os && os.to ? os.to(back) : null;
+        const builder = os && os.to ? os.to(back) : null;
         if (!builder) return;
 
         builder.addHeader("State");
@@ -149,10 +149,10 @@ if (window.windowManager) window.windowManager.registerExtension({
 	stylesheet: "./Scripts/Extensions/styles/WindowTweaker.css",
 	enabled: true,
 	onWindowLaunch(dialog) {
-		var tb = dialog.titleBar;
-		var windowTweaker = new WindowTweaker(dialog);
+		const tb = dialog.titleBar;
+		const windowTweaker = new WindowTweaker(dialog);
 		if (tb) {
-			var btn = document.createElement("button");
+			const btn = document.createElement("button");
 			btn.className = "window-tweaker-button";
 			btn.type = "button";
 			btn.title = "Window Tweaker";
@@ -163,7 +163,7 @@ if (window.windowManager) window.windowManager.registerExtension({
 			btn.onclick = () => {
 				windowTweaker.flip();
 			};
-			var buttons = tb.getElementsByClassName("window-buttons")[0];
+			const buttons = tb.getElementsByClassName("window-buttons")[0];
 			if (buttons) {
 				buttons.insertBefore(btn, buttons.firstChild);
 			} else {
@@ -171,24 +171,24 @@ if (window.windowManager) window.windowManager.registerExtension({
 			}
 		}
 		// UIB
-		var body = dialog.body;
-		var content = dialog.content;
+		const body = dialog.body;
+		const content = dialog.content;
 		if (body && content) {
 			// 3D container: perspective lives on the parent of the rotated element.
 			body.classList.add("window-tweaker-3d-body");
 
 			// Flipper is the single element that rotates (matches the working pattern).
-			var flipper = document.createElement("div");
+			const flipper = document.createElement("div");
 			flipper.className = "window-tweaker-flipper";
 
 			// Front face: holds the window's real content. Kept in-flow so the
 			// flipper/body retains its size.
-			var front = document.createElement("div");
+			const front = document.createElement("div");
 			front.className = "window-tweaker-front";
 			while (body.firstChild) front.appendChild(body.firstChild);
 
 			// Back face: pre-rotated so it faces backward; visible when flipper flips.
-			var back = document.createElement("section");
+			const back = document.createElement("section");
 			back.className = "window-tweaker-back";
 
 			flipper.appendChild(front);

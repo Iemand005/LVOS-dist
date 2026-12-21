@@ -14,11 +14,11 @@ class ElementPicker {
         this.hovered = null;
         this.prevOutline = '';
 
-        var self = this;
+        const self = this;
      
         /** @param {Event} e */
         this.onMove = function(e) {
-            var el = e.target;
+            const el = e.target;
             if (!(el instanceof HTMLElement)) return;
             if (options.onMove && options.onMove.call(self, el)) return;
             this.highlight(el);
@@ -30,7 +30,7 @@ class ElementPicker {
     }
 
     register() {
-        var self = this;
+        const self = this;
         document.addEventListener('keydown', e => {
             if (e.shiftKey && e.key.toLowerCase() === 's') {
                 e.preventDefault();

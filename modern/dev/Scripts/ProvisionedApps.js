@@ -7,7 +7,7 @@ var dockAppList = document.getElementById("dockapplist");
 
 /** @param {string} id @returns {Application|null} */
 function findAppById(id) {
-	for (var i = 0; i < applications.length; i++) if (applications[i] && applications[i].id === id) return applications[i];
+	for (let i = 0; i < applications.length; i++) if (applications[i] && applications[i].id === id) return applications[i];
 
 	return null;
 }
@@ -20,7 +20,7 @@ function dockDialog(dialog, pinned) {
 		if (pinned) dialog._pinnedTaskbar = true;
 		return;
 	}
-	var btn = dialog.createOpenButton();
+	const btn = dialog.createOpenButton();
 	dialog._taskbarButton = btn;
 	if (pinned) dialog._pinnedTaskbar = true;
 	dockAppList.appendChild(btn);
@@ -38,15 +38,15 @@ function undockDialog(dialog) {
 
 // Keep the taskbar in sync with open windows: dock on launch/open, undock on close.
 if (typeof Dialog !== "undefined") {
-	var _originalDialogLaunch = Dialog.prototype.launch;
+	const _originalDialogLaunch = Dialog.prototype.launch;
 	Dialog.prototype.launch = function(...args) {
-		var result = _originalDialogLaunch.apply(this, args);
+		const result = _originalDialogLaunch.apply(this, args);
 		dockDialog(this);
 		return result;
 	};
-	var _originalDialogToggleOpen = Dialog.prototype.toggleOpen;
+	const _originalDialogToggleOpen = Dialog.prototype.toggleOpen;
 	Dialog.prototype.toggleOpen = function(forceOpen, kill) {
-		var result = _originalDialogToggleOpen.apply(this, arguments);
+		const result = _originalDialogToggleOpen.apply(this, arguments);
 		if (forceOpen) dockDialog(this);
 		else undockDialog(this);
 		return result;
@@ -161,15 +161,15 @@ function initApps() {
 
 		if (dockAppList) {
 			['browser', 'console', 'music'].forEach(id => {
-				var app = findAppById(id);
+				let app = findAppById(id);
 				if (!app && typeof appManager !== 'undefined' && appManager.getApp) app = appManager.getApp(id);
 				if (!app && id === 'console') {
-					var consoleElement = document.getElementById('console');
+					const consoleElement = document.getElementById('console');
 					if (consoleElement && windowManager.createAppFromElement) app = windowManager.createAppFromElement(consoleElement);
 				}
 				if (!app) return;
 				if (!windowManager.windows[id]) windowManager.launchApp(app);
-				var dialog = windowManager.windows[id];
+				const dialog = windowManager.windows[id];
 				if (dialog) { dialog._pinnedTaskbar = true; dockDialog(dialog, true); }
 			});
 		}

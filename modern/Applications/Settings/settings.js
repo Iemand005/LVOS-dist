@@ -1,20 +1,20 @@
 
 Loader.onVulpOS(os => {
-	var content = document.getElementById("content");
-	var root = document.getElementById("root");
+	const content = document.getElementById("content");
+	const root = document.getElementById("root");
 	if (!content || !root || !os || !os.settings) return;
 
-	var api = os.settings;
-	var navButtons = [];
+	const api = os.settings;
+	let navButtons = [];
 
 	function refresh() {
-		var current = api.getState();
-		var colorInputs = content.querySelectorAll('input[type="color"]');
+		const current = api.getState();
+		const colorInputs = content.querySelectorAll('input[type="color"]');
 		if (colorInputs[0]) colorInputs[0].value = current.color || "#000000";
 		if (colorInputs[1]) colorInputs[1].value = current.accentColor || "#000000";
 	}
 
-	var THEME_LABELS = {
+	const THEME_LABELS = {
 		"default-theme": "Default",
 		"blur": "Blur",
 		"flippy": "Flippy",
@@ -30,8 +30,8 @@ Loader.onVulpOS(os => {
 		"windows-95": "Windows 95"
 	};
 
-	var themeIds = api.THEMES || Object.keys(THEME_LABELS);
-	var themeOptions = [{ value: "", label: "None" }];
+	const themeIds = api.THEMES || Object.keys(THEME_LABELS);
+	const themeOptions = [{ value: "", label: "None" }];
 	Object.keys(THEME_LABELS).forEach(id => {
 		if (themeIds.includes(id)) themeOptions.push({ value: id, label: THEME_LABELS[id] });
 	});
@@ -45,9 +45,9 @@ Loader.onVulpOS(os => {
 	}
 
 	function makePage(description) {
-		var builder = os.newTag();
+		const builder = os.newTag();
 		builder.container.className = "settings-page";
-		var intro = document.createElement("p");
+		const intro = document.createElement("p");
 		intro.className = "page-intro";
 		intro.textContent = description;
 		builder.container.appendChild(intro);
@@ -59,13 +59,13 @@ Loader.onVulpOS(os => {
 	}
 
 	// Keep the tab buttons in the sidebar and the pages in the content pane.
-	var tabs = new os.ui.TabScroller(null, true);
+	const tabs = new os.ui.TabScroller(null, true);
 	root.appendChild(tabs.buttonHeader);
 	content.appendChild(tabs.element);
 
-	var state = os.settings.getState();
+	const state = os.settings.getState();
 	
-	var appearance = makePage("Make the desktop and its windows feel like yours. Changes apply instantly.");
+	const appearance = makePage("Make the desktop and its windows feel like yours. Changes apply instantly.");
 	addSection(appearance, "Theme", [
 		selectItem("Theme", state.theme, themeOptions, api.setTheme),
 		{ label: "Colour debug", state: state.colorDebug, onInput: api.toggleColorDebug },
@@ -80,16 +80,16 @@ Loader.onVulpOS(os => {
 			onInput(value) { api.setBorderSize(value); } }
 	]);
 
-	var wallpaper = makePage("Choose a live background, one of the built-in wallpapers, or your own image.");
+	const wallpaper = makePage("Choose a live background, one of the built-in wallpapers, or your own image.");
 	addSection(wallpaper, "Desktop background", [
 		selectItem("Wallpaper", state.wallpaper, state.wallpaperOptions, value => {
 			api.setWallpaper(value);
 			refresh();
 		}),
 		{ label: "Choose image…", fileInput: true, accept: "image/*", onFiles(files) {
-			var file = files && files[0];
+			const file = files && files[0];
 			if (!file) return;
-			var reader = new FileReader();
+			const reader = new FileReader();
 			reader.onload = event => {
 				if (event.target) api.applyWallpaperDataUrl(String(event.target.result));
 				refresh();
@@ -98,7 +98,7 @@ Loader.onVulpOS(os => {
 		} }
 	]);
 
-	var apps = makePage("Manage the apps that ship with VulpOS and add your own from the web.");
+	const apps = makePage("Manage the apps that ship with VulpOS and add your own from the web.");
 	addSection(apps, "Extensions", (os.wm.extensions || []).map(extension => ({
         label: extension.name,
         state: extension.enabled || false,
@@ -107,23 +107,23 @@ Loader.onVulpOS(os => {
 			os.wm.toggleExtensionEnabled(extension, enabled);
 		}
     })));
-	var installUrl = "";
-	var installSection = addSection(apps, "Install an app", [
+	let installUrl = "";
+	const installSection = addSection(apps, "Install an app", [
 		{ label: "App URL", value: "", type: "url", live: true, placeholder: "https://example.com",
 			onInput(value) { installUrl = String(value || ""); } },
 		{ label: "Install", onClick() { install(false); } },
 		{ label: "Install proxied", onClick() { install(true); } }
 	]);
-	var urlInput = installSection.container.querySelector("input[type=url]");
+	const urlInput = installSection.container.querySelector("input[type=url]");
 	function install(useProxy) {
-		var value = urlInput ? urlInput.value : installUrl;
+		const value = urlInput ? urlInput.value : installUrl;
 		if (!String(value || "").trim()) return;
 		api.installApp(value, useProxy);
 		installUrl = "";
 		if (urlInput) urlInput.value = "";
 	}
 
-	var advanced = makePage("Experimental switches. These are the same flags used by the desktop.");
+	const advanced = makePage("Experimental switches. These are the same flags used by the desktop.");
 	addSection(advanced, "Flags", Object.keys(os.flags).map(key => {
 		if (key.charAt(0) === "_") return undefined;
 		return { label: os.Helpers.formatCamelCase(key), state: os.flags[key] || false, onInput(enabled) {
@@ -131,7 +131,7 @@ Loader.onVulpOS(os => {
 		} };
 	}));
 
-	var pages = [
+	const pages = [
 		{ title: "Appearance", container: appearance.container },
 		{ title: "Wallpaper", container: wallpaper.container },
 		{ title: "Apps", container: apps.container },

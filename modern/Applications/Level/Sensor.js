@@ -3,15 +3,15 @@
 
 
  /** @type {HTMLCanvasElement} */
- var horizon = document.getElementById("horizon");
- var ctx = horizon.getContext('2d');
+ const horizon = document.getElementById("horizon");
+ const ctx = horizon.getContext('2d');
 
- var graphics = new Graphics2D("horizon");
+ const graphics = new Graphics2D("horizon");
 
  function drawHorizon(roll, pitch) {
-   var w = horizon.width;
-   var h = horizon.height;
-   var ctx = graphics.ctx;
+   const w = horizon.width;
+   const h = horizon.height;
+   const ctx = graphics.ctx;
 
    const pixelOffset = pitch * 5;
 
@@ -30,11 +30,11 @@
  }
 
  function handleMotion(e) {
-   var g = e.accelerationIncludingGravity;
+   const g = e.accelerationIncludingGravity;
    if (!g || g.x == null) return;
-   var x = g.x;
-   var y = g.y;
-   var z = g.z;
+   const x = g.x;
+   const y = g.y;
+   const z = g.z;
 
    const pitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * (180 / Math.PI);
    const roll = Math.atan2(x, y) * (180 / Math.PI);

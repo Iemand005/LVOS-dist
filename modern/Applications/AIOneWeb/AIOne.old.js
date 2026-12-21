@@ -17,7 +17,7 @@ class AIOne {
                 "Content-Type": "application/json"
             }
         }).then(response => response.json()).then(result => {
-            var models = result.data;
+            const models = result.data;
             console.log(models);
             callback(models);
         });
@@ -32,7 +32,7 @@ class AIOne {
     streamCompletion(model, messages, onTokenCallback, onDoneCallback) {
         if (!this.apiKey) throw new Error("API Key not defined");
 
-        var bodyData = {
+        const bodyData = {
             "model": model,
             "messages": messages,
             "stream": true
@@ -48,9 +48,9 @@ class AIOne {
         }).then(response => {
             if (!response.body) throw new Error("Streaming not supported by browser response");
             
-            var reader = response.body.getReader();
-            var decoder = new TextDecoder("utf-8");
-            var buffer = "";
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
 
             /** @param {{done:boolean, value?:Uint8Array}} chunkResult @returns {Promise<void>|void} */
             function processChunk(chunkResult) {
@@ -60,12 +60,12 @@ class AIOne {
                 }
 
                 buffer += decoder.decode(chunkResult.value, { stream: true });
-                var lines = buffer.split("\n");
+                const lines = buffer.split("\n");
                 
                 buffer = lines.pop() || "";
 
-                for (var i = 0; i < lines.length; i++) {
-                    var line = lines[i].replace(/^\s+|\s+$/g, "");
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].replace(/^\s+|\s+$/g, "");
                     if (line === "") continue;
                     if (line === "data: [DONE]") {
                         if (onDoneCallback) onDoneCallback();
@@ -73,10 +73,10 @@ class AIOne {
                     }
 
                     if (line.indexOf("data: ") === 0) {
-                        var jsonStr = line.substring(6);
+                        const jsonStr = line.substring(6);
                         try {
-                            var parsed = JSON.parse(jsonStr);
-                            var delta = parsed.choices[0].delta;
+                            const parsed = JSON.parse(jsonStr);
+                            const delta = parsed.choices[0].delta;
                             if (delta && delta.content) {
                                 onTokenCallback(delta.content);
                             }
@@ -96,23 +96,23 @@ class AIOne {
     }
 }
 
-var aiOne = new AIOne("https://openrouter.ai/api/v1");
+const aiOne = new AIOne("https://openrouter.ai/api/v1");
 
 function initAIOne() {
-	var apiForm = document.getElementById("api-form");
-	var apiKeyInput = document.getElementById("api-key-input");
-	var inputForm = document.getElementById("message-form");
-	var messageInput = document.getElementById("message-input");
-	var modelInput = document.getElementById("model-input");
-	var outputDiv = document.getElementById("message-list");
-	var selectedModel = "llama-3.3-70b-versatile";
-	var modelSelect = modelInput instanceof HTMLSelectElement ? modelInput : null;
+	const apiForm = document.getElementById("api-form");
+	const apiKeyInput = document.getElementById("api-key-input");
+	const inputForm = document.getElementById("message-form");
+	const messageInput = document.getElementById("message-input");
+	const modelInput = document.getElementById("model-input");
+	const outputDiv = document.getElementById("message-list");
+	let selectedModel = "llama-3.3-70b-versatile";
+	const modelSelect = modelInput instanceof HTMLSelectElement ? modelInput : null;
 
 	if (!(inputForm instanceof HTMLFormElement)) return;
 	if (!(apiForm instanceof HTMLFormElement)) return;
 
 	if (modelSelect) {
-		var currentModelSelect = modelSelect;
+		const currentModelSelect = modelSelect;
 		currentModelSelect.onchange = () => {
 			selectedModel = currentModelSelect.value;
 		};
@@ -128,21 +128,22 @@ function initAIOne() {
 		aiOne.getModels(models => {
 			console.log("Received models list!!", models);
 			if (modelSelect) {
-				modelSelect.innerHTML = "";
-				for (var i = 0; i < models.length; i++) {
-					var model = models[i];
-					var option = document.createElement("option");
-					var modelId = model && typeof model === "object" && "id" in model ? String(model["id"]) : String(model);
-					option.value = modelId;
-					option.textContent = modelId;
-					modelSelect.appendChild(option);
-				}
-				if (models.length > 0) {
-					var firstModel = models[0];
-					var firstModelId = firstModel && typeof firstModel === "object" && "id" in firstModel ? String(firstModel["id"]) : String(firstModel);
+                modelSelect.innerHTML = "";
+
+                for (const model of models) {
+                    const option = document.createElement("option");
+                    const modelId = model && typeof model === "object" && "id" in model ? String(model["id"]) : String(model);
+                    option.value = modelId;
+                    option.textContent = modelId;
+                    modelSelect.appendChild(option);
+                }
+
+                if (models.length > 0) {
+					const firstModel = models[0];
+					const firstModelId = firstModel && typeof firstModel === "object" && "id" in firstModel ? String(firstModel["id"]) : String(firstModel);
 					selectedModel = modelSelect.value || firstModelId;
 				}
-			}
+            }
 		});
 	};
 
@@ -151,13 +152,13 @@ function initAIOne() {
 		if (!(messageInput instanceof HTMLInputElement)) return;
 		if (!(outputDiv)) return;
 
-		var messageItem = document.createElement("li");
+		const messageItem = document.createElement("li");
 		outputDiv.appendChild(messageItem);
 
 		console.log("Sending message...");
 
-		var prompt = messageInput.value;
-		var messages = [
+		const prompt = messageInput.value;
+		const messages = [
 			{ "role": "user", "content": prompt }
 		];
 

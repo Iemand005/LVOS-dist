@@ -56,16 +56,16 @@ class UI {
      */
     static mountDockControls(container) {
         if (!container) return { startButton: null, clock: null };
-        var startButton = container.querySelector("#start-button");
+        let startButton = container.querySelector("#start-button");
         if (!startButton) {
             startButton = document.createElement("button");
             startButton.id = "start-button";
             startButton.textContent = "Start";
             container.appendChild(startButton);
         }
-        var clock = container.querySelector("#clock");
+        let clock = container.querySelector("#clock");
         if (!clock) {
-            var clockEl = document.createElement("time");
+            const clockEl = document.createElement("time");
             clockEl.setAttribute("is", "odometer-time");
             clockEl.id = "clock";
             container.appendChild(clockEl);
@@ -80,9 +80,9 @@ class UI {
      */
     static mountSettingsButton(container) {
         if (!container) return null;
-        var button = container.querySelector("#settings-button");
+        let button = container.querySelector("#settings-button");
         if (!button) {
-            var btn = document.createElement("button");
+            const btn = document.createElement("button");
             btn.type = "button";
             btn.id = "settings-button";
             btn.textContent = "Settings";
@@ -133,7 +133,7 @@ class Tab {
     /** @param {boolean} asButton */
     createButton(asButton) {
         /** @type {HTMLButtonElement | HTMLAnchorElement | null} */
-        var button = null;
+        let button = null;
         if (asButton) {
             button = document.createElement("button");
         } else {
@@ -198,8 +198,8 @@ class TabScroller {
      * @param {() => void} [onActivate]
      */
     addTab(content, title, onActivate) {
-        var index = this.tabs.length;
-        var tab = new Tab(content, `tab-${index}`);
+        const index = this.tabs.length;
+        const tab = new Tab(content, `tab-${index}`);
         tab.onActivate = onActivate || null;
         if (this.buttonHeader) tab.content.setAttribute("aria-labelledby", `tab-button-${index}`);
         this.tabs.push(tab);
@@ -207,7 +207,7 @@ class TabScroller {
         this.element.appendChild(tab.content);
         
         if (this.buttonHeader) {
-            var button = tab.createButton(true);
+            const button = tab.createButton(true);
             button.id = `tab-button-${index}`;
             button.setAttribute("aria-controls", tab.content.id);
             button.addEventListener("click", () => this.activateTab(index, true));
@@ -219,8 +219,8 @@ class TabScroller {
     }
 
     restoreFromHash() {
-        var hash = window.location.hash.slice(1);
-        var index = this.tabs.findIndex(tab => tab.content.id === hash);
+        const hash = window.location.hash.slice(1);
+        const index = this.tabs.findIndex(tab => tab.content.id === hash);
         if (index >= 0) {
             this.activateTab(index, false, false);
             this.element.scrollLeft = index * this.element.clientWidth;
@@ -230,10 +230,10 @@ class TabScroller {
     }
 
     setupScollHandler() {
-        var self = this;
+        const self = this;
         this.element.addEventListener("scroll", () => {
             if (!self.element.clientWidth || self.tabs.length === 0) return;
-            var index = Math.round(self.element.scrollLeft / self.element.clientWidth);
+            let index = Math.round(self.element.scrollLeft / self.element.clientWidth);
             index = Math.max(0, Math.min(index, self.tabs.length - 1));
             self.activateTab(index, false);
         }, { passive: true });
@@ -241,21 +241,21 @@ class TabScroller {
 
     /** @param {number} index @param {boolean} [scrollToTab] @param {boolean} [updateHash] */
     activateTab(index, scrollToTab, updateHash) {
-        var tab = this.tabs[index];
+        const tab = this.tabs[index];
         if (!tab) return;
 
-        var changed = this.currentTab !== index;
+        const changed = this.currentTab !== index;
         this.currentTab = index;
         this.tabs.forEach((item, itemIndex) => {
             if (!item.button) return;
-            var active = itemIndex === index;
+            const active = itemIndex === index;
             item.button.classList.toggle("active", active);
             item.button.setAttribute("aria-selected", String(active));
             item.button.tabIndex = active ? 0 : -1;
         });
 
         if (this.hashSyncEnabled && updateHash !== false && window.location.hash !== `#${tab.content.id}`) {
-            var url = new URL(window.location.href);
+            const url = new URL(window.location.href);
             url.hash = tab.content.id;
             window.history.replaceState(window.history.state, "", url);
         }
@@ -282,7 +282,7 @@ if (typeof UI !== "undefined") {
 }
 if (typeof window !== "undefined" && window.os) {
 	/** @type {any} */
-	var ui = window.os.ui || (window.os.ui = /** @type {any} */ ({}));
+	const ui = window.os.ui || (window.os.ui = /** @type {any} */ ({}));
 	ui.UI = (typeof UI !== "undefined" ? UI : ui.UI);
 	ui.Tab = Tab;
 	ui.TabScroller = TabScroller;

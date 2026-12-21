@@ -17,9 +17,9 @@ class Reflector {
      */
     reflect(target) {
         try {
-            var reflection = target.cloneNode(true);
+            const reflection = target.cloneNode(true);
         if (!Helpers.isElement(reflection)) return null;
-        var refElement = reflection;
+        const refElement = reflection;
             refElement.id += "reflection";
             this.clones.push(refElement);
             this.element.appendChild(refElement);
@@ -27,7 +27,7 @@ class Reflector {
             this.observer = new MutationObserver(mutations => {
                 mutations.forEach(mutation => {
                     if (mutation.type === "attributes" && mutation.target instanceof HTMLElement) {
-                var rect = target.getBoundingClientRect();
+                const rect = target.getBoundingClientRect();
                 refElement.style.top = Helpers.toPixels(rect.top - dock.offsetTop + (dock.offsetHeight*0));
                 refElement.style.left = Helpers.toPixels((rect.left - dock.offsetLeft) + (dock.offsetWidth /2));
                 refElement.style.width = Helpers.toPixels(rect.width);

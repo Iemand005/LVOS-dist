@@ -1,8 +1,8 @@
 window.addEventListener("load", function(e){
-	var homeButton = document.getElementById("home-button");
-	var backButton = document.getElementById("back-button");
+	const homeButton = document.getElementById("home-button");
+	const backButton = document.getElementById("back-button");
 
-	var goBack = () => {
+	const goBack = () => {
 		mobileFrameManager.goBack();
 	};
 	
@@ -58,7 +58,7 @@ window.addEventListener("load", function(e){
 	 * @param {number} value
 	 * @param {number} max
 	 */
-	var setProgress = (value, max) => {
+	const setProgress = (value, max) => {
 		const degrees = value;
 		const scale = 1 + degrees / 150;
 		const blurScale = degrees / 30;

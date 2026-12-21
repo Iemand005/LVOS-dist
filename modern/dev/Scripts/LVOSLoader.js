@@ -6,7 +6,7 @@ class Loader {
      * @param {(this: any, ev?: Event) => any} fn
      */
     static _onEventReady(target, modernEvent, fn) {
-        var done = false;
+        let done = false;
 
         /** @param {Event} [ev] */
         function finish(ev) {
@@ -35,8 +35,8 @@ class Loader {
 
     /** @param {string} url */
     static loadStyleSheet(url) {
-        var head = document.head || document.getElementsByTagName("head")[0] || document.documentElement;
-        var link = document.createElement("link");
+        const head = document.head || document.getElementsByTagName("head")[0] || document.documentElement;
+        const link = document.createElement("link");
         link.rel = "stylesheet";
         link.type = "text/css";
         link.href = url;
@@ -49,8 +49,8 @@ class Loader {
      * @param {GlobalEventHandlers["onload"]} [onLoad]
      */
     static loadScript(url, onLoad) {
-        var head = document.head || document.getElementsByTagName("head")[0] || document.documentElement;
-        var script = document.createElement("script");
+        const head = document.head || document.getElementsByTagName("head")[0] || document.documentElement;
+        const script = document.createElement("script");
         script.type = "text/javascript";
         script.src = url;
         script.defer = true;
@@ -70,10 +70,10 @@ class Loader {
      * This keeps standalone/legacy app pages working even if they forgot the script tag.
      */
     static injectPolyfills() {
-        var src = (Loader._script && Loader._script.src) || "";
-        var dir = src.substring(0, src.lastIndexOf("/") + 1);
-        var hasPromise = typeof Promise !== "undefined";
-        var hasFetch = typeof fetch !== "undefined";
+        const src = (Loader._script && Loader._script.src) || "";
+        const dir = src.substring(0, src.lastIndexOf("/") + 1);
+        const hasPromise = typeof Promise !== "undefined";
+        const hasFetch = typeof fetch !== "undefined";
         if (!hasPromise || !hasFetch) Loader.loadScript(`${dir}LegacyPolyfills.js`);
     }
 }
@@ -94,26 +94,26 @@ function getCurrentScriptCompat() {
 	if (document.currentScript && "src" in document.currentScript)
 		return document.currentScript;
 
-	var scripts = document.getElementsByTagName("script");
-	for (var i = scripts.length - 1; i >= 0; i--) {
-		var script = scripts[i];
+	const scripts = document.getElementsByTagName("script");
+	for (let i = scripts.length - 1; i >= 0; i--) {
+		const script = scripts[i];
 		if (!script) return null;
-		var src = script.src || "";
+		const src = script.src || "";
 		if (src.includes("LVOSLoader.js"))
 			return script;
 	}
 	return null;
 }
 
-var loaderScript = getCurrentScriptCompat();
+const loaderScript = getCurrentScriptCompat();
 Loader._script = loaderScript;
-var hasTheme = hasAttributeCompat(loaderScript, "data-theme");
+const hasTheme = hasAttributeCompat(loaderScript, "data-theme");
 
 Loader.onReady(() => {
 	if (loaderScript) {
 		Loader.injectPolyfills();
-		var scriptSrc = loaderScript.src;
-		var scriptDir = scriptSrc.substring(0, scriptSrc.lastIndexOf("/") + 1);
+		const scriptSrc = loaderScript.src;
+		const scriptDir = scriptSrc.substring(0, scriptSrc.lastIndexOf("/") + 1);
 
 		Loader.loadStyleSheet(`${scriptDir}../Styles/general.css`);
 

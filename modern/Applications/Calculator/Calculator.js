@@ -10,7 +10,7 @@ class Calculator {
     }
 
     calculate() {
-        var safeExpr = this.expression.replace(/[^0-9+\-*/.]/g, "");
+        const safeExpr = this.expression.replace(/[^0-9+\-*/.]/g, "");
 
         if (!safeExpr) {
             this.expression = "0";
@@ -49,7 +49,7 @@ class Calculator {
 }
 
 /** @type {Calculator | null} */
-var calculator = null;
+let calculator = null;
 
 /**
  * @param {HTMLElement | null} element
@@ -60,13 +60,13 @@ function hasValueProperty(element) {
 }
 
 function load() {
-    var output = document.getElementById("display");
-    var cells = document.getElementsByTagName("button");
+    const output = document.getElementById("display");
+    const cells = document.getElementsByTagName("button");
 
     if (!hasValueProperty(output)) return;
     calculator = new Calculator(output);
 
-    for (var i = 0; i < cells.length; i++) {
+    for (let i = 0; i < cells.length; i++) {
         cells[i].onclick = function () {
             if (!calculator) return;
             calculator.press(this.textContent || this.innerText);

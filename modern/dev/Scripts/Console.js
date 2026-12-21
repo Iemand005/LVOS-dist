@@ -1,5 +1,5 @@
 
-var bindConsole = false; // TODO: Before you turn back on console please look ingo requestAnimationFrame or requestIdleCallback because this causes intense slowdown of mouse event handles and everythng that logs is really really slow. put it in arrays and batch rpocess later async!!
+const bindConsole = false; // TODO: Before you turn back on console please look ingo requestAnimationFrame or requestIdleCallback because this causes intense slowdown of mouse event handles and everythng that logs is really really slow. put it in arrays and batch rpocess later async!!
 
 /** @typedef {"input" | "return" | "log" | "warn" | "error"} ConsoleOutputType */
 /**
@@ -8,7 +8,7 @@ var bindConsole = false; // TODO: Before you turn back on console please look in
  * @prop {any[]} data
  */
 
-var ConsoleOutType = {
+const ConsoleOutType = {
 	Input: -1,
 	Return: 0,
 	Log: 1,
@@ -30,27 +30,27 @@ class ConsoleInterceptor {
         if (!this.stdout) return;
         try {
         if (this.stdout.firstChild) this.stdout.removeChild(this.stdout.firstChild);
-        var html = this.getHTML();
+        const html = this.getHTML();
         this.stdout.appendChild(html);
         this.stdout.scrollTop = this.stdout.scrollHeight;
         } catch(ex){ alert(ex); }
     }
 
     init() {
-        var self = this;
+        const self = this;
         //windowManager && windowManager.windows && windowManager.windows["console"] &&windowManager.windows["console"].originalBody ||
-        var consoleForm =  document.getElementById("console").getElementsByTagName("form")[0]; //consoleElement.getElementsByTagName("form")[0];
+        const consoleForm =  document.getElementById("console").getElementsByTagName("form")[0]; //consoleElement.getElementsByTagName("form")[0];
         this.stdout = consoleForm.stdout || consoleForm.getElementsByTagName("output")[0] || document.getElementById("stdout");
         this.stdin = consoleForm.stdin ||consoleForm.getElementsByTagName("INPUT")[0] || consoleForm.getElementById("stdin");
 
-        var interceptConsole = () => { self.intercept(); };
+        const interceptConsole = () => { self.intercept(); };
 
 
         consoleForm.addEventListener("submit", function(event) {
             event.preventDefault();
             try {
 
-                var input = (event.target.input || this.stdin).value;
+                const input = (event.target.input || this.stdin).value;
 
                 self.results.push({
                     type: ConsoleOutType.Input,
@@ -70,7 +70,7 @@ class ConsoleInterceptor {
 
     bindage() {
 
-        var self = this;
+        const self = this;
 
         // We gaan hier de console calls opvangen door de functie te binden aan een nieuwe en de originele te vervangen met een aangepaste.
         if (bindConsole && console && console.log) {
@@ -101,19 +101,14 @@ class ConsoleInterceptor {
     }
 
     getHTML() {
-        var output = document.createElement("table");
+        const output = document.createElement("table");
 
-        for (var i = 0; i < this.results.length; i++) {
+        for (const result of this.results) {
+            const tableRow = document.createElement("tr");
+            const tableData = document.createElement("td");
 
-            var result = this.results[i];
-
-            var tableRow = document.createElement("tr");
-            var tableData = document.createElement("td");
-
-            for (var j = 0; j < result.data.length; j++) {
-
-                var data = result.data[j];
-                var span = document.createElement("span");
+            for (const data of result.data) {
+                const span = document.createElement("span");
                 // span.style.background = "blue";
 
                 if (result.type === ConsoleOutType.Input) {
@@ -153,7 +148,7 @@ class ConsoleInterceptor {
     }
 }
 
-var interceptor = new ConsoleInterceptor();
+const interceptor = new ConsoleInterceptor();
 interceptor.bindage();
 
 window.addEventListener("load", () => {

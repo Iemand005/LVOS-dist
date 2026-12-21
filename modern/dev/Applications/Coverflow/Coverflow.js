@@ -1,11 +1,11 @@
 //  Cover flow
 // Lasse Lauwerys � 2024
 
-/*const*/var oneDiv = document.querySelector("div");
-/*const*/var allDivs = document.querySelectorAll("div");
+/*const*/const oneDiv = document.querySelector("div");
+/*const*/const allDivs = document.querySelectorAll("div");
 
 function fixZIndex(){
-    /*const*/var rightHandDivs = document.querySelectorAll("div#active~div");
+    /*const*/const rightHandDivs = document.querySelectorAll("div#active~div");
     allDivs.forEach((elmeent, index) => {
         elmeent.style.zIndex = 0;
     });
@@ -16,7 +16,7 @@ function fixZIndex(){
 
 fixZIndex();
 
-/*let*/var neededWidth = 0;
+/*let*/let neededWidth = 0;
 allDivs.forEach(element => {
     fixZIndex();
     neededWidth += element.offsetWidth;
@@ -27,7 +27,7 @@ allDivs.forEach(element => {
     });
 });
 
-/*const*/var section = document.querySelector("section");
+/*const*/const section = document.querySelector("section");
 
 if (section) {
     document.querySelector("section").style.width = neededWidth;
@@ -43,7 +43,7 @@ function activateElement(element){
 }
 
 function scroll(ev){
-    /*const*/var eyea = document.elementFromPoint(window.innerWidth/2, window.innerHeight/2);
+    /*const*/const eyea = document.elementFromPoint(window.innerWidth/2, window.innerHeight/2);
     console.log("ratte")
     if(eyea.tagName == "DIV") activateElement(eyea);
 }

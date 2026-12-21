@@ -9,13 +9,13 @@
    /
 \*/
 
-var useTransform = true;
-var useScale = false;
+let useTransform = true;
+let useScale = false;
 
 var isLocal = location.protocol === "file:" || location.hostname === "localhost";
-var allowUpdateRateLimit = false;
-var defaultWindowWidth = 640;
-var defaultWindowHeight = 480;
+let allowUpdateRateLimit = false;
+const defaultWindowWidth = 640;
+const defaultWindowHeight = 480;
 
 if (!capabilities.supportsTransform) useTransform = false;
 if (document.documentMode && document.documentMode < 9) allowUpdateRateLimit = false;
@@ -23,14 +23,14 @@ if (document.documentMode && document.documentMode < 8) useScale = true;
 
 /** @satisfies {Record<string, boolean>} */
 var flags = (() => {
-	var _noBlurFullscreen = true;
-	var _useTransform = useTransform;
-	var _useScale = useScale;
-	var _compositorResize = true;
-	var _useViewTransitionMaximize = true;
-	var _preserveMaximizeAspect = false;
-	var _exposeAndDesktops = true;
-	var _enableExtensions = true;
+	let _noBlurFullscreen = true;
+	let _useTransform = useTransform;
+	let _useScale = useScale;
+	let _compositorResize = true;
+	let _useViewTransitionMaximize = true;
+	let _preserveMaximizeAspect = false;
+	let _exposeAndDesktops = true;
+	let _enableExtensions = true;
 
 	/** @param {boolean} value */
 	function setCompositorResize(value) {
@@ -142,7 +142,7 @@ class WindowManager {
         this._suspendSave = 0;
 
         try {
-            var hasLocalStorage = typeof localStorage !== "undefined";
+            const hasLocalStorage = typeof localStorage !== "undefined";
             if (!hasLocalStorage) this.canSave  = false;
         } catch(ex) { console.warn("Local storage access denied.", ex); }
 
@@ -158,14 +158,14 @@ class WindowManager {
         this.channel = "BroadcastChannel" in window && new BroadcastChannel("lvos") || null;
 
         if (this.channel) this.channel.onmessage = ev => {
-            var data = ev.data;
+            let data = ev.data;
             if (typeof data === "string") try { data = JSON.parse(data); } catch (ex) { return console.warn(ex); }
             if (!data || typeof data !== "object" || typeof data.type !== "string") return;
             windowManager.handleBroadcast(data.type, data.data, data.id);
         };
 
         /** @type {WindowManager} */
-        var self = this;
+        const self = this;
         this.resizeHandler = () => {
             WindowManager.updateWindowRect();
             self.forEachWindow(window => { window.update(); });
@@ -178,7 +178,7 @@ class WindowManager {
                     return  self.disableDialogDrag();
                 Helpers.cancelDomEvent(event);
 
-                var isTouch = "pointerType" in event && event.pointerType === "touch";
+                const isTouch = "pointerType" in event && event.pointerType === "touch";
                 self.setPointerPosition(event.clientX, event.clientY);
 
                 if (flags.updateRateLimit) {
@@ -186,11 +186,11 @@ class WindowManager {
                     if (self.ticking) return;
                     self.ticking = true;
                     window.requestAnimationFrame(() => {
-                        var pending = self._pendingDragEvent;
+                        const pending = self._pendingDragEvent;
                         self._pendingDragEvent = null;
                         self.ticking = false;
                         if (!pending) return;
-                        var touch = "pointerType" in pending && pending.pointerType === "touch";
+                        const touch = "pointerType" in pending && pending.pointerType === "touch";
                         windowManager.handleWindowDrag(pending.clientX, pending.clientY, touch);
                     });
                 } else windowManager.handleWindowDrag(event.clientX, event.clientY, isTouch);
@@ -212,9 +212,9 @@ class WindowManager {
 
     _loadStates() {
         try {
-            var wState = localStorage.getItem("windowState");
+            const wState = localStorage.getItem("windowState");
             if (wState !== null) this._windowStates = JSON.parse(wState);
-            var exState = localStorage.getItem("extensionState");
+            const exState = localStorage.getItem("extensionState");
             if (exState !== null) this._extensionStates = JSON.parse(exState);
         } catch (ex) { console.warn(ex); }
     }
@@ -226,7 +226,7 @@ class WindowManager {
 
     get state() {
 		/** @type {DesktopState} */
-		var state = {};
+		const state = {};
 		windowManager.forEachWindow((window, id) => { state[id] = window.getState(); });
 		return state;
 	}
@@ -247,7 +247,7 @@ class WindowManager {
         if (!this.canSave || !("localStorage" in window)) return;
 
         try {
-            var state = Object.assign({}, this.windowStates, this.state);
+            const state = Object.assign({}, this.windowStates, this.state);
             this._windowStates = state;
             localStorage.setItem("windowState", JSON.stringify(state));
         } catch (exception) {
@@ -262,7 +262,7 @@ class WindowManager {
         try {
             this._suspendSave++;
             try {
-                var windowStates = this.windowStates;
+                const windowStates = this.windowStates;
                 this.loaded = true;
                 if (!windowStates) return;
                 if (dialog && dialog.id) {
@@ -270,15 +270,15 @@ class WindowManager {
                     if (state) dialog.loadState(state);
                     this.updateTopZ(dialog.z);
                 } else {
-                    for (var id in windowStates) if (windowStates.hasOwnProperty(id)) try {
-                        var d = this.windows[id];
+                    for (const id in windowStates) if (windowStates.hasOwnProperty(id)) try {
+                        const d = this.windows[id];
                         var state = windowStates[id];
                         if (state)
                             if (d) d.loadState(state);
                             else if (state.open) {
-                                var app = appManager.getApp(id);
+                                const app = appManager.getApp(id);
                                 if (app) {
-                                    var d2 = windowManager.launchApp(app);
+                                    const d2 = windowManager.launchApp(app);
                                     if (d2) d2.loadState(state);
                                 }
                             }
@@ -292,7 +292,7 @@ class WindowManager {
     saveExtensionStates() {
         if (!this.canSave || !("localStorage" in window)) return;
         try {
-            var states = this.extensionStates || {};
+            const states = this.extensionStates || {};
             this.extensions.forEach(ext => { states[ext.id] = ext.enabled === true; });
             this._extensionStates = states;
             localStorage.setItem("extensionState", JSON.stringify(states));
@@ -300,9 +300,9 @@ class WindowManager {
     }
 
     restoreExtensionStates() {
-        var states = this.extensionStates;
+        const states = this.extensionStates;
         if (!states) return;
-        var self = this;
+        const self = this;
         this.extensions.forEach(ext => { if (states && typeof states[ext.id] === "boolean") self.toggleExtensionEnabled(ext, states[ext.id]); });
     }
 
@@ -314,9 +314,9 @@ class WindowManager {
      * @returns {void}
      */
     forEachWindow(callback, thisArg) {
-        var context = thisArg || this;
-        for (var id in this.windows) if (this.windows.hasOwnProperty(id)) {
-            var dialog = this.windows[id];
+        const context = thisArg || this;
+        for (const id in this.windows) if (this.windows.hasOwnProperty(id)) {
+            const dialog = this.windows[id];
             if (dialog && callback.call(/** @type {T} */(context), dialog, id)) break;
         }
     }
@@ -353,9 +353,9 @@ class WindowManager {
      * @returns {Dialog | null}
      */
     openApp(application) {
-        var multiple = application.multiple;
-        var existing = !multiple && this.windows[application.id];
-        var dialog = multiple ? this.spawnApp(application) : existing || this.launchApp(application);
+        const multiple = application.multiple;
+        const existing = !multiple && this.windows[application.id];
+        const dialog = multiple ? this.spawnApp(application) : existing || this.launchApp(application);
         if (!dialog) return null;
         if (!multiple && !existing) this.loadState(dialog);
 
@@ -370,8 +370,8 @@ class WindowManager {
     spawnApp(application) {
         if (!application || !application.id) return null;
 
-        var id = application.id;
-        var n = 1;
+        let id = application.id;
+        let n = 1;
         while (this._windows[id]) id = `${application.id}#${++n}`;
 
         return this.launchApp(Object.assign({}, application, { id }));
@@ -386,7 +386,7 @@ class WindowManager {
      */
     installApp(url, title, id, iconUrl, iconPixelated) {
         /** @type {Application} */
-        var application = { src: url, id: id || `custom.${Helpers.getDomain(url)}`, title: title || Helpers.getSiteName(url) || "unkle" };
+        const application = { src: url, id: id || `custom.${Helpers.getDomain(url)}`, title: title || Helpers.getSiteName(url) || "unkle" };
         if (iconUrl) application.iconUrl = iconUrl;
         if (iconPixelated) application.iconPixelated = !!iconPixelated;
         this.loadApp(application);
@@ -397,9 +397,9 @@ class WindowManager {
     get installedApps() {
 		if (typeof localStorage === "undefined") return [];
 		try {
-			var string = localStorage.getItem("installedApps");
+			const string = localStorage.getItem("installedApps");
 			if (!string) return [];
-			var apps = JSON.parse(string);
+			const apps = JSON.parse(string);
 			return apps instanceof Array ? apps : [];
 		} catch (ex) { console.warn(ex); return []; }
 	}
@@ -408,7 +408,7 @@ class WindowManager {
     saveInstalledApp(application) {
         if (!this.canSave || typeof localStorage === "undefined") return;
         try {
-            var apps = this.installedApps;
+            const apps = this.installedApps;
             if (apps.some(app => app.id === application.id)) return;
             apps.push(application);
             localStorage.setItem("installedApps", JSON.stringify(apps));
@@ -439,7 +439,7 @@ class WindowManager {
      * @param {Partial<DialogState>} [state] The saved state that was dragged with the window.
      */
     dropApplication(application, x, y, offset, state) {
-        var dialog;
+        let dialog;
         if (application.multiple) dialog = this.spawnApp(application);
         else {
             if (!this.windows[application.id]) this.loadApp(application);
@@ -461,8 +461,8 @@ class WindowManager {
 
         // If the drop landed on a snap edge, apply the same snap behavior as a drag.
         if (flags.aeroSnap) {
-            var section = this.getSnapContainer(dialog);
-            var snapZone = this.getSnapZone(x, y, section);
+            const section = this.getSnapContainer(dialog);
+            const snapZone = this.getSnapZone(x, y, section);
             if (snapZone) this.snapDialog(dialog, snapZone);
         }
 
@@ -479,7 +479,7 @@ class WindowManager {
 
     getVisualizerApps() {
         /** @type {Application[]} */
-        var apps = [];
+        const apps = [];
         this.forEachWindow(dialog => {
             if (dialog.application.audioVisualizer) apps.push(dialog.application);
         });
@@ -487,16 +487,16 @@ class WindowManager {
     }
 
     injectApplications(...args) {
-        for (var i = 0; i < args.length; i++)
+        for (let i = 0; i < args.length; i++)
             args[i].forEach(windowManager.loadApp, windowManager);
         windowManager.loadState();
     }
 
     static updateWindowRect() {
-        var rect = WindowManager._windowRect;
+        const rect = WindowManager._windowRect;
         rect.width = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || (document.body && document.body.clientWidth) || 0;
         rect.height = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || (document.body && document.body.clientHeight) || 0;
-        var inset = WindowManager.windowRectInset;
+        const inset = WindowManager.windowRectInset;
         rect.top = inset.top !== null ? inset.top : -Infinity;
         rect.left = inset.left !== null ? inset.left : -Infinity;
         rect.right = inset.right !== null ? rect.width - inset.right : Infinity;
@@ -514,9 +514,9 @@ class WindowManager {
     }
 
     initializeDialogs() {
-        var self = this;
-        var stop = () => { self.disableDialogDrag(); };
-        var event = capabilities.supportsPointer ? "pointerup" : "mouseup";
+        const self = this;
+        const stop = () => { self.disableDialogDrag(); };
+        const event = capabilities.supportsPointer ? "pointerup" : "mouseup";
         if (typeof document !== "undefined") document.addEventListener(event, stop, false);
         if (typeof window !== "undefined") window.addEventListener(event, stop, false);
         // Capture-phase fallback: if something stops bubbling during a drag, still stop it.
@@ -534,9 +534,9 @@ class WindowManager {
 
         this.dragAction.set(0);
         if (typeof document !== "undefined") {
-            var dialogs = document.getElementsByClassName("window");
-            for (var i = 0; i < dialogs.length; i++) {
-                var element = dialogs[i];
+            const dialogs = document.getElementsByClassName("window");
+
+            for (const element of dialogs) {
                 if (Helpers.isElement(element))
                     self.loadApp(self.createAppFromElement(element));
             }
@@ -552,10 +552,10 @@ class WindowManager {
      */
     windowActivationEvent(event, dialog, id) {
         try {
-            var node = event && (event.target || event.srcElement);
-            var isInteractive = false;
+            let node = event && (event.target || event.srcElement);
+            let isInteractive = false;
             while (node && Helpers.isElement(node) && node.nodeType === 1) {
-                var tn = (node.tagName || "").toLowerCase();
+                const tn = (node.tagName || "").toLowerCase();
                 if (tn === "input" || tn === "textarea" || tn === "select" || tn === "button" || tn === "a" || tn === "label" || tn === "output") { isInteractive = true; break; }
                 if (node.hasAttribute && node.hasAttribute("contenteditable")) { isInteractive = true; break; }
                 node = node.parentElement;
@@ -566,12 +566,12 @@ class WindowManager {
         Helpers.cancelDomEvent(event);
 
         if (window.desktopManager && window.desktopManager.isExposé) {
-            var root = document.querySelector("main");
+            const root = document.querySelector("main");
             if (root) {
-                var section = dialog.target.closest("#window-section, .window-section");
-                var origin = -1;
-                if (section) for (var i = 0; i < window.desktopManager.desktops.length; i++) {
-                    var d = window.desktopManager.desktops[i];
+                const section = dialog.target.closest("#window-section, .window-section");
+                let origin = -1;
+                if (section) for (let i = 0; i < window.desktopManager.desktops.length; i++) {
+                    const d = window.desktopManager.desktops[i];
                     if (d && d.target === section) { origin = i; break; }
                 }
                 dialog._exposeOrigin = origin >= 0 ? { index: origin, x: dialog.x, y: dialog.y } : null;
@@ -580,9 +580,9 @@ class WindowManager {
         } else dialog.clearExposéVisual();
 
         if (capabilities.supportsPointer && event && "pointerId" in event && event.target instanceof HTMLElement && typeof event.target.setPointerCapture === "function") try {
-            var captureTarget = event.target;
+            const captureTarget = event.target;
             captureTarget.setPointerCapture(event.pointerId);
-            var stopDrag = () => {
+            const stopDrag = () => {
                 captureTarget.removeEventListener("pointerup", stopDrag, false);
                 captureTarget.removeEventListener("pointercancel", stopDrag, false);
                 captureTarget.removeEventListener("lostpointercapture", stopDrag, false);
@@ -613,35 +613,35 @@ class WindowManager {
      */
     handleWindowDrag(newX, newY, isTouch) {
         if (!this.isDragging) return;
-        var dialog = this.activeDialog;
+        const dialog = this.activeDialog;
         if (!dialog || !dialog.clickOffset) return;
 
         if (dialog.maximized) {
             if (!flags.aeroSnap) return;
-            var snapSection = this.getSnapContainer(dialog);
-            var area = this.snapArea(snapSection);
+            const snapSection = this.getSnapContainer(dialog);
+            const area = this.snapArea(snapSection);
             dialog.remapClickOffset(0, 0, area.width, area.height);
             dialog.maximized = false;
         } else if (dialog.snapped) {
-            var frame = dialog._snapFrame;
+            const frame = dialog._snapFrame;
             if (frame) dialog.remapClickOffset(frame.x, frame.y, frame.width, frame.height);
             this.unsnapDialog(dialog);
         }
 
         /** @type {Coord} */
-        var difference = { x: newX - dialog.clickOffset.clickPosition.x, y: newY - dialog.clickOffset.clickPosition.y };
+        const difference = { x: newX - dialog.clickOffset.clickPosition.x, y: newY - dialog.clickOffset.clickPosition.y };
 
         if (dialog.heightSnapped) {
-            var gestureDirection = this.dragAction.direction;
+            const gestureDirection = this.dragAction.direction;
             if (gestureDirection === 0) {
                 if (difference.y > this.heightSnapReleaseThreshold) dialog.toggleHeightSnapped(false);
             } else if (gestureDirection && this.isVerticalResizeDirection(gestureDirection))
                 this.leaveHeightSnappedByResize(dialog);
         }
 
-        var dragScale = typeof dialog._exposeVisualScale === "number" && dialog._exposeVisualScale > 0 ? dialog._exposeVisualScale : 1;
+        const dragScale = typeof dialog._exposeVisualScale === "number" && dialog._exposeVisualScale > 0 ? dialog._exposeVisualScale : 1;
         if (typeof dialog._exposeVisualScale === "number" && !dialog._exposeGrab && dialog.clickOffset && dialog.content) {
-            var grabRect = dialog.content.getBoundingClientRect();
+            const grabRect = dialog.content.getBoundingClientRect();
             if (grabRect.width) dialog._exposeGrab = {
                 x: (dialog.clickOffset.clickPosition.x - grabRect.left) / dragScale,
                 y: (dialog.clickOffset.clickPosition.y - grabRect.top) / dragScale
@@ -651,10 +651,10 @@ class WindowManager {
 
         this.setPointerPosition(newX, newY);
 
-        var snap = !(window.desktopManager && window.desktopManager.isExposé);
+        const snap = !(window.desktopManager && window.desktopManager.isExposé);
         if (snap) {
-            var snapZone = this.getGestureSnapZone(dialog, this.dragAction.direction, newX, newY);
-            var previousSnapZone = this._snapZone;
+            const snapZone = this.getGestureSnapZone(dialog, this.dragAction.direction, newX, newY);
+            const previousSnapZone = this._snapZone;
             if (snapZone !== previousSnapZone) {
                 this._snapZone = snapZone;
                 if (this.hasExtensionHook("onWindowSnapZoneChange"))
@@ -673,24 +673,24 @@ class WindowManager {
      * @param {number} y
      */
     updateExposéDragScale(dialog, x, y) {
-        var desktopManager = window.desktopManager;
+        const desktopManager = window.desktopManager;
         if (!desktopManager || typeof dialog._exposeVisualScale !== "number" || !dialog.target || !dialog.content) return;
-        var content = dialog.content;
-        var grab = dialog._exposeGrab;
+        const content = dialog.content;
+        const grab = dialog._exposeGrab;
         if (!grab) return;
 
-        var index = desktopManager.getDesktopIndexAt(x, y);
-        var k = 1;
+        const index = desktopManager.getDesktopIndexAt(x, y);
+        let k = 1;
         if (index >= 0) {
-            var desktop = desktopManager.desktops[index];
+            const desktop = desktopManager.desktops[index];
             if (!desktop) return;
-            var desktopTarget = desktop.target;
-            var area = desktopTarget.getBoundingClientRect();
+            const desktopTarget = desktop.target;
+            const area = desktopTarget.getBoundingClientRect();
             if (area.width && desktopTarget.offsetWidth) k = area.width / desktopTarget.offsetWidth;
         }
         if (!k) k = 1;
 
-        var current = dialog._exposeContentScale || 1;
+        const current = dialog._exposeContentScale || 1;
         if (Math.abs(k - current) >= 0.002) {
             dialog._exposeContentScale = k;
             dialog._exposeVisualScale = k;
@@ -703,10 +703,10 @@ class WindowManager {
             }, 300);
         }
 
-        var rendered = content.getBoundingClientRect();
-        var targetRect = dialog.target.getBoundingClientRect();
+        const rendered = content.getBoundingClientRect();
+        const targetRect = dialog.target.getBoundingClientRect();
         if (!rendered.width || !targetRect.width) return;
-        var renderedScale = dialog._exposeVisualWidth ? rendered.width / dialog._exposeVisualWidth : k;
+        const renderedScale = dialog._exposeVisualWidth ? rendered.width / dialog._exposeVisualWidth : k;
         if (!renderedScale) return;
         content.style.transform = `translate(${Helpers.toPixels((x - grab.x * renderedScale - targetRect.left) / renderedScale)},${Helpers.toPixels((y - grab.y * renderedScale - targetRect.top) / renderedScale)})`;
     }
@@ -718,14 +718,14 @@ class WindowManager {
      * @returns {"" | "maximize" | "left" | "right"}
      */
     getSnapZone(x, y, section) {
-        var area = section || this.getSnapContainer();
-        var rect = area ? area.getBoundingClientRect() : null;
-        var left = rect ? rect.left : 0;
-        var top = rect ? rect.top : 0;
-        var right = rect ? rect.right : (left + this.snapArea(area).width);
+        const area = section || this.getSnapContainer();
+        const rect = area ? area.getBoundingClientRect() : null;
+        const left = rect ? rect.left : 0;
+        const top = rect ? rect.top : 0;
+        const right = rect ? rect.right : (left + this.snapArea(area).width);
 
-        var nearLeft = x <= left + this.snapSideThreshold;
-        var nearRight = x >= right - this.snapSideThreshold;
+        const nearLeft = x <= left + this.snapSideThreshold;
+        const nearRight = x >= right - this.snapSideThreshold;
         if (nearLeft && nearRight) return (x - left <= right - x) ? "left" : "right";
         if (nearLeft) return "left";
         if (nearRight) return "right";
@@ -741,7 +741,7 @@ class WindowManager {
 
     /** @param {Dialog} dialog */
     leaveHeightSnappedByResize(dialog) {
-        var drawnHeight = this.snapArea(this.getSnapContainer(dialog)).height;
+        const drawnHeight = this.snapArea(this.getSnapContainer(dialog)).height;
         Helpers.setClass(dialog.target, "height-snapped", false);
         dialog._endSnapTransition();
         this._heightSnapReleased = true;
@@ -766,12 +766,12 @@ class WindowManager {
     getGestureSnapZone(dialog, direction, x, y) {
         if (!flags.aeroSnap || dialog.heightSnapped || this._heightSnapReleased) return "";
 
-        var section = this.getSnapContainer(dialog);
+        const section = this.getSnapContainer(dialog);
 
         if (direction === 1 || direction === 3) {
-            var bounds = WindowManager.windowRect;
-            var threshold = this.snapFullThreshold;
-            var atEdge = direction === 1 ?
+            const bounds = WindowManager.windowRect;
+            const threshold = this.snapFullThreshold;
+            const atEdge = direction === 1 ?
                 dialog.y <= bounds.top + threshold :
                 dialog.y + dialog.height >= this.snapArea(section).height - threshold;
             return atEdge ? "height" : "";
@@ -785,8 +785,8 @@ class WindowManager {
      * @returns {HTMLElement | null}
      */
     getSnapContainer(dialog) {
-        var target = dialog && dialog.target;
-        var section = target && target.closest && /** @type {HTMLElement | null} */ (target.closest("#window-section, .window-section"));
+        const target = dialog && dialog.target;
+        const section = target && target.closest && /** @type {HTMLElement | null} */ (target.closest("#window-section, .window-section"));
         return section || document.getElementById("window-section");
     }
 
@@ -795,14 +795,14 @@ class WindowManager {
      * @returns {WindowGroup}
      */
     getSnapGroup(section) {
-        var group = this.snapGroups.get(section);
+        let group = this.snapGroups.get(section);
         if (!group) this.snapGroups.set(section, group = { windows: [] });
         return group;
     }
 
     /** @param {HTMLElement | null} [section] */
     snapArea(section) {
-        var area = section || this.getSnapContainer();
+        const area = section || this.getSnapContainer();
         return area ? { width: area.clientWidth, height: area.clientWidth } : { width: Helpers.getViewportWidth(),  height: Helpers.getViewportHeight() };
     }
 
@@ -830,13 +830,13 @@ class WindowManager {
      * @param {"left" | "right"} side Which end of the group it joins.
      */
     tileDialog(dialog, side) {
-        var section = this.getSnapContainer(dialog);
+        const section = this.getSnapContainer(dialog);
         if (!section) return;
-        var group = this.getSnapGroup(section);
-        var windows = /** @type {WindowTile[]} */ (group.windows);
+        const group = this.getSnapGroup(section);
+        const windows = /** @type {WindowTile[]} */ (group.windows);
 
-        var index = this.findSnapTile(dialog.id, section);
-        var tile = index === -1 ? { id: dialog.id, width: 0.5 } : windows[index];
+        const index = this.findSnapTile(dialog.id, section);
+        const tile = index === -1 ? { id: dialog.id, width: 0.5 } : windows[index];
 
         if (!tile) return;
         if (index !== -1) windows.splice(index, 1);
@@ -855,18 +855,18 @@ class WindowManager {
      */
     fitSnapGaps(section, tiles, side) {
         // Remove existing gaps in-place so callers keep the same array reference.
-        for (var i = tiles.length - 1; i >= 0; i--) {
-            var tile = tiles[i];
+        for (let i = tiles.length - 1; i >= 0; i--) {
+            const tile = tiles[i];
             if (tile && tile.gap) tiles.splice(i, 1);
         }
 
         if (tiles.length !== 1) return;
-        var firstTile = tiles[0];
+        const firstTile = tiles[0];
         if (!firstTile || !firstTile.id) return;
-        var dialog = this.windows[firstTile.id];
+        const dialog = this.windows[firstTile.id];
         if (!side && dialog && dialog.target) {
-            var rect = dialog.target.getBoundingClientRect();
-            var origin = section.getBoundingClientRect();
+            const rect = dialog.target.getBoundingClientRect();
+            const origin = section.getBoundingClientRect();
             side = rect.left - origin.left <= origin.width / 2 ? "left" : "right";
         }
 
@@ -883,16 +883,16 @@ class WindowManager {
 
     /** @param {Dialog} dialog */
     unsnapDialog(dialog) {
-        var section = this.getSnapContainer(dialog);
+        const section = this.getSnapContainer(dialog);
         if (!section) return;
-        var group = this.getSnapGroup(section);
-        var windows = /** @type {WindowTile[]} */ (group.windows);
+        const group = this.getSnapGroup(section);
+        const windows = /** @type {WindowTile[]} */ (group.windows);
 
-        var index = this.findSnapTile(dialog.id, section);
+        const index = this.findSnapTile(dialog.id, section);
         if (index === -1) return;
 
         /** @type {"left" | "right" | undefined} */
-        var survivorSide;
+        let survivorSide;
         if (windows.length === 2 && this.snapInsertGaps)
             if (index === 0) survivorSide = "right";
             else if (index === 1) survivorSide = "left";
@@ -910,52 +910,52 @@ class WindowManager {
      * @returns {HTMLElement}
      */
     getSnapSpacer(section) {
-        var group = this.getSnapGroup(section);
+        const group = this.getSnapGroup(section);
         return group.spacer || (group.spacer = document.createElement("div"), group.spacer.className = "snap-spacer", group.spacer);
     }
 
     /** @param {HTMLElement} section */
     reflowSnapGroup(section) {
-        var group = this.getSnapGroup(section);
-        var tiles = /** @type {WindowTile[]} */ (group.windows);
+        const group = this.getSnapGroup(section);
+        const tiles = /** @type {WindowTile[]} */ (group.windows);
 
-        for (var s = tiles.length - 1; s >= 0; s--) {
-            var stale = tiles[s];
+        for (let s = tiles.length - 1; s >= 0; s--) {
+            const stale = tiles[s];
             if (!stale || stale.gap) continue;
-            var staleWindow = stale.id ? this.windows[stale.id] : null;
+            const staleWindow = stale.id ? this.windows[stale.id] : null;
             if (!staleWindow || !staleWindow.target || !staleWindow.target.parentNode || this.getSnapContainer(staleWindow) !== section) tiles.splice(s, 1);
         }
 
         /** @type {Record<string, boolean>} */
-        var members = {};
+        const members = {};
         tiles.forEach(tile => {
             if (tile.id) members[tile.id] = true;
         });
 
-        for (var id in this.windows) if (this.windows.hasOwnProperty(id)) {
-            var dialog = this.windows[id];
+        for (const id in this.windows) if (this.windows.hasOwnProperty(id)) {
+            const dialog = this.windows[id];
             if (!dialog || !dialog.target || members[id]) continue;
             if (this.getSnapContainer(dialog) !== section) continue;
             dialog.target.style.removeProperty("flex");
             dialog.target.style.removeProperty("order");
         }
 
-        var area = this.snapArea(section);
-        var remaining = 1;
-        var offset = 0;
+        const area = this.snapArea(section);
+        let remaining = 1;
+        let offset = 0;
         /** @type {HTMLElement | null} */
-        var usedSpacer = null;
+        let usedSpacer = null;
 
-        for (var k = 0; k < tiles.length; k++) {
-            var tile = tiles[k];
+        for (let k = 0; k < tiles.length; k++) {
+            const tile = tiles[k];
             if (!tile) continue;
 
-            var isLast = k === tiles.length - 1;
-            var width = !this.snapInsertGaps && isLast ? remaining : (tile.width || 0.5);
+            const isLast = k === tiles.length - 1;
+            const width = !this.snapInsertGaps && isLast ? remaining : (tile.width || 0.5);
             remaining -= width;
 
-            var member = tile.id ? this.windows[tile.id] : null;
-            var element = tile.gap ? this.getSnapSpacer(section) : (member && member.target);
+            const member = tile.id ? this.windows[tile.id] : null;
+            const element = tile.gap ? this.getSnapSpacer(section) : (member && member.target);
             if (!element) continue;
 
             if (element.parentNode !== section) section.appendChild(element);
@@ -969,7 +969,7 @@ class WindowManager {
             offset += width;
         }
 
-        var spacer = /** @type {HTMLElement | null} */ (group.spacer);
+        const spacer = /** @type {HTMLElement | null} */ (group.spacer);
         if (spacer && usedSpacer !== spacer) {
             spacer.style.removeProperty("order");
             spacer.style.removeProperty("flex");
@@ -981,16 +981,16 @@ class WindowManager {
         if (this.activeDialog) this.activeDialog._ctrlDrag = false;
         if (!this.isDragging) return;
         if (this._pendingDragEvent && this.activeDialog) {
-            var pending = this._pendingDragEvent;
+            const pending = this._pendingDragEvent;
             this._pendingDragEvent = null;
             this.ticking = false;
             try {
-                var pendingTouch = "pointerType" in pending && pending.pointerType === "touch";
+                const pendingTouch = "pointerType" in pending && pending.pointerType === "touch";
                 this.handleWindowDrag(pending.clientX, pending.clientY, pendingTouch);
             } catch (ex) { console.warn(ex); }
         }
-        var dragDirection = this.dragAction.direction;
-        var activeDialog = this.activeDialog;
+        const dragDirection = this.dragAction.direction;
+        const activeDialog = this.activeDialog;
         this.dragAction.set();
         this.toggleDragging(false);
         try { this.saveState(); } catch (ex) { console.warn(ex); }
@@ -999,9 +999,9 @@ class WindowManager {
         try {
             if (this.isTouchDrag) activeDialog.setDragScale(1);
 
-            var snap = !(window.desktopManager && window.desktopManager.isExposé);
+            const snap = !(window.desktopManager && window.desktopManager.isExposé);
             if (snap) {
-                var snapZone = this.getGestureSnapZone(activeDialog, dragDirection, this.pointerPosition.x, this.pointerPosition.y);
+                const snapZone = this.getGestureSnapZone(activeDialog, dragDirection, this.pointerPosition.x, this.pointerPosition.y);
                 if (snapZone) this.snapDialog(activeDialog, snapZone);
                 if (this.hasExtensionHook("onWindowDragEnd"))
                     this.notifyExtensions("onWindowDragEnd", activeDialog, {
@@ -1014,7 +1014,7 @@ class WindowManager {
                 this._snapZone = "";
                 this.isTouchDrag = false;
             } else {
-                var desktopIndex = window.desktopManager.getDesktopIndexAt(this.pointerPosition.x, this.pointerPosition.y);
+                const desktopIndex = window.desktopManager.getDesktopIndexAt(this.pointerPosition.x, this.pointerPosition.y);
                 if (desktopIndex >= 0) activeDialog.dropIntoDesktop(desktopIndex);
                 else activeDialog.flyBackToExposéOrigin();
                 this.isTouchDrag = false;
@@ -1065,9 +1065,9 @@ class WindowManager {
             return LVMessenger.messageReceived(type, data, id);
         if (!data || !id) return;
 
-        var dialog = this.getWindowById(id);
+        let dialog = this.getWindowById(id);
         if (!dialog) {
-            var app = appManager.getApp(id);
+            const app = appManager.getApp(id);
             if (!app) return;
             this.loadApp(app);
             dialog = this.getWindowById(id);
@@ -1082,7 +1082,7 @@ class WindowManager {
      * @returns {Dialog | null}
      */
     getWindowOwningElement(el) {
-        var found = null;
+        let found = null;
         this.forEachWindow(dialog => dialog.body === el && !!(found = dialog));
         return found;
     }
@@ -1095,12 +1095,12 @@ class WindowManager {
         if (!extension || typeof extension !== "object") return null;
         if (typeof extension.enabled !== "boolean") extension.enabled = true;
 
-        var states = this.extensionStates;
+        const states = this.extensionStates;
         if (extension.id && states && typeof states[extension.id] === "boolean")
             extension.enabled = states[extension.id];
 
         if (extension.id) {
-            var existing = this.getExtension(extension.id);
+            const existing = this.getExtension(extension.id);
             if (existing) {
                 this.syncExtensionStylesheet(existing, false);
                 this.extensions.splice(this.extensions.indexOf(existing), 1);
@@ -1110,7 +1110,7 @@ class WindowManager {
         this.extensions.push(extension);
 
         if (!this._extensionLoadHookAdded) {
-            var self = this;
+            const self = this;
             window.addEventListener("load", () => { self.restoreExtensionStates(); }, false);
             this._extensionLoadHookAdded = true;
             if (document.readyState === "complete") this.restoreExtensionStates();
@@ -1151,19 +1151,19 @@ class WindowManager {
      */
     syncExtensionStylesheet(ext, enabled) {
         if (!ext || typeof ext !== "object") return;
-        var href = ext.stylesheet || ext.styleSheet || ext.css;
+        const href = ext.stylesheet || ext.styleSheet || ext.css;
         if (!href || typeof href !== "string") return;
 
-        var id = `lvos-extension-style-${(ext.id || href).replace(/[^a-z0-9_-]+/gi, "-")}`;
-        var active = typeof enabled === "boolean" ? enabled : ext.enabled === true;
-        var existing = document.getElementById(id);
+        const id = `lvos-extension-style-${(ext.id || href).replace(/[^a-z0-9_-]+/gi, "-")}`;
+        const active = typeof enabled === "boolean" ? enabled : ext.enabled === true;
+        const existing = document.getElementById(id);
 
         if (active) {
             if (existing) {
                 if (existing.getAttribute("href") !== href) existing.setAttribute("href", href);
                 return;
             }
-            var link = document.createElement("link");
+            const link = document.createElement("link");
             link.id = id;
             link.rel = "stylesheet";
             link.type = "text/css";
@@ -1178,7 +1178,7 @@ class WindowManager {
 
     /** @type {WindowManager["notifyExtension"]} */
     notifyExtension(ext, hook) {
-        var callback = /** @type {Function | undefined} */ (ext && ext[hook]);
+        const callback = /** @type {Function | undefined} */ (ext && ext[hook]);
         if (typeof callback !== "function") return;
         try { return callback.apply(ext, Array.prototype.slice.call(arguments, 2)); }
         catch (ex) { console.warn(`Extension '${ext.id || "unknown"}' failed on ${hook}:`, ex); }
@@ -1186,9 +1186,9 @@ class WindowManager {
 
     /** @type {WindowManager["notifyExtensions"]} */
     notifyExtensions(hook) {
-        var args = Array.prototype.slice.call(arguments, 1);
-        for (var i = 0; i < this.extensions.length; i++) {
-            var ext = this.extensions[i];
+        const args = Array.prototype.slice.call(arguments, 1);
+
+        for (const ext of this.extensions) {
             if (ext && ext.enabled) this.notifyExtension(...[ext, hook].concat(args));
         }
     }
@@ -1198,10 +1198,10 @@ class WindowManager {
      * @returns {boolean}
      */
     hasExtensionHook(hook) {
-        for (var i = 0; i < this.extensions.length; i++) {
-            var ext = this.extensions[i];
+        for (const ext of this.extensions) {
             if (ext && ext.enabled && typeof ext[hook] === "function") return true;
         }
+
         return false;
     }
 }
@@ -1236,7 +1236,7 @@ class ClickOffset {
     /** @param {MouseEvent} [ev] */
     static disableOverlay(ev) {
         if (ev && ((ev.buttons || ev.which || ev.button) || (window.windowManager && window.windowManager.isDragging))) return;
-        var o = ClickOffset._overlay;
+        const o = ClickOffset._overlay;
         if (o.remove) o.remove(); else if (o.parentNode) o.parentNode.removeChild(o);
     }
 
@@ -1252,7 +1252,7 @@ class ClickOffset {
     update(x, y) {
         this.last = Date.now();
         this.position.x = x, this.position.y = y;
-        var lastPosition = this.position.clone();
+        const lastPosition = this.position.clone();
         this.difference = this.lastPosition.clone().sub(this.position);
         this.lastPosition = lastPosition;
         return this;
@@ -1317,17 +1317,17 @@ function handleStorageException(exception) {
 
 /** @returns {Element | null} */
 function getDialogTemplate() {
-	var template = document.querySelector("template") || document.getElementById("window-template");
+	const template = document.querySelector("template") || document.getElementById("window-template");
 	if (!template) return null;
 	if (template instanceof HTMLTemplateElement) return template.content.children[0] || null;
 
-	var legacy = /** @type {{ children?: HTMLCollection, childNodes: NodeListOf<ChildNode> }} */ (template);
+	const legacy = /** @type {{ children?: HTMLCollection, childNodes: NodeListOf<ChildNode> }} */ (template);
 	return legacy.children ? legacy.children[0] || null : /** @type {Element} */ (legacy.childNodes[1]);
 }
 
 /** @param {Application} application */
 function createLaunchButton(application) {
-	var openButton = document.createElement("button");
+	const openButton = document.createElement("button");
 	openButton.appendChild(document.createTextNode(application.title || "?"));
 	openButton.onclick = () => {
 		windowManager.openApp(application);
@@ -1335,19 +1335,19 @@ function createLaunchButton(application) {
 	return openButton;
 }
 /** @type {HTMLElement | null} */
-var appList;
+let appList;
 /** @param {HTMLElement} button */
 function addLaunchButton(button) {
 	if (!appList) appList = document.getElementById("applist");
 	if (appList) appList.appendChild(button);
 }
 
-var windowButtons = { eject: 0, full: 1, close: 2 };
+const windowButtons = { eject: 0, full: 1, close: 2 };
 
 /** @returns {number} */
 function getTaskbarHeight() {
 	if (typeof window === "undefined" || !window.getComputedStyle || !document.body) return 0;
-	var height = parseFloat(window.getComputedStyle(document.body).getPropertyValue("--taskbar-height"));
+	const height = parseFloat(window.getComputedStyle(document.body).getPropertyValue("--taskbar-height"));
 	return isNaN(height) ? 0 : height;
 }
 
@@ -1429,14 +1429,14 @@ class Dialog {
         this._appIcon = null;
 
         /** @type {HTMLElement | WindowElement} */
-        var target;
+        let target;
 
         if (application.exists) {
-            var element = this._id && document.getElementById(this._id);
+            const element = this._id && document.getElementById(this._id);
             if (!element) throw new Error(`Couldn't find a window in DOM with ID: ${this._id}. Cannot create a dialog off oof existing DOM without one existing. (exists = true on application someone said).`);
             target = element;
         } else {
-            var template = getDialogTemplate();
+            const template = getDialogTemplate();
             if (!template) throw new Error("Can't find dialog template!");
             target = /** @type {HTMLElement} */(template.cloneNode(true));
         }
@@ -1448,15 +1448,15 @@ class Dialog {
         this.setWidth(this._width);
         this.setHeight(this._height);
 
-        var self = this;
+        const self = this;
         /**
          * @param {MouseEvent | PointerEvent} [ev]
          * @param {number} [id]
          */
         this.activationHandler = (ev, id) => {
-            var target = ev && ev.target;
+            let target = ev && ev.target;
             if (!ev) {
-                var event = window.event;
+                const event = window.event;
                 if (event) target = event.srcElement, ev = /** @type {MouseEvent} */(event);
                 if (!ev) return;
             }
@@ -1470,7 +1470,7 @@ class Dialog {
         };
 
         if (application.exists) {
-            var doc = this.frame && this.frame.contentDocument;
+            const doc = this.frame && this.frame.contentDocument;
             if (doc && doc.readyState !== "complete" && application.src) this.openUrl(application.src);
         } else if (application.src) this.openUrl(application.src);
 
@@ -1500,28 +1500,28 @@ class Dialog {
 
         /** @param {Coord} difference */
         this.exchangeDialogMoveEvent = function(difference) { this.messageFrame("windowMove", self.clickOffset.update(difference.x, difference.y)); };
-        var buttons = target.getElementsByTagName("button");
+        const buttons = target.getElementsByTagName("button");
 
         if(this.resizable) this._createSizers();
 
         target.onselectstart = /** @type {Event} */event => { if (!self._ctrlDrag) Helpers.cancelDomEvent(event); };
 
-        var body = this.body;
+        const body = this.body;
         if (body) body.onload = () => {
             try { self.verifyEjectCapability(); }
             catch (exception) { console.warn(exception); if (buttons[0]) buttons[0].style.display = "none"; }
         };
 
-        var header = this.titleBar;
+        const header = this.titleBar;
         if (header) {
             header.onselectstart = () => false;
             target.ondblclick = event => {
                 if (!header) return;
-                var rect = Helpers.getRect(header);
+                const rect = Helpers.getRect(header);
                 if (!rect || event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
 
-            var node = event.target instanceof HTMLElement ? event.target : null;
-            var sizer = node && node.closest ? /** @type {HTMLElement | null} */ (node.closest(".sizer-1, .sizer-2, .sizer-3, .sizer-4, .sizer-5, .sizer-6, .sizer-7, .sizer-8")) : null;
+            let node = event.target instanceof HTMLElement ? event.target : null;
+            const sizer = node && node.closest ? /** @type {HTMLElement | null} */ (node.closest(".sizer-1, .sizer-2, .sizer-3, .sizer-4, .sizer-5, .sizer-6, .sizer-7, .sizer-8")) : null;
             if (sizer && sizer.parentElement === target) {
                 if (sizer.classList.contains("sizer-1") || sizer.classList.contains("sizer-5") || sizer.classList.contains("sizer-6")) {
                     if (self.maximized) self.toggleMaximizeButton();
@@ -1543,12 +1543,12 @@ class Dialog {
         if (capabilities.supportsPointer) target.onpointerdown = this.activationHandler;
         else target.onmousedown = this.activationHandler;
 
-        var ejectButton = buttons[windowButtons.eject];
+        const ejectButton = buttons[windowButtons.eject];
         if (ejectButton) ejectButton.onclick = this.eject.bind(this);
 
-        var closeButton = buttons[windowButtons.close];
+        const closeButton = buttons[windowButtons.close];
         if (closeButton) closeButton.onclick = this.close.bind(this);
-        var fullscreenButton = buttons[windowButtons.full];
+        const fullscreenButton = buttons[windowButtons.full];
         if (fullscreenButton) {
             this._maximizeButton = fullscreenButton;
             fullscreenButton.onclick = () => { self.toggleMaximizeButton(); };
@@ -1563,16 +1563,16 @@ class Dialog {
                 return event.preventDefault();
 
             /** @type {DialogDropState} */
-            var dragState = { state: self.getState(), app: self.application };
+            const dragState = { state: self.getState(), app: self.application };
 
-            var rect = Helpers.getRect(self.target);
+            const rect = Helpers.getRect(self.target);
             dragState.offset = {
                 x: event.clientX - (rect.left + rect.width / 2),
                 y: event.clientY - (rect.top + rect.height / 2)
             };
 
-            var data = JSON.stringify(dragState);
-            var transfer = event.dataTransfer;
+            const data = JSON.stringify(dragState);
+            const transfer = event.dataTransfer;
 
             let useFallback = flags.ieDropCompatibleMode;
 
@@ -1618,14 +1618,14 @@ class Dialog {
      * @param {Element} [parent]
      */
     getElementByTagOrClassName(name, parent) {
-        var target = parent || this.target;
-        var element = target.getElementsByTagName(name)[0] || (target.getElementsByClassName && target.getElementsByClassName(name)[0]) || null;
+        const target = parent || this.target;
+        const element = target.getElementsByTagName(name)[0] || (target.getElementsByClassName && target.getElementsByClassName(name)[0]) || null;
         return Helpers.isElement(element) ? element : null;
     }
 
     /** @param {HTMLElement} element */
     setParentElement(element) {
-        var target = this.target;
+        const target = this.target;
         if (target.parentNode === element) {
             this.attachWindowTarget();
             return;
@@ -1644,24 +1644,24 @@ class Dialog {
     /** @param {number} i */
     moveToDesktop(i) {
         if (this.snapped && window.windowManager) windowManager.unsnapDialog(this);
-        var desktop = window.desktopManager && window.desktopManager.desktops[i];
+        const desktop = window.desktopManager && window.desktopManager.desktops[i];
         if (desktop) desktop.insertWindow(this);
     }
 
     /** @param {HTMLElement} root */
     detachToRootKeepingVisual(root) {
-        var target = this.target;
-        var before = target.getBoundingClientRect();
+        const target = this.target;
+        const before = target.getBoundingClientRect();
         this.setParentElement(root);
-        var after = target.getBoundingClientRect();
+        const after = target.getBoundingClientRect();
         if (!before.width || !after.width) return;
-        var scale = before.width / after.width;
-        var content = this.content;
+        const scale = before.width / after.width;
+        const content = this.content;
         if (!content || !scale) return;
 
         content.style.transformOrigin = "0 0";
         content.style.scale = String(scale);
-        var measured = content.getBoundingClientRect();
+        const measured = content.getBoundingClientRect();
         Helpers.translateElement(content, (before.left - measured.left) / scale, (before.top - measured.top) / scale);
 
         this._exposeVisualScale = scale;
@@ -1674,7 +1674,7 @@ class Dialog {
         /** @type {Coord & {index:number} | null} */
         this._exposeOrigin = null;
         if (typeof this._exposeVisualScale !== "number") return;
-        var content = this.content;
+        const content = this.content;
         if (content) {
             content.style.transform = "";
             content.style.transformOrigin = "";
@@ -1694,29 +1694,29 @@ class Dialog {
 
     /** @param {number} i */
     dropIntoDesktop(i) {
-        var visualLeft = null;
-        var visualTop = null;
-        var unscaledWidth = this._exposeVisualWidth;
+        let visualLeft = null;
+        let visualTop = null;
+        const unscaledWidth = this._exposeVisualWidth;
         if (this.content) {
-            var rendered = this.content.getBoundingClientRect();
+            const rendered = this.content.getBoundingClientRect();
             if (rendered.width) visualLeft = rendered.left, visualTop = rendered.top;
         }
         this.moveToDesktop(i);
         this.clearExposéVisual();
         if (visualLeft === null || visualTop === null || !this.target || !unscaledWidth) return;
-        var placed = this.target.getBoundingClientRect();
+        const placed = this.target.getBoundingClientRect();
         if (!placed.width) return;
-        var desktopScale = placed.width / unscaledWidth;
+        const desktopScale = placed.width / unscaledWidth;
         if (!desktopScale) return;
         this.move(this.x + (visualLeft - placed.left) / desktopScale, this.y + (visualTop - placed.top) / desktopScale);
     }
 
     /** Reinsert the window into the desktop it was dragged from and animate it back to its pre-drag position there. */
     flyBackToExposéOrigin() {
-        var origin = this._exposeOrigin;
+        const origin = this._exposeOrigin;
         this.clearExposéVisual();
         if (!origin || !window.desktopManager) return;
-        var desktop = window.desktopManager.desktops[origin.index];
+        const desktop = window.desktopManager.desktops[origin.index];
         if (!desktop) return;
         desktop.insertWindow(this);
         this.move(origin.x, origin.y, false);
@@ -1725,8 +1725,8 @@ class Dialog {
 
     /** @param {boolean} [createTouchSizers] */
     _createSizers(createTouchSizers) {
-        var self = this;
-        var target = this.target;
+        const self = this;
+        const target = this.target;
 
         if (typeof createTouchSizers === "undefined") createTouchSizers = capabilities.supportsPointer;
 
@@ -1734,32 +1734,32 @@ class Dialog {
          * @this {Dialog}
          * @param {number} id
          */
-        var createSizer = id => {
-            var sizerId = `sizer-${id}`;
+        const createSizer = id => {
+            const sizerId = `sizer-${id}`;
 
-            var sizer = self.getElementByTagOrClassName(sizerId);
+            let sizer = self.getElementByTagOrClassName(sizerId);
             if (!sizer || !(Helpers.isElement(sizer))) sizer = document.createElement("div");
             sizer.draggable = false;
             sizer.setAttribute("unselectable", "on");
             sizer.id = id.toString();
             sizer.classList.add(sizerId);
             /** @param {PointerEvent | MouseEvent} ev */
-            var pointerDown = ev => {
+            const pointerDown = ev => {
                 if (!self.activationHandler || !self.activationHandler(ev, id)) return;
                 windowManager.dragAction.set(id);
                 if (windowManager.isTouchDrag && windowManager.hasExtensionHook("onWindowResizeDragStart"))
                     windowManager.notifyExtensions("onWindowResizeDragStart", self, id, true);
                 Helpers.cancelDomEvent(ev);
             };
-            var pointerUp = () => { windowManager.disableDialogDrag(); };
+            const pointerUp = () => { windowManager.disableDialogDrag(); };
             if (capabilities.supportsPointer) sizer.onpointerdown = pointerDown, sizer.onpointerup = pointerUp, sizer.onpointercancel = pointerUp;
             else sizer.onmousedown = pointerDown;
             target.appendChild(sizer);
 
             if (createTouchSizers) {
-                var touchSizerId = `touch-sizer-${id}`;
+                const touchSizerId = `touch-sizer-${id}`;
 
-                var touchSizer = self.getElementByTagOrClassName(touchSizerId);
+                let touchSizer = self.getElementByTagOrClassName(touchSizerId);
                 if (!touchSizer || !Helpers.isElement(touchSizer)) touchSizer = document.createElement("div");
 
                 touchSizer.draggable = false;
@@ -1774,7 +1774,7 @@ class Dialog {
             }
         };
 
-        for (var i = 0; i < 8; i++) createSizer.call(this, i + 1);
+        for (let i = 0; i < 8; i++) createSizer.call(this, i + 1);
     }
 
     reportState() {
@@ -1788,8 +1788,8 @@ class Dialog {
      * @param {boolean} [kill]
      */
     toggleOpen(forceOpen, kill) {
-        var self = this;
-        var wasOpen = this._stateOpen;
+        const self = this;
+        const wasOpen = this._stateOpen;
         this._stateOpen = forceOpen || false;
         this.toggleClassAnimated("open", forceOpen, a => a === "opacity", opened => {
             // if (kill && !opened) self.kill();
@@ -1812,12 +1812,12 @@ class Dialog {
      * @returns {HTMLIFrameElement| null}
      */
     getOrCreateFrame(create) {
-        var frame = this.frame;
+        const frame = this.frame;
         if (frame || create === false) return frame;
-        var body = this.body;
+        const body = this.body;
         if (!body) return null;
         try {
-            var frameEl = document.createElement("iframe");
+            const frameEl = document.createElement("iframe");
             body.appendChild(frameEl);
             return frameEl;
         } catch (ex) { console.warn(ex); }
@@ -1833,7 +1833,7 @@ class Dialog {
     set src(value) { this.openUrl(value); }
 
     get body() {
-		var content = this.content;
+		const content = this.content;
 		if (!content) return null;
 		return this.getElementByTagOrClassName("article", content);
 	}
@@ -1902,11 +1902,11 @@ class Dialog {
     get top() { return this.y; }
 
     set top(top) {
-		var bounds = WindowManager.windowRect;
-		var bottom = this.bottomFromTop;
+		const bounds = WindowManager.windowRect;
+		let bottom = this.bottomFromTop;
 		if (bounds.bottom !== Infinity && bottom >= bounds.bottom - 0.5) bottom = bounds.bottom;
 		if (top < bounds.top) top = bounds.top;
-		var height = Math.max(Math.min(bottom - top, this.maxHeight), this.minHeight);
+		const height = Math.max(Math.min(bottom - top, this.maxHeight), this.minHeight);
 		top = bottom - height;
 		this._height = height;
 		this._y = top / Helpers.getViewportHeight();
@@ -1920,11 +1920,11 @@ class Dialog {
     get left() { return this.x; }
 
     set left(left) {
-		var bounds = WindowManager.windowRect;
-		var right = this.rightFromLeft;
+		const bounds = WindowManager.windowRect;
+		let right = this.rightFromLeft;
 		if (bounds.right !== Infinity && right >= bounds.right - 0.5) right = bounds.right;
 		if (left < bounds.left) left = bounds.left;
-		var width = Math.max(Math.min(right - left, this.maxWidth), this.minWidth);
+		const width = Math.max(Math.min(right - left, this.maxWidth), this.minWidth);
 		left = right - width;
 		this._width = width;
 		this._x = left / Helpers.getViewportWidth();
@@ -1937,11 +1937,11 @@ class Dialog {
 
     get rightFromLeft() { return this.x + this.width; }
     set rightFromLeft(right) { this.width = right - this.x; }
-    get right() { var rfl = this.rightFromLeft; return typeof rfl === "number" && rfl === rfl ? Helpers.getViewportWidth() - rfl : 0; }
+    get right() { const rfl = this.rightFromLeft; return typeof rfl === "number" && rfl === rfl ? Helpers.getViewportWidth() - rfl : 0; }
 
     set right(right) {
 		if (typeof right === "number") {
-			var bounds = WindowManager.windowRect;
+			const bounds = WindowManager.windowRect;
 			if (right > bounds.right) right = bounds.right;
 			if (right < bounds.left) right = bounds.left;
 			this.width = (Helpers.getViewportWidth() - right) - this.x;
@@ -1950,11 +1950,11 @@ class Dialog {
 
     get bottomFromTop() { return this.y + this.height; }
     set bottomFromTop(bottom) { this.height = bottom - this.y; }
-    get bottom() { var bft = this.bottomFromTop; return typeof bft === "number" && bft === bft ? Helpers.getViewportHeight() - bft : 0; }
+    get bottom() { const bft = this.bottomFromTop; return typeof bft === "number" && bft === bft ? Helpers.getViewportHeight() - bft : 0; }
 
     set bottom(bottom) {
 		if (typeof bottom === "number") {
-			var bounds = WindowManager.windowRect;
+			const bounds = WindowManager.windowRect;
 			if (bottom > bounds.bottom) bottom = bounds.bottom;
 			if (bottom < bounds.top) bottom = bounds.top;
 			this.height = (Helpers.getViewportHeight() - bottom) - this.y;
@@ -1973,7 +1973,7 @@ class Dialog {
     get title() {
 		if (this._title) return this._title;
 		if (this.application.title) return this.application.title;
-		var titleElement = this.getTitleElement();
+		const titleElement = this.getTitleElement();
 		return titleElement && titleElement.innerHTML ? titleElement.innerHTML : this.id;
 	}
 
@@ -1986,7 +1986,7 @@ class Dialog {
     set heightSnapped(enable) { this.toggleHeightSnapped(enable); }
 
     get windowTarget() {
-		var target = this.target;
+		const target = this.target;
 		return target && "dialog" in target ? /** @type {WindowElement} */ (target) : null;
 	}
 
@@ -1995,7 +1995,7 @@ class Dialog {
      * has to run again once the target is connected to the document.
      */
     attachWindowTarget() {
-        var target = this.windowTarget;
+        const target = this.windowTarget;
         if (!target) return;
         target.dialog = this;
         target.setViewTransitionName(this.id);
@@ -2004,7 +2004,7 @@ class Dialog {
     /** @param {string} title */
     setTitle(title) {
         this._title = title;
-        var titleElement = this.getTitleElement();
+        const titleElement = this.getTitleElement();
         if (titleElement) titleElement.innerHTML = title;
     }
 
@@ -2021,7 +2021,7 @@ class Dialog {
 
     get contentTransform() {
 		if (this._contentTransform) return this._contentTransform;
-		var content = this.content;
+		const content = this.content;
 		if (!content) return null;
 		return this._contentTransform = new Transformable(content);
 	}
@@ -2048,14 +2048,14 @@ class Dialog {
     set permissions(perms) { this.setPermissions(perms); }
 
     get permissions() {
-		var frame = this.frame;
+		const frame = this.frame;
 		if (!frame) return [];
-		var allowance = frame.getAttribute("allow");
+		const allowance = frame.getAttribute("allow");
 		return allowance ? allowance.split(";").map(perm => perm.trim()) : [];
 	}
 
     setPermissions(/** @type {PermissionMap[]} */perms) {
-        var frame = this.frame;
+        const frame = this.frame;
         if (!frame) return;
         frame.setAttribute("allow", perms.join(";"));
     }
@@ -2074,12 +2074,12 @@ class Dialog {
      */
     setIcon(iconUrl, onError) {
         if (!iconUrl) return onError && onError();
-        var header = this.titleBar;
+        const header = this.titleBar;
         if (!header) return;
         this._appIcon = header.getElementsByTagName("img")[0] || null;
         if (!this._appIcon) return;
 
-        var self = this;
+        const self = this;
         this._appIcon.onload = () => {
             if (self._appIcon) self._appIcon.classList.add("loaded");
         };
@@ -2115,7 +2115,7 @@ class Dialog {
      * @param {boolean} [noAnimation]
      */
     setScale(scaleX, scaleY, update, noAnimation) {
-        var content = this.content;
+        const content = this.content;
         if (!content || this.maximized || this._maximizing) return;
         content.style.transformOrigin = "center";
         if (this.contentTransform) this.contentTransform.scale(scaleX, scaleY, update !== false, !noAnimation);
@@ -2123,11 +2123,11 @@ class Dialog {
 
     /**  @param {number} [scale] */
     setDragScale(scale) {
-        var next = scale || 1;
+        const next = scale || 1;
 
         this.transform.scale(next, next, false);
 
-        var content = this.content;
+        const content = this.content;
         if (!content || this.maximized || this._maximizing) return;
         content.style.transformOrigin = "center";
         content.style.scale = next === 1 ? "" : `${next} ${next}`;
@@ -2167,11 +2167,11 @@ class Dialog {
     getButton(index) { return this.titleBar && this.titleBar.getElementsByTagName("button")[index]; }
 
     createOpenButton() {
-        var openButton = document.createElement("button");
+        const openButton = document.createElement("button");
         this.buttons.unshift(openButton);
         openButton.appendChild(document.createTextNode(this.title || "?"));
 
-        var self = this;
+        const self = this;
         openButton.onclick = () => {
             windowManager.openApp(self.application);
         };
@@ -2183,7 +2183,7 @@ class Dialog {
      * @param {number} y
      */
     setClickOffset(x, y) {
-        var rect = this.getRect();
+        const rect = this.getRect();
         return this.clickOffset.init(x, y, this.width || rect.width, this.height || rect.height, this.x, this.y);
     }
 
@@ -2194,7 +2194,7 @@ class Dialog {
      * @param {number} frameHeight Height of the drawn frame.
      */
     remapClickOffset(frameX, frameY, frameWidth, frameHeight) {
-        var offset = this.clickOffset;
+        const offset = this.clickOffset;
         if (!offset || frameWidth <= 0 || frameHeight <= 0) return;
 
         offset.clickPosition.x = this.x + (offset.clickPosition.x - frameX) * (this.width / frameWidth);
@@ -2209,17 +2209,17 @@ class Dialog {
 
     /** @param {boolean} enable */
     togglePointerEvents(enable) {
-        var target = this.target;
+        const target = this.target;
         if (enable === null) enable = target.style.pointerEvents === "none";
         if (enable) while (target.classList.contains("dragging")) target.className = target.className.replace("dragging", "");
         else if (!target.classList.contains("dragging")) target.className = `${target.className} dragging`;
 
         this.dragging = !enable;
 
-        var events = enable ? "auto" : "none";
+        const events = enable ? "auto" : "none";
         target.style.pointerEvents = events;
         if (this.originalBody) this.originalBody.style.pointerEvents = events;
-        var frame = this.frame;
+        const frame = this.frame;
         if (frame) frame.style.pointerEvents = events;
         return events;
     }
@@ -2229,7 +2229,7 @@ class Dialog {
      * @param {boolean} [enable]
      */
     toggleButton(buttonId, enable) {
-        var button = this.getButton(buttonId);
+        const button = this.getButton(buttonId);
         if (typeof enable === "undefined") enable = button.disabled;
         return button.disabled = !enable;
     }
@@ -2260,8 +2260,8 @@ class Dialog {
      * @param {number} [timeout] Safety net: a property whose transition keeps being restarted never fires transitionend, so without this the animation can hang with `animating` still on the element.
      */
     toggleClassAnimated(className, force, onTransitionEnd, onEnd, onToggled, timeout) {
-        var self = this;
-        var enabled = false;
+        const self = this;
+        let enabled = false;
         this.animate(() => {
             enabled = Helpers.setClass(self.target, className, force);
             if (onToggled) onToggled.call(self, enabled);
@@ -2278,7 +2278,7 @@ class Dialog {
      * @param {(this:Dialog)=>void} [onEnable]
      */
     _toggleSnap(className, enable, useFlip, onTransitionEnd, onEnable) {
-        var target = this.target;
+        const target = this.target;
         if (enable === null || typeof enable === "undefined") enable = !target.classList.contains(className);
         if (target.classList.contains(className) === enable) return;
         this.updateMaximizeButton(enable || this.maximized ||
@@ -2289,8 +2289,8 @@ class Dialog {
         this._snappingOut = !enable;
         this._snappingOutState = null;
 
-        var self = this;
-        var onEnd = () => { self._endSnapTransition(); };
+        const self = this;
+        const onEnd = () => { self._endSnapTransition(); };
         if (useFlip) this.animate(() => { Helpers.setClass(self.target, className, enable); }, onTransitionEnd, onEnd, 1000, true);
         else this.toggleClassAnimated(className, enable, onTransitionEnd, onEnd, undefined, 1000);
 
@@ -2308,7 +2308,7 @@ class Dialog {
     }
 
     toggleMaximizeButton() {
-        var snapped = this.snapped || this.heightSnapped;
+        const snapped = this.snapped || this.heightSnapped;
         if (this.snapped) windowManager.unsnapDialog(this);
         if (this.heightSnapped) this.toggleHeightSnapped(false);
         if (!snapped) this.toggleMaximized();
@@ -2316,7 +2316,7 @@ class Dialog {
 
     /** @param {boolean} [restored] */
     updateMaximizeButton(restored) {
-        var button = this._maximizeButton;
+        const button = this._maximizeButton;
         if (!button) return;
         if (typeof restored !== "boolean") restored = this.maximized || this.snapped || this.heightSnapped;
         button.classList.toggle("restored", restored);
@@ -2334,11 +2334,11 @@ class Dialog {
         if (enable && this.heightSnapped) this.toggleHeightSnapped(false);
         this.updateMaximizeButton(enable || this.snapped || this.heightSnapped);
 
-        var self = this;
-        var target = this.target;
-        var content = this.content;
+        const self = this;
+        const target = this.target;
+        const content = this.content;
 
-        var fsTimeout = 0;
+        let fsTimeout = 0;
 
         this.setZ();
 
@@ -2371,12 +2371,12 @@ class Dialog {
                 this.maximizeAnimations--;
             }, function(enabled) {
                 this._maximizing = enabled;
-                var startWidth = this.width;
-                var startHeight = this.height;
-                var windowSection = document.getElementById("window-section");
-                var height = (windowSection ? windowSection.clientHeight : window.innerHeight) - getTaskbarHeight();
-                var scaleX = window.innerWidth / startWidth;
-                var scaleY = height / startHeight;
+                const startWidth = this.width;
+                const startHeight = this.height;
+                const windowSection = document.getElementById("window-section");
+                const height = (windowSection ? windowSection.clientHeight : window.innerHeight) - getTaskbarHeight();
+                let scaleX = window.innerWidth / startWidth;
+                let scaleY = height / startHeight;
                 target.style.transformOrigin = "top left";
                 target.style.pointerEvents = "none";
                 if (content) {
@@ -2387,8 +2387,8 @@ class Dialog {
                 if (!enabled) { scaleX = 1 / scaleX; scaleY = 1 / scaleY; }
                 if (this.transform) this.transform.scale(scaleX, scaleY, false);
                 this.updateTransform();
-                var targetWidth = enabled ? window.innerWidth : self.width;
-                var targetHeight = enabled ? height : self.height;
+                const targetWidth = enabled ? window.innerWidth : self.width;
+                const targetHeight = enabled ? height : self.height;
                 fsTimeout = setTimeout(() => {
                     requestAnimationFrame(() => {
                         if (!content) return;
@@ -2400,17 +2400,17 @@ class Dialog {
                 }, 50);
             });
         } else {
-            var startPos = self.position;
-            var startSize = self.size;
+            const startPos = self.position;
+            const startSize = self.size;
             enable = !target.classList.contains("maximized");
-            var toggleMaximized = () => {
+            const toggleMaximized = () => {
                 self.x = startPos.x; self.y = startPos.y;
                 self.width = startSize.x; self.height = startSize.y;
                 self.target.classList.toggle("maximized", enable);
             };
             if (!enable) toggleMaximized();
             Anim.animate(300, t => {
-                var ease = Anim.easeSharpCenterStrong(t);
+                const ease = Anim.easeSharpCenterStrong(t);
                 if (enable) {
                     self.x = Anim.lerp(startPos.x, 0, ease); self.y = Anim.lerp(startPos.y, 0, ease);
                     self.width = Anim.lerp(startSize.x, window.innerWidth, ease); self.height = Anim.lerp(startSize.y, window.innerHeight, ease);
@@ -2429,7 +2429,7 @@ class Dialog {
      * @param {unknown} [message]
      */
     messageFrame(type, message) {
-        var frame = this.frame;
+        const frame = this.frame;
         if (frame) LVMessenger.broadcastToChild(type, frame, message);
     }
 
@@ -2461,22 +2461,22 @@ class Dialog {
      */
     move(x, y, update, animate) {
         if (this.fixed) return;
-        var prevX = this.x;
-        var prevY = this.y;
+        const prevX = this.x;
+        const prevY = this.y;
         if (typeof x === "undefined" || x === null) x = this.x;
         if (typeof y === "undefined" || y === null) y = this.y;
         if (this.heightSnapped) y = this.y;
         if (typeof this._exposeVisualScale !== "number") {
-            var bounds = WindowManager.windowRect;
+            const bounds = WindowManager.windowRect;
             if (x < bounds.left) x = bounds.left;
             if (bounds.right !== Infinity && x > bounds.right - this.width) x = bounds.right - this.width;
             if (y < bounds.top) y = bounds.top;
             if (bounds.bottom !== Infinity && y > bounds.bottom - this.height) y = bounds.bottom - this.height;
         }
-        var windowWidth = Helpers.getViewportWidth();
-        var windowHeight = Helpers.getViewportHeight();
-        var previousX = this._x;
-        var previousY = this._y;
+        const windowWidth = Helpers.getViewportWidth();
+        const windowHeight = Helpers.getViewportHeight();
+        const previousX = this._x;
+        const previousY = this._y;
         this._x = x / windowWidth, this._y = y / windowHeight;
         if (this.velocityTracking) this.velocityX = this.x - prevX, this.velocityY = this.y - prevY;
 
@@ -2485,7 +2485,7 @@ class Dialog {
             else this.updatePosition();
 
         if (previousX === this._x && previousY === this._y) return;
-        var state = {};
+        const state = {};
         if (previousX !== this._x) state.x = this.x;
         if (previousY !== this._y) state.y = this.y;
         this.broadcastState(state);
@@ -2503,7 +2503,7 @@ class Dialog {
     /** @param {number} [z] */
     setZ(z) {
         if (this.fixed) return;
-        var prev = this._z;
+        const prev = this._z;
         if (typeof z === "undefined") { if (this._z !== windowManager.topZ) this._z = ++windowManager.topZ; }
         else this._z = z;
         if (Helpers.isElement(this.target)) this.target.style.zIndex = String(this._z);
@@ -2521,14 +2521,14 @@ class Dialog {
      */
     _setSize(axis, size, update, animate) {
         if (typeof size !== "number" || axis === "height" && !this.target) return;
-        var isW = axis === "width";
-        var b = WindowManager.windowRect;
-        var far = isW ? b.right : b.bottom;
-        var near = isW ? b.left : b.top;
-        var pos = isW ? this.x : this.y;
+        const isW = axis === "width";
+        const b = WindowManager.windowRect;
+        const far = isW ? b.right : b.bottom;
+        const near = isW ? b.left : b.top;
+        const pos = isW ? this.x : this.y;
         if (far !== Infinity) {
-            var overflow = pos + size - far;
-            if (overflow > 0) { var np = pos - overflow; if (near !== undefined && np < near) np = near; isW ? this.move(np) : this.move(this.x, np); }
+            const overflow = pos + size - far;
+            if (overflow > 0) { let np = pos - overflow; if (near !== undefined && np < near) np = near; isW ? this.move(np) : this.move(this.x, np); }
             size = Math.min(size, far - (isW ? this.x : this.y));
         }
         if (isW) { this._width = Math.max(Math.min(size, this.maxWidth), this.minWidth); this._isMinWidth = this._width === this.minWidth; }
@@ -2561,14 +2561,14 @@ class Dialog {
         if (typeof height === "undefined" || height === null) height = this.height;
         if (this.heightSnapped) height = this.height;
 
-        var oldWidth = this.width;
-        var oldHeight = this.height;
+        const oldWidth = this.width;
+        const oldHeight = this.height;
 
         if (this._aspectRatioEnabled && this._aspectRatio) this._resizeWithAspect(width, height, direction);
         else this._resizeFree(width, height, direction);
 
         if (oldWidth !== this.width || oldHeight !== this.height) {
-            var state = {};
+            const state = {};
             if (oldWidth !== this.width) state.width = this.width;
             if (oldHeight !== this.height) state.height = this.height;
             this.broadcastState(state);
@@ -2581,21 +2581,21 @@ class Dialog {
      * @param {ResizeDirection} [direction]
      */
     _resizeFree(width, height, direction) {
-        var oldX = this.x;
-        var oldY = this.y;
-        var oldW = this.width;
-        var oldH = this.height;
-        var bounds = WindowManager.windowRect;
-        var maxW = this._maxWidth;
-        var maxH = this._maxHeight;
-        var minW = this._minWidth;
-        var minH = this._minHeight;
+        const oldX = this.x;
+        const oldY = this.y;
+        const oldW = this.width;
+        const oldH = this.height;
+        const bounds = WindowManager.windowRect;
+        const maxW = this._maxWidth;
+        const maxH = this._maxHeight;
+        const minW = this._minWidth;
+        const minH = this._minHeight;
 
         width = Math.max(Math.min(width, maxW), minW);
         height = Math.max(Math.min(height, maxH), minH);
 
-        var newW = width;
-        var newH = height;
+        let newW = width;
+        let newH = height;
 
         if (direction === "left" || direction === "bottom-left" || direction === "top-left")
             newW = Math.min(newW, oldX + oldW - bounds.left);
@@ -2609,8 +2609,8 @@ class Dialog {
 
         if (newW === oldW && newH === oldH) return;
 
-        var newX = oldX;
-        var newY = oldY;
+        let newX = oldX;
+        let newY = oldY;
 
         switch (direction) {
             case "bottom-left":
@@ -2635,30 +2635,30 @@ class Dialog {
      * @param {ResizeDirection} [direction]
      */
     _resizeWithAspect(width, height, direction) {
-        var ratio = this._aspectRatio;
-        var oldX = this.x;
-        var oldY = this.y;
-        var oldW = this.width;
-        var oldH = this.height;
-        var oldRight = oldX + oldW;
-        var oldBottom = oldY + oldH;
-        var bounds = WindowManager.windowRect;
-        var maxW = this._maxWidth;
-        var maxH = this._maxHeight;
-        var minW = this._minWidth;
-        var minH = this._minHeight;
+        const ratio = this._aspectRatio;
+        const oldX = this.x;
+        const oldY = this.y;
+        const oldW = this.width;
+        const oldH = this.height;
+        const oldRight = oldX + oldW;
+        const oldBottom = oldY + oldH;
+        const bounds = WindowManager.windowRect;
+        const maxW = this._maxWidth;
+        const maxH = this._maxHeight;
+        const minW = this._minWidth;
+        const minH = this._minHeight;
 
-        var isCorner = direction === "top-left" || direction === "top-right" || direction === "bottom-left" || direction === "bottom-right";
+        const isCorner = direction === "top-left" || direction === "top-right" || direction === "bottom-left" || direction === "bottom-right";
 
-        var newW;
-        var newH;
+        let newW;
+        let newH;
         if (isCorner && this._constrainAspectRatioLine) {
-            var fX;
-            var fY;
-            var cX;
-            var cY;
-            var diagX;
-            var diagY;
+            let fX;
+            let fY;
+            let cX;
+            let cY;
+            let diagX;
+            let diagY;
             switch (direction) {
                 case "top-left":
                     fX = oldRight; fY = oldBottom;
@@ -2681,7 +2681,7 @@ class Dialog {
                     diagX = 1; diagY = 1 / ratio;
                     break;
             }
-            var scale = ((cX - fX) * diagX + (cY - fY) * diagY) / (diagX * diagX + diagY * diagY);
+            let scale = ((cX - fX) * diagX + (cY - fY) * diagY) / (diagX * diagX + diagY * diagY);
             if (scale < 0) scale = 0;
             newW = scale;
             newH = scale / ratio;
@@ -2689,11 +2689,11 @@ class Dialog {
             if (width < 0) width = 0;
             if (height < 0) height = 0;
 
-            var driveByWidth;
+            let driveByWidth;
             if (direction === "top" || direction === "bottom")
                 driveByWidth = false;
             else if (isCorner) {
-                var boxRatio = height ? width / height : (width > 0 ? Infinity : 1);
+                const boxRatio = height ? width / height : (width > 0 ? Infinity : 1);
                 driveByWidth = this._constrainAspectRatioInner ? boxRatio <= ratio : boxRatio > ratio;
             } else driveByWidth = true;
 
@@ -2710,23 +2710,23 @@ class Dialog {
             }
         }
 
-        var fromLeft = direction === "left" || direction === "bottom-left" || direction === "top-left";
+        const fromLeft = direction === "left" || direction === "bottom-left" || direction === "top-left";
         newW = Math.min(newW, fromLeft ? oldRight - bounds.left : bounds.right - oldX);
         newH = newW / ratio;
-        var fromTop = direction === "top" || direction === "top-left" || direction === "top-right";
+        const fromTop = direction === "top" || direction === "top-left" || direction === "top-right";
         newH = Math.min(newH, fromTop ? oldBottom - bounds.top : bounds.bottom - oldY);
         newW = newH * ratio;
 
-        var minScale = Math.max(minW, minH * ratio);
-        var maxScale = Math.min(maxW, maxH * ratio);
+        const minScale = Math.max(minW, minH * ratio);
+        const maxScale = Math.min(maxW, maxH * ratio);
         if (newW < minScale) newW = minScale;
         if (newW > maxScale) newW = maxScale;
         newH = newW / ratio;
 
         if (newW === oldW && newH === oldH) return;
 
-        var newX = oldX;
-        var newY = oldY;
+        let newX = oldX;
+        let newY = oldY;
         switch (direction) {
             case "bottom-left": newX = oldRight - newW;  break;
             case "top-left":    newX = oldRight - newW;
@@ -2771,7 +2771,7 @@ class Dialog {
     }
 
     updateBodyOffset() {
-        var bodyRect = this.getRect(true);
+        const bodyRect = this.getRect(true);
         return { width: this.width - bodyRect.width, height: this.height - bodyRect.height, x: this.x - bodyRect.x, y: this.y - bodyRect.y };
     }
 
@@ -2806,13 +2806,13 @@ class Dialog {
 
     /** @param {string} [url] */
     openUrl(url) {
-        var self = this;
-        var frame = this.getOrCreateFrame(true);
+        const self = this;
+        const frame = this.getOrCreateFrame(true);
         if (!frame)
             return setTimeout(() => { self.openUrl(url); }, 5);
 
-        var timeout = -1;
-        var refreshLayout = () => {
+        let timeout = -1;
+        const refreshLayout = () => {
             try { self.updateBodyOffset(); self.resize(self.width, self.height); self.update(); } catch (ex) { console.warn(ex); }
         };
 
@@ -2823,11 +2823,11 @@ class Dialog {
             setTimeout(refreshLayout, 50);
         };
 
-        var baseUrls = [url || this.src, this.application.distSrc];
+        const baseUrls = [url || this.src, this.application.distSrc];
         if (!isLocal) baseUrls.reverse();
-        var urls = baseUrls.concat(this.application.altUrls || []);
+        const urls = baseUrls.concat(this.application.altUrls || []);
         function tryNext() {
-            var nextUrl;
+            let nextUrl;
             while (urls.length && !(nextUrl = urls.shift()));
             if (!nextUrl || !frame) return;
             frame.src = nextUrl;
@@ -2848,8 +2848,8 @@ class Dialog {
         if (!this.target.parentNode) this.insertIntoDOM();
         this.target.classList.remove("hidden");
         if (flags.useAnimations) {
-            var target = this.target;
-            var clearLaunch = () => {
+            const target = this.target;
+            const clearLaunch = () => {
                 target.classList.remove("launching");
                 target.removeEventListener("animationend", clearLaunch, false);
             };
@@ -2866,7 +2866,7 @@ class Dialog {
     kill() {
         if (this._killing) return;
         this._killing = true;
-        var parent = this.target.parentElement;
+        const parent = this.target.parentElement;
         if (parent && this.killable) parent.removeChild(this.target);
         this.target.classList.remove("open");
         this._stateOpen = false;
@@ -2877,28 +2877,28 @@ class Dialog {
     eject() { this.createPopOut(), this.close(); }
 
     createPopOut() {
-        var body = this.body;
-        var titleBar = this.titleBar;
+        const body = this.body;
+        const titleBar = this.titleBar;
         if (!body || !this.href) return;
-        var rect = body.getBoundingClientRect();
-        var v = Helpers.getViewBoxPosition();
-        var th = titleBar && titleBar.getBoundingClientRect().height || 0;
+        const rect = body.getBoundingClientRect();
+        const v = Helpers.getViewBoxPosition();
+        const th = titleBar && titleBar.getBoundingClientRect().height || 0;
         this._popupWindow = window.open(this.href, this.title || "LVOS", Helpers.stringifyWindowOpenProperties({
             scrollbars: true, resizable: true, status: false, location: false, toolbar: false, menubar: false,
             width: rect.width, height: rect.height, left: rect.left + v.x, top: rect.top + v.y + th
         }));
         if (!this._popupWindow) return;
-        var self = this;
-        var prev = { x: -1, y: -1, w: -1, h: -1 };
-        var wChrome = Helpers.getWindowChromeHeight(window);
-        var pChrome = Helpers.getWindowChromeHeight(this._popupWindow);
+        const self = this;
+        const prev = { x: -1, y: -1, w: -1, h: -1 };
+        const wChrome = Helpers.getWindowChromeHeight(window);
+        const pChrome = Helpers.getWindowChromeHeight(this._popupWindow);
         this._popupPositionInterval = setInterval(() => {
-            var p = self._popupWindow;
+            const p = self._popupWindow;
             if (!p || p.closed) { clearInterval(self._popupPositionInterval); self._popupPositionInterval = 0; self.launch(); return; }
-            var ox = Math.round(p.screenX);
-            var oy = Math.round(p.screenY);
-            var w = Math.round(p.outerWidth);
-            var h = Math.round(p.innerHeight || p.outerHeight);
+            const ox = Math.round(p.screenX);
+            const oy = Math.round(p.screenY);
+            const w = Math.round(p.outerWidth);
+            const h = Math.round(p.innerHeight || p.outerHeight);
             if (ox !== prev.x || oy !== prev.y) { self.moveBody(ox - window.screenX, oy - window.screenY - wChrome + pChrome); prev.x = ox; prev.y = oy; }
             if (w !== prev.w || h !== prev.h) { self.resizeBody(w, h); prev.w = w; prev.h = h; }
         }, 100);
@@ -2907,7 +2907,7 @@ class Dialog {
     /** @param {boolean} useTransform */
     updateUseTransform(useTransform) {
         this._useTransform = useTransform;
-        var target = this.target;
+        const target = this.target;
         if (useTransform) target.style.top = "", target.style.left = "";
         else target.style.transform = "", target.style.webkitTransform = "",
             target.style.width = "", target.style.height = "";
@@ -2919,15 +2919,15 @@ class Dialog {
     /** @param {boolean} useScale */
     updateScale(useScale) {
         this._useScale = useScale;
-        var target = this.target;
+        const target = this.target;
         if (useScale) {
             target.style.right = "";
             target.style.bottom = "";
             this.toggleMinSizeConstraints(this.maximized);
         } else {
             if (this.useTransform) return;
-            var right = this.right;
-            var bottom = this.bottom;
+            const right = this.right;
+            const bottom = this.bottom;
             if (right === right) target.style.right = Helpers.toPixels(right);
             if (bottom === bottom) target.style.bottom = Helpers.toPixels(bottom);
         }
@@ -2963,12 +2963,12 @@ class Dialog {
 
     /** @param {string} id */
     getElementById(id) {
-        var frame = this.frame;
+        const frame = this.frame;
         return frame && frame.contentDocument && frame.contentDocument.getElementById(id);
     }
 
     insertIntoDOM() {
-        var container = document.getElementById("window-section");
+        const container = document.getElementById("window-section");
         if (container) container.appendChild(this.target);
         this.attachWindowTarget();
     }
@@ -2978,7 +2978,7 @@ class Dialog {
      * @param {string} [stylesheet] The stylesheet the pip window should use
      */
     moveElementIntoPipById(id, stylesheet) {
-        var targetElement = this.getElementById(id);
+        const targetElement = this.getElementById(id);
         if (targetElement && Modern) Modern.toggleElementPip(targetElement, window => {
             window.onresize = () => {
                 if (!(targetElement instanceof HTMLCanvasElement)) return;
@@ -2999,7 +2999,7 @@ class DragAction {
         /** @type {DragFunction} */
         this.execute = () => {};
         /** @type {DragFunction[]} */
-        var resizeFunctions = [
+        const resizeFunctions = [
             function move(dialog, offset, d){ dialog.move(offset.startX + d.x, offset.startY + d.y); },
             function top(dialog, offset, d){ dialog.resize(offset.width, offset.height - d.y, "top"); },
             function right(dialog, offset, d){ dialog.resize(offset.width + d.x, offset.height, "right"); },
@@ -3020,10 +3020,10 @@ class DragAction {
 
 //#endregion
 
-var fullscreenBlurWatchInstalled = false;
+let fullscreenBlurWatchInstalled = false;
 
 function updateFullscreenBlurState() {
-	var anyFullscreen = !!document.querySelector(".window.open.maximized");
+	const anyFullscreen = !!document.querySelector(".window.open.maximized");
 	document.body.classList.toggle("no-blur", anyFullscreen && flags.noBlurFullscreen === true);
 	ensureFullscreenBlurWatch();
 }

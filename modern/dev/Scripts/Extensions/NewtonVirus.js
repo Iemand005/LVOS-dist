@@ -20,11 +20,11 @@ class NewtonManager {
 
     /** @param {DOMHighResTimeStamp} time */
     step(time) {
-        var currentTime = time;
-        var deltaTime = this.lastTime - currentTime;
+        const currentTime = time;
+        const deltaTime = this.lastTime - currentTime;
         this.lastTime = currentTime;
 
-        var self = this;
+        const self = this;
 
         windowManager.forEachWindow(window => {
             if (window.dragging) return;
@@ -32,7 +32,7 @@ class NewtonManager {
             if (!window.velocity) window.velocity = new Vector();
             window.velocity.y -= self.gravity * deltaTime;
             // window.velocity.x -= deltaTime;
-            var lastY = window.y;
+            const lastY = window.y;
 
             window.y += window.velocity.y;
             window.x += window.velocity.x;

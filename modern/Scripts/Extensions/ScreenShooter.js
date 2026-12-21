@@ -3,16 +3,16 @@
 // script as a deferred library once the OS/graphics API is available.
 
 (() => {
-    var os = window.os;
-    var wm = window.windowManager;
+    const os = window.os;
+    const wm = window.windowManager;
     if (!os || !wm || typeof os.graphics === "undefined") return;
 
-    var picker = null;
-    var shooter = null;
-    var loading = false;
+    let picker = null;
+    let shooter = null;
+    let loading = false;
 
     function loadScript(src, done) {
-		var script = document.createElement("script");
+		const script = document.createElement("script");
 		script.src = src;
 		script.defer = true;
 		script.onload = () => { done(true); };
@@ -37,7 +37,7 @@
 
     function getShooter() {
 		if (shooter) return shooter;
-		var ScreenShooter = os.graphics.ScreenShooter;
+		const ScreenShooter = os.graphics.ScreenShooter;
 		if (typeof ScreenShooter !== "function") {
 			requestScreenShooter();
 			return null;
@@ -49,12 +49,12 @@
 		if (picker || typeof ElementPicker !== "function") return;
 		picker = new ElementPicker({
 			onSelect(el) {
-				var tool = getShooter();
+				const tool = getShooter();
 				if (tool) tool.screenshotElement(el);
 			},
 			onMove(el) {
 				if (el.nodeName === "ARTICLE") {
-					var dialog = wm.getWindowOwningElement(el);
+					const dialog = wm.getWindowOwningElement(el);
 					if (dialog && dialog.target) this.highlight(dialog.target);
 				}
 				else this.highlight(el);

@@ -8,7 +8,7 @@ class SettingsHandler {
 
     get(key) {
         if (!this.storage) return null;
-        var value = this.storage.getItem(key);
+        const value = this.storage.getItem(key);
         if (value == null) return null;
         try { return JSON.parse(value); } catch (ex) { return value; }
     }
@@ -17,8 +17,8 @@ class SettingsHandler {
 
     /** @param {{[key:string]: boolean}} flags */
     saveFlags(flags) {
-        var saved = {};
-        for (var flagId in flags) {
+        const saved = {};
+        for (const flagId in flags) {
             if (!flags.hasOwnProperty(flagId) || flagId.charAt(0) === "_") continue;
             saved[flagId] = flags[flagId];
         }
@@ -27,9 +27,9 @@ class SettingsHandler {
 
     /** @param {{[key:string]: boolean}} flags */
     restoreFlags(flags) {
-        var saved = this.get("flags");
+        const saved = this.get("flags");
         if (!saved || typeof saved !== "object") return;
-        for (var flagId in saved) {
+        for (const flagId in saved) {
             if (!saved.hasOwnProperty(flagId)) continue;
             if (typeof flags[flagId] === "boolean" && typeof saved[flagId] === "boolean") {
                 flags[flagId] = saved[flagId];
@@ -39,19 +39,19 @@ class SettingsHandler {
 
     /** @param {{[key:string]: boolean}} flags */
     loadFlags(flags) {
-        var handler = this;
+        const handler = this;
         handler.restoreFlags(flags);
-        var flagsElement = document.createElement("ul");
-        for (var flagId in flags) {
+        const flagsElement = document.createElement("ul");
+        for (const flagId in flags) {
             if (!flags.hasOwnProperty(flagId) || flagId.charAt(0) === "_") continue;
-            var flag = flags[flagId];
+            const flag = flags[flagId];
 
             switch (typeof flag) {
                 case "boolean":
-                    var row = document.createElement("li");
+                    const row = document.createElement("li");
 
                     (currentKey => {
-                        var toggle = document.createElement("input");
+                        const toggle = document.createElement("input");
                         toggle.type = "checkbox";
                         toggle.id = `flag-${flagId}`;
                         toggle.checked = flag || false;
@@ -61,7 +61,7 @@ class SettingsHandler {
                             handler.saveFlags(flags);
                         };
 
-                        var label = document.createElement("label");
+                        const label = document.createElement("label");
                         label.htmlFor = toggle.id;
                         label.appendChild(document.createTextNode(Helpers.formatCamelCase(flagId)));
 
@@ -74,7 +74,7 @@ class SettingsHandler {
                     break;
             }
         }
-        var settingsElement = document.getElementById("settings");
+        const settingsElement = document.getElementById("settings");
         if (settingsElement) settingsElement.appendChild(flagsElement);
     }
 }
@@ -83,10 +83,10 @@ var settings = new SettingsHandler();
 
 
 /** The body-level theme classes available in Styles/themes.css. */
-var THEMES = ["blur", "default-theme", "flippy", "glass", "gnome", "mac-os", "mica", "modern", "modern-blur", "windows", "windows-10", "windows-11", "windows-95"];
+const THEMES = ["blur", "default-theme", "flippy", "glass", "gnome", "mac-os", "mica", "modern", "modern-blur", "windows", "windows-10", "windows-11", "windows-95"];
 
 /** Base themes that other themes rely on. */
-var BASE_THEMES = {
+const BASE_THEMES = {
 	"windows-95": "windows",
 	"windows-10": "windows",
 	"windows-11": "windows",
@@ -94,15 +94,15 @@ var BASE_THEMES = {
 };
 
 /** Values used when a colour setting has never been changed. */
-var DEFAULT_COLOR = "#ff8000";
-var DEFAULT_ACCENT_COLOR = "#ff8000";
+const DEFAULT_COLOR = "#ff8000";
+const DEFAULT_ACCENT_COLOR = "#ff8000";
 
 /** @param {string} theme */
 function applyStartButtonIcon(theme) {
-	var startButton = document.getElementById("start-button");
+	const startButton = document.getElementById("start-button");
 	if (!startButton) return;
 	if (theme ==="windows-10") {
-		var logoIcon = document.createElement("img");
+		const logoIcon = document.createElement("img");
 		logoIcon.onload = () => {
 			if (startButton){
 				startButton.innerText = "";
@@ -117,9 +117,9 @@ function applyStartButtonIcon(theme) {
 
 /** @param {string} theme */
 function setThemeOption(theme) {
-	var previous = settings.get("theme");
-	var blurWasOn = previous === "blur" || previous === "glass" || previous === "modern-blur";
-	var previousBase = BASE_THEMES[previous];
+	const previous = settings.get("theme");
+	const blurWasOn = previous === "blur" || previous === "glass" || previous === "modern-blur";
+	const previousBase = BASE_THEMES[previous];
 	if (previous && previous !== theme) {
 		if (THEMES.includes(previous)) DesktopManager.removeTheme(previous);
 		if (previous === "glass") DesktopManager.removeTheme("blur");
@@ -166,20 +166,20 @@ function toggleSquircles(enabled) {
 function setBorderSize(size) {
 	settings.set("borderSize", size);
 	if (typeof windowManager !== "undefined" && windowManager.windows) {
-		for (var index in windowManager.windows) if (windowManager.windows.hasOwnProperty(index)) windowManager.windows[index].borderSize = size;
+		for (const index in windowManager.windows) if (windowManager.windows.hasOwnProperty(index)) windowManager.windows[index].borderSize = size;
 	}
 }
 
 function hexToRGB(hex) {
 	if (typeof hex === "undefined" || !hex) return;
 	// var int = parseInt(hex.replace('#', ''), 16);
-	var bla = 0;
+	const bla = 0;
 	return {r: (bla >> 16) & 255, g: (bla >> 8) & 255, b: bla & 255};
 }
 
 function isColorDark(color) {
 	if (typeof color === "undefined") return;
-	var rgb = hexToRGB(color);
+	const rgb = hexToRGB(color);
 	if (!rgb) return false;
 	return 0.2126*rgb.r + 0.7152*rgb.g + 0.0722*rgb.b < 128;
 }
@@ -189,12 +189,12 @@ function setColor(color){
 	settings.set("color", color);
 	if (elements.color) elements.color.value = color;
 
-	var isWhite = isColorDark(color);
+	const isWhite = isColorDark(color);
 	if (!("windowManager" in window) || !windowManager || !windowManager.windows) return;
-	for (var index in windowManager.windows) if (windowManager.windows.hasOwnProperty(index)) {
-		var dialog = windowManager.windows[index];
+	for (const index in windowManager.windows) if (windowManager.windows.hasOwnProperty(index)) {
+		const dialog = windowManager.windows[index];
 		if (!dialog || !dialog.target) continue;
-		var content = dialog.target.getElementsByTagName("content")[0];
+		const content = dialog.target.getElementsByTagName("content")[0];
 		if (!(content instanceof HTMLElement)) continue;
 		content.style.backgroundColor = color;
 		content.style.color = isWhite ? "white" : "black";
@@ -207,10 +207,10 @@ function resetColor() {
 	settings.set("color", "");
 	if (elements.color) elements.color.value = DEFAULT_COLOR;
 	if ("windowManager" in window && windowManager && windowManager.windows) {
-		for (var index in windowManager.windows) if (windowManager.windows.hasOwnProperty(index)) {
-			var dialog = windowManager.windows[index];
+		for (const index in windowManager.windows) if (windowManager.windows.hasOwnProperty(index)) {
+			const dialog = windowManager.windows[index];
 			if (!dialog || !dialog.target) continue;
-			var content = dialog.target.getElementsByTagName("content")[0];
+			const content = dialog.target.getElementsByTagName("content")[0];
 			if (content instanceof HTMLElement) {
 				content.style.backgroundColor = "";
 				content.style.color = "";
@@ -225,13 +225,13 @@ function setAccentColor(color) {
 	if (typeof color !== "string" || !color) return;
 	if (elements.accent) elements.accent.value = color;
 	settings.set("accentColor", color);
-	var isWhite = isColorDark(color);
-	var metro = document.getElementById("metro");
+	const isWhite = isColorDark(color);
+	const metro = document.getElementById("metro");
 	if (metro) {
 		metro.style.backgroundColor = color;
 		metro.style.color = isWhite ? "white" : "black";
 	}
-	var charms = document.getElementById("charms");
+	const charms = document.getElementById("charms");
 	if (charms) {
 		charms.style.backgroundColor = color;
 		charms.style.color = isWhite ? "white" : "black";
@@ -243,7 +243,7 @@ function resetAccentColor() {
 	settings.set("accentColor", "");
 	if (elements.accent) elements.accent.value = DEFAULT_ACCENT_COLOR;
 	["metro", "charms"].forEach(id => {
-		var element = document.getElementById(id);
+		const element = document.getElementById(id);
 		if (!element) return;
 		element.style.backgroundColor = "";
 		element.style.color = "";
@@ -265,7 +265,7 @@ function updateWallpaperImageButton() {
 
 /** @returns {{value: string, label: string}[]} The wallpapers offered by the charms flyout and Settings app. */
 function getWallpaperOptions() {
-	var options = [{ value: "", label: "None" }];
+	const options = [{ value: "", label: "None" }];
 	if (typeof appManager !== "undefined" && appManager && typeof appManager.forEachWallpaper === "function") {
 		appManager.forEachWallpaper((app, id) => {
 			options.push({ value: `registered:${id}`, label: app.title || id });
@@ -278,10 +278,10 @@ function getWallpaperOptions() {
 /** Fill the wallpaper dropdown with the registered wallpapers plus the image option. */
 function loadWallpaperOptions() {
 	if (!elements.wallpaperSelect) return;
-	var current = settings.get("wallpaper") || "";
+	const current = settings.get("wallpaper") || "";
 	elements.wallpaperSelect.innerHTML = "";
 	getWallpaperOptions().forEach(option => {
-		var optionElement = document.createElement("option");
+		const optionElement = document.createElement("option");
 		optionElement.value = option.value;
 		optionElement.textContent = option.label;
 		elements.wallpaperSelect.appendChild(optionElement);
@@ -293,7 +293,7 @@ function loadWallpaperOptions() {
 /** Apply the stored wallpaper selection on startup. */
 function restoreWallpaperSetting() {
 	loadWallpaperOptions();
-	var wallpaper = settings.get("wallpaper");
+	const wallpaper = settings.get("wallpaper");
 	if (typeof wallpaper !== "string" || !wallpaper) return;
 	if (wallpaper === "image") return; // handled by the cached wallpaper loader
 	if (wallpaper.indexOf("registered:") === 0 && window.desktopManager &&
@@ -312,7 +312,7 @@ function setWallpaperOption(value) {
 		return;
 	}
 	if (value.indexOf("registered:") === 0) {
-		var id = value.slice("registered:".length);
+		const id = value.slice("registered:".length);
 		if (window.desktopManager && typeof window.desktopManager.applyRegisteredWallpaper === "function")
 			window.desktopManager.applyRegisteredWallpaper(id);
 		return;
@@ -328,13 +328,13 @@ function setWallpaperOption(value) {
 /** @param {FileList | null} files */
 function applyWallpaperFile(files) {
 	if (!files || !files.length) return;
-	var file = files[0];
+	const file = files[0];
 	if (typeof file.type !== "string" || !file.type.match(/^image\//)) return;
 
-	var reader = new FileReader();
+	const reader = new FileReader();
 	reader.onload = e => {
 		if (!e.target) return;
-		var dataUrl = e.target.result;
+		const dataUrl = e.target.result;
 		if (typeof dataUrl !== "string" || !window.desktopManager) return;
 		window.desktopManager.applyWallpaperImage(dataUrl, undefined, () => {
 			console.warn("Failed to apply wallpaper image");
@@ -353,13 +353,13 @@ function applyWallpaperFile(files) {
  */
 function cacheWallpaperDataUrl(dataUrl) {
 	try {
-		var comma = dataUrl.indexOf(",");
+		const comma = dataUrl.indexOf(",");
 		if (comma === -1) throw new Error("Invalid data URL");
-		var mimeMatch = /^data:([^;,]+)/.exec(dataUrl);
-		var mime = mimeMatch ? mimeMatch[1] : "image/png";
-		var binary = atob(dataUrl.substring(comma + 1));
-		var bytes = new Uint8Array(binary.length);
-		for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+		const mimeMatch = /^data:([^;,]+)/.exec(dataUrl);
+		const mime = mimeMatch ? mimeMatch[1] : "image/png";
+		const binary = atob(dataUrl.substring(comma + 1));
+		const bytes = new Uint8Array(binary.length);
+		for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 		if (typeof saveWallpaperToCache === "function")
 			saveWallpaperToCache(new Blob([bytes], { type: mime }), dataUrl);
 		else settings.set("wallpaperImage", dataUrl);
@@ -385,11 +385,11 @@ function applyWallpaperDataUrl(dataUrl) {
 }
 
 function loadThemeSetting() {
-	var theme = settings.get("theme");
+	const theme = settings.get("theme");
 	if (THEMES.includes(theme)) {
 		// Clear any hardcoded/default theme classes on <body> so the stored theme applies cleanly.
-		for (var i = 0; i < THEMES.length; i++) document.body.classList.remove(THEMES[i]);
-		for (var base in BASE_THEMES) {
+		for (let i = 0; i < THEMES.length; i++) document.body.classList.remove(THEMES[i]);
+		for (const base in BASE_THEMES) {
 			if (BASE_THEMES.hasOwnProperty(base)) document.body.classList.remove(BASE_THEMES[base]);
 		}
 		if (theme !== "modern-blur") setTheme(theme);
@@ -403,12 +403,12 @@ function loadThemeSetting() {
 		applyStartButtonIcon(theme);
 		if (elements.theme) elements.theme.value = theme;
 	}
-	var colorDebug = settings.get("color-debug");
+	const colorDebug = settings.get("color-debug");
 	if (typeof colorDebug === "boolean") {
 		document.body.classList.toggle("color-debug", colorDebug);
 		if (elements.colorDebug) elements.colorDebug.checked = colorDebug;
 	}
-	var squircles = settings.get("squircles");
+	const squircles = settings.get("squircles");
 	if (typeof squircles === "boolean") {
 		document.body.classList.toggle("squircles", squircles);
 		if (elements.squircles) elements.squircles.checked = squircles;
@@ -442,9 +442,9 @@ function installAppFromUrl(useProxy, url) {
 	url = String(url).trim();
 	if (!url) return;
 	if (typeof appManager !== "undefined") {
-		var app;
+		let app;
 		if (useProxy) {
-			var proxyUrl = "https://browz.netlify.app/browz-set-cookie/";
+			const proxyUrl = "https://browz.netlify.app/browz-set-cookie/";
 			app = appManager.createApp(
 				proxyUrl + url,
 				getSiteName(url),
@@ -472,7 +472,7 @@ function installAppFromUrl(useProxy, url) {
 /** Tell open Settings app windows that a setting changed in the charms flyout (or another frame). */
 function notifySettingsChange() {
 	if (typeof windowManager === "undefined" || !windowManager || typeof windowManager.forEachWindow !== "function") return;
-	var state = SettingsService.getState();
+	const state = SettingsService.getState();
 	windowManager.forEachWindow(dialog => {
 		if (!dialog || typeof dialog.messageFrame !== "function" || !dialog.application) return;
 		if (String(dialog.application.id || "").split("#")[0] === "settings")
@@ -490,9 +490,9 @@ var SettingsService = {
 
 	/** @returns {{theme: string, colorDebug: boolean, squircles: boolean, color: string, accentColor: string, borderSize: number, wallpaper: string, wallpaperOptions: {value: string, label: string}[]}} */
 	getState() {
-		var color = settings.get("color");
-		var accentColor = settings.get("accentColor");
-		var borderSize = Number(settings.get("borderSize"));
+		const color = settings.get("color");
+		const accentColor = settings.get("accentColor");
+		const borderSize = Number(settings.get("borderSize"));
 		return {
 			theme: settings.get("theme") || "",
 			colorDebug: settings.get("color-debug") === true,
@@ -512,7 +512,7 @@ var SettingsService = {
 		setThemeOption(String(theme || ""));
 		// broadcastTheme() skips when the desktop document is not focused, which
 		// is exactly the case while the user is clicking inside the Settings app.
-		var className = document.body.className;
+		const className = document.body.className;
 		if (typeof windowManager !== "undefined" && windowManager && typeof windowManager.forEachWindow === "function") {
 			windowManager.forEachWindow(dialog => {
 				if (dialog && typeof dialog.messageFrame === "function")
@@ -549,7 +549,7 @@ function loadElements() {
 	if (typeof flags !== "undefined") settings.loadFlags(flags);
 
 	if (typeof flags === "undefined" || !flags.bootAnimation) {
-		var logo = document.getElementById("overlay");
+		const logo = document.getElementById("overlay");
 		// DesktopManager.
 		// desktopManager.
 		if (logo) logo.style.display = "none";
@@ -571,8 +571,8 @@ function loadElements() {
 	elements.resetColor = document.getElementById("resetcolor");
 	elements.resetAccent = document.getElementById("resetaccent");
 
-	var applist = document.getElementById("applist");
-	var charmsButton = (typeof UI !== "undefined" && UI.mountSettingsButton)
+	const applist = document.getElementById("applist");
+	const charmsButton = (typeof UI !== "undefined" && UI.mountSettingsButton)
 		? UI.mountSettingsButton(applist)
 		: (applist ? applist.appendChild(document.createElement("button")) : document.createElement("button"));
 
@@ -612,9 +612,9 @@ addEventListener("load", () => {
  * @param {string} [fileName]
  */
 function downloadObject(object, fileName) {
-	var uri = `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(object))}`;
+	const uri = `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(object))}`;
 
-	var a = document.createElement("a");
+	const a = document.createElement("a");
 	a.setAttribute("href", uri);
 	a.setAttribute("download", fileName || "öbject" + ".json");
 

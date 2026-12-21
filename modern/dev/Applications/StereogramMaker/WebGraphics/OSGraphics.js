@@ -2,7 +2,7 @@
 // bridge between the deferred WebGraphics bundle and app-facing `os.graphics`.
 
 (() => {
-	var api = window.os && window.os.graphics;
+	const api = window.os && window.os.graphics;
 	if (!api) return;
 
 	api.GraphicsBase = GraphicsBase;

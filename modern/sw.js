@@ -12,7 +12,7 @@
 //    HTML and the bundles always come from the same build.
 //  - Unstamped (BUILD_ID still starts with "__"): dev mode. The worker does no caching at all.
 
-const BUILD_ID = 'ca510ffe87';
+const BUILD_ID = '7dfaa1e37b';
 const DEV = BUILD_ID.indexOf('__') === 0;
 
 const STATIC_CACHE = `lvos-static-${BUILD_ID}`;
@@ -49,8 +49,8 @@ function escapePattern(path) {
 
 function buildRoutes() {
 	return REQUIRED.concat(OPTIONAL).map(url => {
-		var pathname = escapePattern(new URL(url, self.registration.scope).pathname);
-		var condition = { requestMethod: 'get', urlPattern: pathname };
+		const pathname = escapePattern(new URL(url, self.registration.scope).pathname);
+		const condition = { requestMethod: 'get', urlPattern: pathname };
 		if (/(\/|\.html)$/.test(pathname)) {
 			condition.requestMode = 'navigate';
 		}
@@ -59,17 +59,17 @@ function buildRoutes() {
 }
 
 async function precache() {
-	var cache = await caches.open(STATIC_CACHE);
+	const cache = await caches.open(STATIC_CACHE);
 	// cache: 'reload' bypasses the HTTP cache so we never precache a stale copy
-	var add = url => cache.add(new Request(url, { cache: 'reload' }));
+	const add = url => cache.add(new Request(url, { cache: 'reload' }));
 	await Promise.all(REQUIRED.map(add));
 	await Promise.allSettled(OPTIONAL.map(add));
 }
 
 async function handleNavigation(request) {
-	var cache = await caches.open(STATIC_CACHE);
+	const cache = await caches.open(STATIC_CACHE);
 	// ignoreSearch: /?source=pwa and similar still get the shell
-	var cached = await cache.match(request, { ignoreSearch: true });
+	const cached = await cache.match(request, { ignoreSearch: true });
 	if (cached) return cached;
 	try {
 		return await fetch(request);
@@ -79,15 +79,15 @@ async function handleNavigation(request) {
 }
 
 async function handleAsset(event) {
-	var request = event.request;
+	const request = event.request;
 
 	// Precached shell files (reached here only when static routing is unavailable)
-	var precached = await (await caches.open(STATIC_CACHE)).match(request);
+	const precached = await (await caches.open(STATIC_CACHE)).match(request);
 	if (precached) return precached;
 
-	var cache = await caches.open(RUNTIME_CACHE);
-	var cached = await cache.match(request);
-	var refresh = fetch(request).then(response => {
+	const cache = await caches.open(RUNTIME_CACHE);
+	const cached = await cache.match(request);
+	const refresh = fetch(request).then(response => {
 		// 200 only: Cache.put rejects partial (206) responses, and errors shouldn't be kept
 		if (response.status === 200) {
 			event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
@@ -122,11 +122,11 @@ self.addEventListener('activate', event => {
 	event.waitUntil((async () => {
 		// Earlier versions enabled navigation preload and the setting persists on the registration.
 		// Answering navigations from cache would make every preload request wasted bandwidth.
-		var preload = self.registration.navigationPreload;
+		const preload = self.registration.navigationPreload;
 		if (preload && typeof preload.disable === 'function') {
 			try { await preload.disable(); } catch (error) {}
 		}
-		var keys = await caches.keys();
+		const keys = await caches.keys();
 		await Promise.all(keys.filter(key => key.indexOf('lvos-') === 0 && key !== STATIC_CACHE && key !== RUNTIME_CACHE).map(key => caches.delete(key)));
 		await self.clients.claim();
 	})());
@@ -134,10 +134,10 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
 	if (DEV) return;
-	var request = event.request;
+	const request = event.request;
 	if (request.method !== 'GET') return;
 	if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return;
-	var url = new URL(request.url);
+	const url = new URL(request.url);
 	if (url.origin !== self.location.origin) return;
 	if (request.mode === 'navigate') {
 		event.respondWith(handleNavigation(request));

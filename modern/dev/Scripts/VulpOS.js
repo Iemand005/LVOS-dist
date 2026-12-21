@@ -1,17 +1,17 @@
 
 //#region Foundational Helpers
 
-var isBlink = "chrome" in window;
-var isIE = typeof window !== "undefined" && typeof document !== "undefined" && !!window.MSInputMethodContext && document.documentMode === 11;
+const isBlink = "chrome" in window;
+const isIE = typeof window !== "undefined" && typeof document !== "undefined" && !!window.MSInputMethodContext && document.documentMode === 11;
 /** @type {"webkitTransitionEnd" | "transitionend"} */
-var transitionEndEvent = ("transition" in document.documentElement.style) ? "transitionend" : ("webkitTransition" in document.documentElement.style) ? "webkitTransitionEnd" : "transitionend";
-var capabilities = {
+const transitionEndEvent = ("transition" in document.documentElement.style) ? "transitionend" : ("webkitTransition" in document.documentElement.style) ? "webkitTransitionEnd" : "transitionend";
+const capabilities = {
 	supportsTransitions: true,
 	supportsTransform: true,
 	supportsPointer: typeof window !== "undefined" && "PointerEvent" in window  && !("MSPointerEvent" in window)
 };
 (() => {
-	var style = document.createElement("div").style;
+	const style = document.createElement("div").style;
 	capabilities.supportsTransitions = ("transition" in style ||"WebkitTransition" in style ||"MozTransition" in style ||"OTransition" in style ||"msTransition" in style);
 	capabilities.supportsTransform = ( "transform" in style || "webkitTransform" in style || "msTransform" in style || "mozTransform" in style || "OTransform" in style);
 })();
@@ -23,7 +23,7 @@ class Helpers {
      * @param {()=>void} callback
      */
     static loadScript(url, callback) {
-        var script = document.createElement("script");
+        const script = document.createElement("script");
         script.src = url;
 
         script.onload = callback;
@@ -48,15 +48,15 @@ class Helpers {
 
     /** @param {string} url */
     static getDomain(url) {
-        var regged = url.replace(/^[a-z]+:\/\/+/i, "").split("/")[0];
+        const regged = url.replace(/^[a-z]+:\/\/+/i, "").split("/")[0];
         return regged && regged.split("?")[0];
     }
 
     /** @param {string} url */
     static getSiteName(url) {
-        var domain = Helpers.getDomain(url);
-        var parts = domain && domain.split(".");
-        var name = parts && (parts.length >= 2 ? parts[parts.length - 2] : parts[0]);
+        const domain = Helpers.getDomain(url);
+        const parts = domain && domain.split(".");
+        const name = parts && (parts.length >= 2 ? parts[parts.length - 2] : parts[0]);
         return name ? name.charAt(0).toUpperCase() + name.slice(1) : null;
     }
 
@@ -74,7 +74,7 @@ class Helpers {
     static translateElement(element, x, y) { Helpers.transformElement(element, { x, y }); }
 
     static transformElement(element, t) {
-        var transform = "";
+        let transform = "";
         if (t.x && t.y) transform += `translate(${Helpers.toPixels(t.x)},${Helpers.toPixels(t.y)})`;
         else if (t.x && t.y && t.z) transform += `translate(${Helpers.toPixels(t.x)},${Helpers.toPixels(t.y)},${Helpers.toPixels(t.z)})`;
         else if (t.x) transform += `translateX(${Helpers.toPixels(t.x)})`;
@@ -120,7 +120,7 @@ class Helpers {
      * @param {boolean} [enabled]
      */
     static setClass(element, className, enabled) {
-        var re = new RegExp(`(^|\\s)${className}(\\s|$)`);
+        const re = new RegExp(`(^|\\s)${className}(\\s|$)`);
         if (typeof enabled === "undefined") enabled = !element.className.includes(className);
         if (enabled && !re.test(element.className)) element.className = (`${element.className} ${className}`).replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
         if (!enabled) element.className = element.className.replace(re, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
@@ -147,13 +147,13 @@ class Helpers {
     }
 
     static getViewportHeight() {
-        var rect = WindowManager._windowRect;
+        const rect = WindowManager._windowRect;
         if (rect && rect.height) return rect.height;
         return window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || (document.body && document.body.clientHeight) || 0;
     }
 
     static getViewportWidth() {
-        var rect = WindowManager._windowRect;
+        const rect = WindowManager._windowRect;
         if (rect && rect.width) return rect.width;
         return window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || (document.body && document.body.clientWidth) || 0;
     }
@@ -180,18 +180,18 @@ class Helpers {
      * @param {any} [thisArg]
      */
     static flipElement(element, onToggled, thisArg) {
-        var first = element.getBoundingClientRect();
+        const first = element.getBoundingClientRect();
 
-        var previousTransition = element.style.transition;
+        const previousTransition = element.style.transition;
         element.style.transition = "none";
 
         if (onToggled) onToggled.call(thisArg || element);
 
-        var last = element.getBoundingClientRect();
-        var dx = first.left - last.left;
-        var dy = first.top - last.top;
-        var scaleX = last.width ? first.width / last.width : 1;
-        var scaleY = last.height ? first.height / last.height : 1;
+        const last = element.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        const scaleX = last.width ? first.width / last.width : 1;
+        const scaleY = last.height ? first.height / last.height : 1;
 
         element.style.transformOrigin = "top left";
         element.style.translate = `${Helpers.toPixels(dx)} ${Helpers.toPixels(dy)}`;
@@ -233,12 +233,12 @@ class Helpers {
      */
     static animateElement(element, onToggled, onTransitionEnd, onEnd, thisArg, timeout, flip) {
         /** @type {T} */
-        var boundContext = thisArg || element;
+        const boundContext = thisArg || element;
 
         /** @type {AnimationState | null} */
-        var state = null;
+        let state = null;
 
-        var callEnd = cancelled => {
+        const callEnd = cancelled => {
             if (!state || !state.active) return;
             state.active = false;
             if (state.timer) clearTimeout(state.timer);
@@ -251,7 +251,7 @@ class Helpers {
             if (!cancelled && onEnd) onEnd.call(boundContext);
         };
 
-        var previous = element._animationState;
+        const previous = element._animationState;
         if (previous && previous.cancel) previous.cancel();
 
         state = element._animationState = { timer: 0, frame: 0, handler: null, active: true, flip: !!flip, cancel() { callEnd(true); } };
@@ -269,7 +269,7 @@ class Helpers {
             else element.classList.add("animating");
 
             /** @type {(ev: TransitionEvent)=>void} */
-            var animationHandler = event => {
+            const animationHandler = event => {
                 if (onTransitionEnd) {
                     if (typeof onTransitionEnd === "string") {
                         if (event.propertyName !== onTransitionEnd) return;
@@ -302,8 +302,8 @@ class Helpers {
      * @param {number} [timeout] Safety net: a property whose transition keeps being restarted never fires transitionend, so without this the animation can hang with `animating` still on the element.
      */
     toggleClassAnimated(className, force, onTransitionEnd, onEnd, onToggled, timeout) {
-        var self = this;
-        var enabled = false;
+        const self = this;
+        let enabled = false;
         this.animate(() => {
             enabled = Helpers.setClass(self.target, className, force);
             if (onToggled) onToggled.call(self, enabled);
@@ -316,29 +316,30 @@ class Helpers {
      */
     static formatCamelCase(text) {
         if (!text) return "";
-        var result = text.replace(/([A-Z])/g, " $1");
+        const result = text.replace(/([A-Z])/g, " $1");
         return result.charAt(0).toUpperCase() + result.slice(1);
     }
 
     /** @param {Element | null} element @param {ParentNode} [scope] */
     static selectFileItem(element, scope) {
-        var root = scope || closestFolderContent(element) || document;
-        var selected = root.querySelectorAll(".file-item.selected");
-        for (var i = 0; i < selected.length; i++) {
-            var selectedItem = selected[i];
+        const root = scope || closestFolderContent(element) || document;
+        const selected = root.querySelectorAll(".file-item.selected");
+
+        for (const selectedItem of selected) {
             if (selectedItem && selectedItem !== element) selectedItem.classList.remove("selected");
         }
+
         if (element) element.classList.add("selected");
     }
 
     /** @param {DOMRect} rect @param {boolean} additive @param {ParentNode} [scope] */
     static selectFileItemsInRect(rect, additive, scope) {
-        var items = (scope || document).querySelectorAll(".file-item");
-        for (var i = 0; i < items.length; i++) {
-            var item = items[i];
+        const items = (scope || document).querySelectorAll(".file-item");
+
+        for (const item of items) {
             if (!item) continue;
-            var itemRect = item.getBoundingClientRect();
-            var hit = !(itemRect.right < rect.left || itemRect.left > rect.right || itemRect.bottom < rect.top || itemRect.top > rect.bottom);
+            const itemRect = item.getBoundingClientRect();
+            const hit = !(itemRect.right < rect.left || itemRect.left > rect.right || itemRect.bottom < rect.top || itemRect.top > rect.bottom);
             if (hit) item.classList.add("selected");
             else if (!additive) item.classList.remove("selected");
         }
@@ -353,33 +354,33 @@ class Helpers {
         if (!folder || folder.getAttribute("data-file-selector") === "installed") return;
         folder.setAttribute("data-file-selector", "installed");
 
-        var doc = folder.ownerDocument;
-        var selector = /** @type {HTMLElement} */ (folder.querySelector(".selector") || doc.createElement("div"));
-        var pointer = !!capabilities.supportsPointer;
-        var downEvent = pointer ? "pointerdown" : "mousedown";
-        var moveEvent = pointer ? "pointermove" : "mousemove";
-        var upEvent = pointer ? "pointerup" : "mouseup";
-        var startX = 0;
-        var startY = 0;
-        var additive = false;
-        var dragging = false;
+        const doc = folder.ownerDocument;
+        const selector = /** @type {HTMLElement} */ (folder.querySelector(".selector") || doc.createElement("div"));
+        const pointer = !!capabilities.supportsPointer;
+        const downEvent = pointer ? "pointerdown" : "mousedown";
+        const moveEvent = pointer ? "pointermove" : "mousemove";
+        const upEvent = pointer ? "pointerup" : "mouseup";
+        let startX = 0;
+        let startY = 0;
+        let additive = false;
+        let dragging = false;
 
         /** @param {Event} ev */
-        var localPoint = ev => {
-            var mouse = /** @type {MouseEvent} */ (ev);
-            var rect = folder.getBoundingClientRect();
+        const localPoint = ev => {
+            const mouse = /** @type {MouseEvent} */ (ev);
+            const rect = folder.getBoundingClientRect();
             return { x: mouse.clientX - rect.left, y: mouse.clientY - rect.top };
         };
 
         /** @param {Event} ev */
-        var onMove = ev => {
+        const onMove = ev => {
             if (!dragging) return;
-            var mouse = /** @type {MouseEvent} */ (ev);
-            var rect = folder.getBoundingClientRect();
-            var fromX = startX - rect.left;
-            var fromY = startY - rect.top;
-            var toX = mouse.clientX - rect.left;
-            var toY = mouse.clientY - rect.top;
+            const mouse = /** @type {MouseEvent} */ (ev);
+            const rect = folder.getBoundingClientRect();
+            const fromX = startX - rect.left;
+            const fromY = startY - rect.top;
+            const toX = mouse.clientX - rect.left;
+            const toY = mouse.clientY - rect.top;
 
             Helpers.translateElement(selector, Math.min(fromX, toX), Math.min(fromY, toY));
             selector.style.width = Helpers.toPixels(Math.abs(toX - fromX));
@@ -387,13 +388,13 @@ class Helpers {
             Helpers.selectFileItemsInRect(selector.getBoundingClientRect(), additive, folder);
         };
 
-        var onUp = () => {
+        const onUp = () => {
             if (!dragging) return;
             dragging = false;
             doc.removeEventListener(moveEvent, onMove, false);
             doc.removeEventListener(upEvent, onUp, false);
 
-            var dragged = parseFloat(selector.style.width) > 3 || parseFloat(selector.style.height) > 3;
+            const dragged = parseFloat(selector.style.width) > 3 || parseFloat(selector.style.height) > 3;
             if (!dragged) Helpers.selectFileItem(null, folder);
             if (selector.parentNode) selector.parentNode.removeChild(selector);
         };
@@ -403,14 +404,14 @@ class Helpers {
         selector.style.top = "0";
 
         folder.addEventListener(downEvent, /** @param {Event} ev */ ev => {
-            var mouse = /** @type {MouseEvent} */ (ev);
+            const mouse = /** @type {MouseEvent} */ (ev);
             if (mouse.button !== undefined && mouse.button !== 0) return;
             additive = !!(mouse.shiftKey || mouse.ctrlKey || mouse.metaKey);
             if (!additive) Helpers.selectFileItem(null, folder);
             startX = mouse.clientX;
             startY = mouse.clientY;
 
-            var point = localPoint(mouse);
+            const point = localPoint(mouse);
             Helpers.translateElement(selector, point.x, point.y);
             selector.style.width = "0px";
             selector.style.height = "0px";
@@ -431,13 +432,13 @@ class Helpers {
         folder = document.getElementById("desktop-folder")
     ) {
         if (!folder || !file) return null;
-        var list = Helpers.createList([{
+        const list = Helpers.createList([{
             label: typeof file === "string" ? fileNameFromSource(file) : (file.name || "file"),
             icon: "Assets/icon-192.png",
             onFileClick,
             onFileDoubleClick: onFileDoubleClick || defaultFileDoubleClick
         }]);
-        var element = list.firstChild;
+        const element = list.firstChild;
         if (!element) return null;
         element.lvFile = file;
         placeFileElement(element, folder, clientX, clientY);
@@ -449,7 +450,7 @@ class Helpers {
     }
 
     static getFileExtension(value) {
-        var name = "";
+        let name = "";
 
         if (typeof value === "string") name = value;
         else if (value && typeof value === "object") {
@@ -463,21 +464,21 @@ class Helpers {
         name = name.split(/[?#]/, 1)[0].replace(/\\/g, "/");
         name = name.substring(name.lastIndexOf("/") + 1);
 
-        var dot = name.lastIndexOf(".");
+        const dot = name.lastIndexOf(".");
         if (dot <= 0 || dot === name.length - 1) return "";
         return name.substring(dot + 1).toLowerCase();
     }
 
     static isImageUrl(value) {
         if (typeof value !== "string") return false;
-        var trimmed = value.trim();
+        const trimmed = value.trim();
         if (!trimmed) return false;
         if (/^data:image\//i.test(trimmed)) return true;
         return ["jpg", "jpeg", "png", "webp", "gif"].includes(Helpers.getFileExtension(trimmed));
     }
 
     static getImageUrlFromDrop(ev) {
-        var dt = ev && ev.dataTransfer;
+        const dt = ev && ev.dataTransfer;
         if (!dt || isRealFileDrag(ev) || hasFilePayload(ev)) return null;
 
         function read(type) {
@@ -485,11 +486,11 @@ class Helpers {
         }
 
         function firstLine(value) {
-            var line = String(value || "").split(/\r?\n/, 1)[0];
+            const line = String(value || "").split(/\r?\n/, 1)[0];
             return line ? line.trim() : "";
         }
 
-        var direct = [
+        const direct = [
             read("text/x-moz-url"),
             read("URL"),
             read("text/uri-list"),
@@ -497,17 +498,17 @@ class Helpers {
             read("Text")
         ];
 
-        for (var i = 0; i < direct.length; i++) {
-            var candidate = firstLine(direct[i]);
+        for (let i = 0; i < direct.length; i++) {
+            const candidate = firstLine(direct[i]);
             if (candidate && Helpers.isImageUrl(candidate)) return candidate;
         }
 
-        var html = read("text/html");
+        const html = read("text/html");
         if (!html) return null;
 
-        var match = html.match(/<img\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1/i) ||
+        const match = html.match(/<img\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1/i) ||
             html.match(/<img\b[^>]*\bsrc\s*=\s*([^\s>]+)/i);
-        var source = match ? (match[2] || match[1] || "") : "";
+        let source = match ? (match[2] || match[1] || "") : "";
         if (!source) return null;
 
         source = source.replace(/&amp;/gi, "&").trim();
@@ -516,7 +517,7 @@ class Helpers {
 
     static logDroppedData(ev, label) {
         try {
-            var dt = ev && ev.dataTransfer;
+            const dt = ev && ev.dataTransfer;
             console.log("[drop debug]", label || "unknown drop", {
                 types: dt && dt.types ? Array.prototype.slice.call(dt.types) : null,
                 files: dt && dt.files ? Array.prototype.map.call(dt.files, f => ({
@@ -530,8 +531,7 @@ class Helpers {
                 })) : null
             });
             if (dt && dt.types) {
-                for (var i = 0; i < dt.types.length; i++) {
-                    var t = dt.types[i];
+                for (const t of dt.types) {
                     try { console.log(`[drop debug] getData(${t}):`, dt.getData(t)); }
                     catch (e) { console.log(`[drop debug] getData(${t}) failed:`, e); }
                 }
@@ -556,14 +556,14 @@ class Helpers {
                 ev.stopPropagation();
                 if (typeof handleWallpaperDrop === "function") handleWallpaperDrop(ev, folder);
                 else {
-                    var files = ev.dataTransfer.files;
-                    for (var i = 0; i < files.length; i++)
+                    const files = ev.dataTransfer.files;
+                    for (let i = 0; i < files.length; i++)
                         Helpers.addDesktopFile(files[i], ev.clientX + i * 24, ev.clientY + i * 24, undefined, undefined, folder);
                 }
                 return;
             }
 
-            var imageUrl = Helpers.getImageUrlFromDrop(ev);
+            const imageUrl = Helpers.getImageUrlFromDrop(ev);
             if (imageUrl) {
                 ev.preventDefault();
                 ev.stopPropagation();
@@ -571,17 +571,17 @@ class Helpers {
                 return;
             }
 
-            var raw = ev.dataTransfer.getData("application/x-lvos-file");
+            const raw = ev.dataTransfer.getData("application/x-lvos-file");
             if (!raw) { Helpers.logDroppedData(ev, "folder: no lvos payload"); return; }
             ev.preventDefault();
             ev.stopPropagation();
 
-            var payload;
+            let payload;
             try { payload = JSON.parse(raw); } catch (ex) { Helpers.logDroppedData(ev, "folder: bad json"); return; }
-            var source = findDropSource(payload, ev, folder);
+            const source = findDropSource(payload, ev, folder);
 
-            var node = ev.target;
-            var inList = false;
+            let node = ev.target;
+            let inList = false;
             while (node && node !== folder) {
                 if (node.nodeName === "UL") { inList = true; break; }
                 node = node.parentNode;
@@ -599,11 +599,11 @@ class Helpers {
     }
 
     static normalizeLayoutIcons(icons) {
-        var out = {};
+        const out = {};
         if (!icons || typeof icons !== "object") return out;
-        for (var key in icons) {
+        for (const key in icons) {
             if (!Object.prototype.hasOwnProperty.call(icons, key)) continue;
-            var entry = icons[key];
+            const entry = icons[key];
             if (!entry || typeof entry !== "object") continue;
             if (typeof entry.x !== "number" || typeof entry.y !== "number") continue;
             if (!isFinite(entry.x) || !isFinite(entry.y)) continue;
@@ -613,12 +613,12 @@ class Helpers {
     }
 
     static hasScrollableAncestor(folder) {
-        var node = folder ? folder.parentElement : null;
+        let node = folder ? folder.parentElement : null;
         while (node && node !== document.body && node !== document.documentElement) {
             try {
-                var view = node.ownerDocument && node.ownerDocument.defaultView ? node.ownerDocument.defaultView : window;
-                var style = view.getComputedStyle(node);
-                var overflow = style.overflowY || style.overflow;
+                const view = node.ownerDocument && node.ownerDocument.defaultView ? node.ownerDocument.defaultView : window;
+                const style = view.getComputedStyle(node);
+                const overflow = style.overflowY || style.overflow;
                 if (overflow === "auto" || overflow === "scroll") return true;
             } catch (ex) {}
             node = node.parentElement;
@@ -627,17 +627,17 @@ class Helpers {
     }
 
     static clampIconPosition(folder, x, y) {
-        var itemW = 80;
-        var itemH = 88;
-        var pad = 8;
-        var width = folder.clientWidth || (folder.getBoundingClientRect ? folder.getBoundingClientRect().width : 0) || 1024;
-        var scrollable = Helpers.hasScrollableAncestor(folder);
-        var maxX = Math.max(0, width - itemW - pad);
-        var clampedX = Math.max(pad, Math.min(x, maxX + pad));
+        const itemW = 80;
+        const itemH = 88;
+        const pad = 8;
+        const width = folder.clientWidth || (folder.getBoundingClientRect ? folder.getBoundingClientRect().width : 0) || 1024;
+        const scrollable = Helpers.hasScrollableAncestor(folder);
+        const maxX = Math.max(0, width - itemW - pad);
+        let clampedX = Math.max(pad, Math.min(x, maxX + pad));
         clampedX = Math.max(0, Math.min(clampedX, Math.max(0, width - itemW)));
-        var clampedY = Math.max(0, y);
+        let clampedY = Math.max(0, y);
         if (!scrollable) {
-            var height = folder.clientHeight || (folder.getBoundingClientRect ? folder.getBoundingClientRect().height : 0) || (window.innerHeight || 768);
+            const height = folder.clientHeight || (folder.getBoundingClientRect ? folder.getBoundingClientRect().height : 0) || (window.innerHeight || 768);
             clampedY = Math.min(clampedY, Math.max(0, height - itemH));
         }
         return { x: Math.round(clampedX), y: Math.round(clampedY) };
@@ -651,8 +651,8 @@ class Helpers {
         folder._layoutUnwatch = null;
         folder._layoutFolder = null;
         folder._layoutIcons = null;
-        var items = folder.querySelectorAll ? folder.querySelectorAll(".file-item") : [];
-        for (var i = 0; i < items.length; i++) {
+        const items = folder.querySelectorAll ? folder.querySelectorAll(".file-item") : [];
+        for (let i = 0; i < items.length; i++) {
             if (!items[i]._layoutFolder) continue;
             items[i]._layoutFolder = null;
             items[i].style.position = "";
@@ -668,7 +668,7 @@ class Helpers {
         Helpers.clearFolderLayout(folder);
         folder._layoutFolder = folderPath;
         folder._layoutIcons = Helpers.normalizeLayoutIcons(icons);
-        var os = window.os;
+        const os = window.os;
         if (os && typeof os.watchLayout === "function") {
             folder._layoutUnwatch = os.watchLayout(folderPath, nextIcons => {
                 if (folder._layoutFolder !== folderPath) return;
@@ -676,11 +676,11 @@ class Helpers {
                 Helpers.repositionFolderIcons(folder);
             });
         }
-        var items = folder.querySelectorAll(".file-item");
-        for (var i = 0; i < items.length; i++) {
+        const items = folder.querySelectorAll(".file-item");
+        for (let i = 0; i < items.length; i++) {
             items[i]._layoutFolder = folderPath;
             if (!items[i]._layoutName) {
-                var label = items[i].querySelector("label");
+                const label = items[i].querySelector("label");
                 items[i]._layoutName = label ? String(label.textContent || "") : "";
             }
         }
@@ -689,34 +689,34 @@ class Helpers {
 
     static repositionFolderIcons(folder) {
         if (!folder || !folder._layoutFolder) return;
-        var nodes = folder.querySelectorAll(".file-item");
-        var elements = [];
-        var i;
+        const nodes = folder.querySelectorAll(".file-item");
+        const elements = [];
+        let i;
         for (i = 0; i < nodes.length; i++) {
             if (!nodes[i] || !nodes[i]._layoutName) continue;
             if (nodes[i]._layoutFolder && nodes[i]._layoutFolder !== folder._layoutFolder) continue;
             elements.push(nodes[i]);
         }
-        var icons = Helpers.normalizeLayoutIcons(folder._layoutIcons);
-        var itemW = 80;
-        var itemH = 88;
-        var cellW = 88;
-        var cellH = 96;
-        var pad = 8;
-        var width = folder.clientWidth || (folder.getBoundingClientRect ? folder.getBoundingClientRect().width : 0) || 1024;
-        var scrollable = Helpers.hasScrollableAncestor(folder);
-        var height = folder.clientHeight || (folder.getBoundingClientRect ? folder.getBoundingClientRect().height : 0) || (window.innerHeight || 768);
-        var maxX = Math.max(0, width - itemW);
-        var maxY = scrollable ? Infinity : Math.max(0, height - itemH);
-        var occupied = [];
-        var pending = [];
-        var maxBottom = 0;
+        const icons = Helpers.normalizeLayoutIcons(folder._layoutIcons);
+        const itemW = 80;
+        const itemH = 88;
+        const cellW = 88;
+        const cellH = 96;
+        const pad = 8;
+        const width = folder.clientWidth || (folder.getBoundingClientRect ? folder.getBoundingClientRect().width : 0) || 1024;
+        const scrollable = Helpers.hasScrollableAncestor(folder);
+        const height = folder.clientHeight || (folder.getBoundingClientRect ? folder.getBoundingClientRect().height : 0) || (window.innerHeight || 768);
+        const maxX = Math.max(0, width - itemW);
+        const maxY = scrollable ? Infinity : Math.max(0, height - itemH);
+        const occupied = [];
+        const pending = [];
+        let maxBottom = 0;
 
         function overlaps(x, y) {
-            for (var j = 0; j < occupied.length; j++) {
-                var o = occupied[j];
+            for (const o of occupied) {
                 if (x < o.x + itemW && x + itemW > o.x && y < o.y + itemH && y + itemH > o.y) return true;
             }
+
             return false;
         }
 
@@ -735,18 +735,18 @@ class Helpers {
         }
 
         for (i = 0; i < elements.length; i++) {
-            var icon = icons[elements[i]._layoutName];
+            const icon = icons[elements[i]._layoutName];
             if (icon) place(elements[i], icon.x, icon.y);
             else pending.push(elements[i]);
         }
 
-        var maxCols = Math.max(1, Math.floor((width - pad) / cellW));
-        var maxRows = scrollable ? 1000 : Math.max(1, Math.floor((maxY - pad) / cellH) + 1);
+        const maxCols = Math.max(1, Math.floor((width - pad) / cellW));
+        const maxRows = scrollable ? 1000 : Math.max(1, Math.floor((maxY - pad) / cellH) + 1);
         function findFree() {
-            for (var row = 0; row < maxRows; row++) {
-                for (var col = 0; col < maxCols; col++) {
-                    var x = pad + col * cellW;
-                    var y = pad + row * cellH;
+            for (let row = 0; row < maxRows; row++) {
+                for (let col = 0; col < maxCols; col++) {
+                    const x = pad + col * cellW;
+                    let y = pad + row * cellH;
                     if (!scrollable && y > maxY) y = maxY;
                     if (!overlaps(x, y)) return { x, y };
                 }
@@ -755,13 +755,13 @@ class Helpers {
         }
 
         for (i = 0; i < pending.length; i++) {
-            var spot = findFree();
+            const spot = findFree();
             place(pending[i], spot.x, spot.y);
         }
 
         if (scrollable) {
-            var parentHeight = folder.parentElement ? folder.parentElement.clientHeight : 0;
-            var minHeight = Math.max(maxBottom + pad, parentHeight);
+            const parentHeight = folder.parentElement ? folder.parentElement.clientHeight : 0;
+            const minHeight = Math.max(maxBottom + pad, parentHeight);
             folder.style.minHeight = Helpers.toPixels(minHeight);
         }
     }
@@ -770,19 +770,19 @@ class Helpers {
         if (!folder || !folder._layoutFolder || !element || !element._layoutName) return;
         if (element._layoutFolder && element._layoutFolder !== folder._layoutFolder) return;
         element._layoutFolder = folder._layoutFolder;
-        var icons = Helpers.normalizeLayoutIcons(folder._layoutIcons);
+        const icons = Helpers.normalizeLayoutIcons(folder._layoutIcons);
         icons[element._layoutName] = { x: Math.round(x), y: Math.round(y) };
         folder._layoutIcons = icons;
-        var parentHeight = folder.parentElement ? folder.parentElement.clientHeight : 0;
-        var needed = y + 88 + 8;
-        var current = parseFloat(folder.style.minHeight) || 0;
+        const parentHeight = folder.parentElement ? folder.parentElement.clientHeight : 0;
+        const needed = y + 88 + 8;
+        const current = parseFloat(folder.style.minHeight) || 0;
         if (needed > current) folder.style.minHeight = Helpers.toPixels(Math.max(needed, parentHeight));
-        var os = window.os;
+        const os = window.os;
         if (os && typeof os.saveLayout === "function") os.saveLayout(folder._layoutFolder, icons, () => {});
     }
 
     static prepareFileItem(element, item) {
-        var downEvent = capabilities.supportsPointer ? "pointerdown" : "mousedown";
+        const downEvent = capabilities.supportsPointer ? "pointerdown" : "mousedown";
         element.id = `lv-file-${++fileItemCounter}`;
         element.draggable = true;
         if (item && item.file !== undefined) element.lvFile = item.file;
@@ -803,16 +803,16 @@ class Helpers {
 
         element.addEventListener("dragstart", ev => {
             if (!ev.dataTransfer) return;
-            var image = element.querySelector("img");
+            const image = element.querySelector("img");
             if (image && typeof ev.dataTransfer.setDragImage === "function")
                 ev.dataTransfer.setDragImage(image, image.offsetWidth / 2, image.offsetHeight / 2);
             ev.dataTransfer.effectAllowed = "move";
-            var fileData = item.file;
-            var filePath = "";
+            const fileData = item.file;
+            let filePath = "";
             if (typeof fileData === "string") filePath = fileData;
             else if (fileData && typeof fileData.path === "string") filePath = fileData.path;
             else if (fileData && typeof fileData.file === "string") filePath = fileData.file;
-            var dragPayload = {
+            const dragPayload = {
                 id: element.id,
                 name: item.label,
                 icon: item.icon,
@@ -832,17 +832,17 @@ class Helpers {
 
     /** @param {IOItemList} items */
     static createList(items) {
-        var list = document.createElement("ul");
+        const list = document.createElement("ul");
 
         items.forEach(item => {
             if (!item) return;
-            var li = document.createElement("li");
+            const li = document.createElement("li");
 
             if ("state" in item) { // Checkbox/toggle
                 var label = document.createElement("label");
                 label.appendChild(document.createTextNode(item.label));
 
-                var toggle = document.createElement("input");
+                const toggle = document.createElement("input");
                 toggle.type = "checkbox";
                 toggle.checked = !!item.state;
                 toggle.onchange = () => { item.onInput(toggle.checked); };
@@ -853,9 +853,9 @@ class Helpers {
                 var label = document.createElement("label");
                 label.appendChild(document.createTextNode(item.label));
 
-                var select = document.createElement("select");
+                const select = document.createElement("select");
                 (item.options || []).forEach(option => {
-                    var optionElement = document.createElement("option");
+                    const optionElement = document.createElement("option");
                     optionElement.value = option.value;
                     optionElement.textContent = option.label;
                     select.appendChild(optionElement);
@@ -875,9 +875,9 @@ class Helpers {
                 var label = document.createElement("label");
                 label.appendChild(document.createTextNode(item.label));
 
-                var input = document.createElement("input");
+                const input = document.createElement("input");
                 input.type = item.type || "text";
-                var isNumeric = item.type === "number" || item.type === "range";
+                const isNumeric = item.type === "number" || item.type === "range";
                 if (isNumeric) {
                     if (typeof item.min === "number") input.min = String(item.min);
                     if (typeof item.max === "number") input.max = String(item.max);
@@ -886,15 +886,15 @@ class Helpers {
                 input.value = item.value == null ? "" : String(item.value);
                 if (item.placeholder) input.placeholder = item.placeholder;
 
-                var valueLabel = null;
+                let valueLabel = null;
                 if (item.type === "range") {
                     valueLabel = document.createElement("span");
                     valueLabel.className = "ui-range-value";
                     valueLabel.textContent = input.value;
                 }
 
-                var emit = () => {
-                    var v = isNumeric ? Number(input.value) : input.value;
+                const emit = () => {
+                    const v = isNumeric ? Number(input.value) : input.value;
                     if (valueLabel) valueLabel.textContent = String(input.value);
                     item.onInput(v);
                 };
@@ -909,7 +909,7 @@ class Helpers {
                 button.type = "button";
                 button.textContent = item.label;
 
-                var fileInput = document.createElement("input");
+                const fileInput = document.createElement("input");
                 fileInput.type = "file";
                 if (item.accept) fileInput.accept = item.accept;
                 fileInput.hidden = true;
@@ -922,10 +922,10 @@ class Helpers {
                 li.appendChild(button);
                 li.appendChild(fileInput);
             } else if ("icon" in item) { // File!
-                var image = document.createElement("img");
+                const image = document.createElement("img");
                 image.src = item.icon;
                 image.draggable = false;
-                var isPixelatedIcon = !!(item && (item.iconPixelated || item.pixelated || item.pixelatedIcon || item.isPixelated || (item.file && typeof item.file === "object" && (item.file.iconPixelated || item.file.pixelated || item.file.pixelatedIcon || item.file.isPixelated || (item.file.meta && (item.file.meta.iconPixelated || item.file.meta.pixelated))))));
+                const isPixelatedIcon = !!(item && (item.iconPixelated || item.pixelated || item.pixelatedIcon || item.isPixelated || (item.file && typeof item.file === "object" && (item.file.iconPixelated || item.file.pixelated || item.file.pixelatedIcon || item.file.isPixelated || (item.file.meta && (item.file.meta.iconPixelated || item.file.meta.pixelated))))));
                 if (isPixelatedIcon) {
                     image.classList.add("pixelated", "icon-pixelated", "pixelated-icon");
                     image.style.imageRendering = "pixelated";
@@ -954,7 +954,7 @@ class Helpers {
 
     /** @param {string} text */
     static createHeader(text) {
-        var h = document.createElement("h2");
+        const h = document.createElement("h2");
         h.appendChild(document.createTextNode(text));
         return h;
     }
@@ -977,7 +977,7 @@ class Transformable {
     get perspective() { return this._perspective; }
 
     set perspective(value) {
-		var parent = this.target.parentElement;
+		const parent = this.target.parentElement;
 		if (parent) parent.style.perspective = Helpers.toPixels(this._perspective = value);
 	}
 
@@ -1046,7 +1046,7 @@ class UIBuilder {
 
     /** @param {{ name: string, icon: string, appId?: string, onFileClick?: Function, onFileDoubleClick?: Function }[]} files */
     addFileView(files, onFileClick, onFileDoubleClick, layout) {
-	var builder = this.addList(files.map(file => ({
+	const builder = this.addList(files.map(file => ({
         label: file.label || file.displayName || file.name,
         layoutName: file.layoutName || file.fileName || file.name,
         icon: file.icon,
@@ -1055,7 +1055,7 @@ class UIBuilder {
         onFileClick: file.onFileClick || onFileClick,
         onFileDoubleClick: file.onFileDoubleClick || onFileDoubleClick
     })));
-	var folder = closestFolderContent(this.container);
+	const folder = closestFolderContent(this.container);
 	if (folder) {
 		Helpers.installFolderSelector(folder);
 		Helpers.prepareFileDropTarget(folder);
@@ -1067,8 +1067,8 @@ class UIBuilder {
 
     /** @param {Notification} n */
     addNotificationView(n) {
-        var h = document.createElement("h1");
-        var p = document.createElement("p");
+        const h = document.createElement("h1");
+        const p = document.createElement("p");
         this.container.appendChild(h);
         this.container.appendChild(p);
         return this;
@@ -1130,10 +1130,10 @@ class GraphicsAPIBridge {
     _resolve() {
         if (this.ready) return;
         this.ready = true;
-        var callbacks = this._readyCallbacks;
+        const callbacks = this._readyCallbacks;
         this._readyCallbacks = [];
-        for (var i = 0; i < callbacks.length; i++) {
-            var callback = callbacks[i];
+
+        for (const callback of callbacks) {
             if (callback) callback(this);
         }
     }
@@ -1141,10 +1141,10 @@ class GraphicsAPIBridge {
     _resolveCanvas() {
         if (this.canvasReady) return;
         this.canvasReady = true;
-        var callbacks = this._canvasCallbacks;
+        const callbacks = this._canvasCallbacks;
         this._canvasCallbacks = [];
-        for (var i = 0; i < callbacks.length; i++) {
-            var callback = callbacks[i];
+
+        for (const callback of callbacks) {
             if (callback) callback(this);
         }
     }
@@ -1159,10 +1159,10 @@ class GraphicsAPIBridge {
     _resolveScreenshot() {
         if (this.screenshotReady) return;
         this.screenshotReady = true;
-        var callbacks = this._screenshotCallbacks;
+        const callbacks = this._screenshotCallbacks;
         this._screenshotCallbacks = [];
-        for (var i = 0; i < callbacks.length; i++) {
-            var callback = callbacks[i];
+
+        for (const callback of callbacks) {
             if (callback) callback(this);
         }
     }
@@ -1198,7 +1198,7 @@ class VulpOS {
      * @param {(api: GraphicsAPI)=>void} [cb]
      */
     createContextMenu(doc = document) {
-        var el = null;
+        let el = null;
         try { el = doc.getElementById("context-menu"); } catch (ex) { el = null; }
         if (!el) {
             el = doc.createElement("div");
@@ -1226,10 +1226,10 @@ class VulpOS {
     }
 
     _initFileSystem() {
-        var self = this;
-        var fs = this.fs;
+        const self = this;
+        const fs = this.fs;
         if (!fs) return;
-        var rootDriver = null;
+        let rootDriver = null;
         try { if (window.indexedDB) rootDriver = createIndexedDBDriver("VulpOS_RootFS", "nodes", { persistent: true }); } catch (ex) { rootDriver = null; }
         if (!rootDriver) {
             try { if (window.localStorage) rootDriver = createLocalStorageDriver("rootvfs:"); } catch (ex2) { rootDriver = null; }
@@ -1247,7 +1247,7 @@ class VulpOS {
                 });
             });
             fs.mkdirp("/home", () => {
-                var driver = null;
+                let driver = null;
                 try { if (window.indexedDB) driver = createIndexedDBDriver("VulpOS_FS", "nodes"); } catch (ex) { driver = null; }
                 if (!driver) {
                     try { if (window.localStorage) driver = createLocalStorageDriver("vfs:"); } catch (ex2) { driver = null; }
@@ -1272,14 +1272,14 @@ class VulpOS {
     }
 
     _markLayoutReady() {
-        var queue = this._layoutQueue;
+        const queue = this._layoutQueue;
         this._layoutQueue = [];
         this._layoutReady = true;
-        for (var i = 0; i < queue.length; i++) queue[i]();
+        for (let i = 0; i < queue.length; i++) queue[i]();
     }
 
     _normalizeFolderPath(folder) {
-        var path = String(folder || "/");
+        let path = String(folder || "/");
         if (this.fs && typeof this.fs.normalize === "function") path = this.fs.normalize(path);
         return path || "/";
     }
@@ -1289,10 +1289,10 @@ class VulpOS {
     }
 
     _normalizeIcons(value) {
-        var icons = {};
+        const icons = {};
         if (!value || typeof value !== "object") return icons;
-        var key;
-        var entry;
+        let key;
+        let entry;
         for (key in value) {
             if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
             entry = value[key];
@@ -1305,7 +1305,7 @@ class VulpOS {
     }
 
     _parseLayoutData(data) {
-        var doc = data;
+        let doc = data;
         if (typeof doc === "string") {
             try { doc = JSON.parse(doc); } catch (ex) { return {}; }
         }
@@ -1316,7 +1316,7 @@ class VulpOS {
     }
 
     _readLayoutNow(folder, cb) {
-        var self = this;
+        const self = this;
         if (!this.fs) return cb(null, {});
         this.fs.read(this._layoutPath(folder), (err, data) => {
             if (err) return cb(null, {});
@@ -1325,12 +1325,12 @@ class VulpOS {
     }
 
     _writeLayoutNow(folder, icons, cb) {
-        var self = this;
-        var fs = this.fs;
-        var callback = typeof cb === "function" ? cb : () => {};
+        const self = this;
+        const fs = this.fs;
+        const callback = typeof cb === "function" ? cb : () => {};
         if (!fs) return callback(new VfsError("ENOSYS", "/config"));
-        var sanitized = this._normalizeIcons(icons);
-        var path = this._layoutPath(folder);
+        const sanitized = this._normalizeIcons(icons);
+        const path = this._layoutPath(folder);
         fs.mkdirp("/config/layouts", dirErr => {
             if (dirErr) return callback(dirErr);
             fs.write(path, { version: 1, icons: sanitized }, { kind: "config" }, writeErr => {
@@ -1342,8 +1342,8 @@ class VulpOS {
     }
 
     _mountConfig(cb) {
-        var self = this;
-        var done = typeof cb === "function" ? cb : () => {};
+        const self = this;
+        const done = typeof cb === "function" ? cb : () => {};
         if (this._configMounted) {
             setTimeout(() => { done(null); }, 0);
             return;
@@ -1365,7 +1365,7 @@ class VulpOS {
             done(new VfsError("ENOSYS", "/config"));
             return;
         }
-        var driver = null;
+        let driver = null;
         try { driver = createIndexedDBDriver("vulpos-config", "nodes", { persistent: true }); } catch (ex) { driver = null; }
         if (!driver) driver = createMemoryDriver();
         this.fs.mount("/config", driver, err => {
@@ -1381,13 +1381,13 @@ class VulpOS {
     }
 
     _migrateDesktopLayout(cb) {
-        var self = this;
-        var fs = this.fs;
+        const self = this;
+        const fs = this.fs;
         if (!fs) return cb();
         fs.read("/config/desktop.json", (readErr, data) => {
             if (readErr) return cb();
-            var oldIcons = self._parseLayoutData(data);
-            var attempt = 0;
+            const oldIcons = self._parseLayoutData(data);
+            let attempt = 0;
             function convert() {
                 fs.readdir("/home/Desktop", (dirErr, names) => {
                     if (dirErr && attempt < 100) {
@@ -1396,11 +1396,11 @@ class VulpOS {
                         return;
                     }
                     if (dirErr) return cb();
-                    var listing = names || [];
-                    var converted = {};
-                    var key;
-                    var match;
-                    var i;
+                    const listing = names || [];
+                    const converted = {};
+                    let key;
+                    let match;
+                    let i;
                     for (key in oldIcons) {
                         if (!Object.prototype.hasOwnProperty.call(oldIcons, key)) continue;
                         match = null;
@@ -1411,7 +1411,7 @@ class VulpOS {
                         converted[match] = oldIcons[key];
                     }
                     self._readLayoutNow("/home/Desktop", (layoutErr, currentIcons) => {
-                        var merged = self._normalizeIcons(currentIcons);
+                        const merged = self._normalizeIcons(currentIcons);
                         for (key in converted) {
                             if (!Object.prototype.hasOwnProperty.call(converted, key)) continue;
                             if (!merged[key]) merged[key] = converted[key];
@@ -1428,42 +1428,42 @@ class VulpOS {
     }
 
     _notifyLayout(folder, icons) {
-        var key = this._normalizeFolderPath(folder);
-        var list = this._layoutWatchers[key];
+        const key = this._normalizeFolderPath(folder);
+        const list = this._layoutWatchers[key];
         if (!list || !list.length) return;
-        var copy = list.slice();
-        for (var i = 0; i < copy.length; i++) {
+        const copy = list.slice();
+        for (let i = 0; i < copy.length; i++) {
             try { copy[i](this._normalizeIcons(icons)); } catch (ex) {}
         }
     }
 
     watchLayout(folder, fn) {
-        var self = this;
-        var key = this._normalizeFolderPath(folder);
+        const self = this;
+        const key = this._normalizeFolderPath(folder);
         if (typeof fn !== "function") return () => {};
         if (!this._layoutWatchers[key]) this._layoutWatchers[key] = [];
         this._layoutWatchers[key].push(fn);
         return () => {
-            var list = self._layoutWatchers[key];
+            const list = self._layoutWatchers[key];
             if (!list) return;
-            var next = [];
-            for (var i = 0; i < list.length; i++) if (list[i] !== fn) next.push(list[i]);
+            const next = [];
+            for (let i = 0; i < list.length; i++) if (list[i] !== fn) next.push(list[i]);
             if (next.length) self._layoutWatchers[key] = next;
             else delete self._layoutWatchers[key];
         };
     }
 
     loadLayout(folder, cb) {
-        var self = this;
-        var callback = typeof cb === "function" ? cb : () => {};
+        const self = this;
+        const callback = typeof cb === "function" ? cb : () => {};
         this._whenLayoutReady(() => {
             self._readLayoutNow(folder, (err, icons) => { callback(null, icons || {}); });
         });
     }
 
     saveLayout(folder, icons, cb) {
-        var self = this;
-        var callback = typeof cb === "function" ? cb : () => {};
+        const self = this;
+        const callback = typeof cb === "function" ? cb : () => {};
         this._whenLayoutReady(() => {
             self._writeLayoutNow(folder, icons, err => { callback(err || null); });
         });
@@ -1478,32 +1478,32 @@ class VulpOS {
     }
 
     _isConfigPath(path) {
-        var p = this.fs && typeof this.fs.normalize === "function" ? this.fs.normalize(path) : String(path || "/");
+        const p = this.fs && typeof this.fs.normalize === "function" ? this.fs.normalize(path) : String(path || "/");
         return p === "/config" || p.indexOf("/config/") === 0;
     }
 
     _layoutParent(path) {
-        var p = this._normalizeFolderPath(path);
+        const p = this._normalizeFolderPath(path);
         if (p === "/") return "/";
         return p.slice(0, p.lastIndexOf("/")) || "/";
     }
 
     _layoutBase(path) {
-        var p = this._normalizeFolderPath(path);
+        const p = this._normalizeFolderPath(path);
         return p === "/" ? "" : p.slice(p.lastIndexOf("/") + 1);
     }
 
     _listLayoutFolders(cb) {
-        var self = this;
-        var fs = this.fs;
+        const self = this;
+        const fs = this.fs;
         if (!fs) return cb([]);
         fs.readdir("/config/layouts", (err, names) => {
-            var list = [];
+            const list = [];
             if (err || !names) return cb(list);
-            for (var i = 0; i < names.length; i++) {
-                var name = String(names[i]);
+            for (let i = 0; i < names.length; i++) {
+                const name = String(names[i]);
                 if (name.length <= 5 || name.slice(-5).toLowerCase() !== ".json") continue;
-                var decoded;
+                let decoded;
                 try { decoded = decodeURIComponent(name.slice(0, -5)); } catch (ex) { continue; }
                 if (!decoded) continue;
                 list.push({ name, folder: self._normalizeFolderPath(decoded) });
@@ -1513,8 +1513,8 @@ class VulpOS {
     }
 
     _mapLayoutFolder(oldPath, newPath, folder) {
-        var oldP = this._normalizeFolderPath(oldPath);
-        var newP = this._normalizeFolderPath(newPath);
+        const oldP = this._normalizeFolderPath(oldPath);
+        const newP = this._normalizeFolderPath(newPath);
         if (folder === oldP) return newP;
         if (oldP === "/") return newP === "/" ? folder : newP + folder;
         if (folder.indexOf(`${oldP}/`) !== 0) return null;
@@ -1522,27 +1522,27 @@ class VulpOS {
     }
 
     _syncFolderLayoutMove(oldPath, newPath, cb) {
-        var self = this;
-        var fs = this.fs;
-        var oldP = this._normalizeFolderPath(oldPath);
-        var newP = this._normalizeFolderPath(newPath);
+        const self = this;
+        const fs = this.fs;
+        const oldP = this._normalizeFolderPath(oldPath);
+        const newP = this._normalizeFolderPath(newPath);
         if (oldP === newP || !fs) return cb();
         this._whenLayoutReady(() => {
             self._listLayoutFolders(entries => {
-                var pairs = [];
-                var i;
-                var target;
+                const pairs = [];
+                let i;
+                let target;
                 for (i = 0; i < entries.length; i++) {
                     target = self._mapLayoutFolder(oldP, newP, entries[i].folder);
                     if (target !== null) pairs.push({ from: entries[i].folder, to: target });
                 }
-                var index = 0;
+                let index = 0;
                 function next() {
                     if (index >= pairs.length) return cb();
-                    var pair = pairs[index++];
+                    const pair = pairs[index++];
                     fs.read(self._layoutPath(pair.from), (err, data) => {
                         if (err) return next();
-                        var icons = self._parseLayoutData(data);
+                        const icons = self._parseLayoutData(data);
                         self._writeLayoutNow(pair.to, icons, writeErr => {
                             if (writeErr) return next();
                             fs.remove(self._layoutPath(pair.from), () => {
@@ -1558,24 +1558,24 @@ class VulpOS {
     }
 
     _syncFolderLayoutCopy(srcPath, destPath, cb) {
-        var self = this;
-        var fs = this.fs;
-        var srcP = this._normalizeFolderPath(srcPath);
-        var destP = this._normalizeFolderPath(destPath);
+        const self = this;
+        const fs = this.fs;
+        const srcP = this._normalizeFolderPath(srcPath);
+        const destP = this._normalizeFolderPath(destPath);
         if (srcP === destP || !fs) return cb();
         this._whenLayoutReady(() => {
             self._listLayoutFolders(entries => {
-                var pairs = [];
-                var i;
-                var target;
+                const pairs = [];
+                let i;
+                let target;
                 for (i = 0; i < entries.length; i++) {
                     target = self._mapLayoutFolder(srcP, destP, entries[i].folder);
                     if (target !== null) pairs.push({ from: entries[i].folder, to: target });
                 }
-                var index = 0;
+                let index = 0;
                 function next() {
                     if (index >= pairs.length) return cb();
-                    var pair = pairs[index++];
+                    const pair = pairs[index++];
                     fs.read(self._layoutPath(pair.from), (err, data) => {
                         if (err) return next();
                         self._writeLayoutNow(pair.to, self._parseLayoutData(data), () => { next(); });
@@ -1587,23 +1587,23 @@ class VulpOS {
     }
 
     _syncFolderLayoutDelete(path, cb) {
-        var self = this;
-        var fs = this.fs;
-        var target = this._normalizeFolderPath(path);
+        const self = this;
+        const fs = this.fs;
+        const target = this._normalizeFolderPath(path);
         if (!fs) return cb();
         this._whenLayoutReady(() => {
             self._listLayoutFolders(entries => {
-                var matches = [];
-                var i;
-                var folder;
+                const matches = [];
+                let i;
+                let folder;
                 for (i = 0; i < entries.length; i++) {
                     folder = entries[i].folder;
                     if (folder === target || folder.indexOf(`${target}/`) === 0) matches.push(folder);
                 }
-                var index = 0;
+                let index = 0;
                 function next() {
                     if (index >= matches.length) return cb();
-                    var folder = matches[index++];
+                    const folder = matches[index++];
                     fs.remove(self._layoutPath(folder), () => {
                         self._notifyLayout(folder, {});
                         next();
@@ -1615,15 +1615,15 @@ class VulpOS {
     }
 
     _syncEntryRename(oldPath, newPath, cb) {
-        var self = this;
-        var fs = this.fs;
-        var oldP = this._normalizeFolderPath(oldPath);
-        var newP = this._normalizeFolderPath(newPath);
+        const self = this;
+        const fs = this.fs;
+        const oldP = this._normalizeFolderPath(oldPath);
+        const newP = this._normalizeFolderPath(newPath);
         if (oldP === newP || !fs) return cb();
-        var oldParent = this._layoutParent(oldP);
-        var newParent = this._layoutParent(newP);
-        var oldName = this._layoutBase(oldP);
-        var newName = this._layoutBase(newP);
+        const oldParent = this._layoutParent(oldP);
+        const newParent = this._layoutParent(newP);
+        const oldName = this._layoutBase(oldP);
+        const newName = this._layoutBase(newP);
         if (!oldName || !newName) return cb();
         this._whenLayoutReady(() => {
             function readIfExists(folder, done) {
@@ -1634,7 +1634,7 @@ class VulpOS {
             }
             readIfExists(oldParent, (exists, oldIcons) => {
                 if (!exists || !oldIcons[oldName]) return cb();
-                var position = oldIcons[oldName];
+                const position = oldIcons[oldName];
                 if (oldParent === newParent) {
                     delete oldIcons[oldName];
                     oldIcons[newName] = position;
@@ -1653,11 +1653,11 @@ class VulpOS {
     }
 
     _installLayoutHooks() {
-        var self = this;
-        var fs = this.fs;
+        const self = this;
+        const fs = this.fs;
         if (!fs || fs._layoutHooksInstalled) return;
         fs._layoutHooksInstalled = true;
-        var depth = 0;
+        let depth = 0;
 
         function noopCb(cb) { return typeof cb === "function" ? cb : () => {}; }
 
@@ -1666,16 +1666,16 @@ class VulpOS {
             fs.stat(path, (err, info) => { cb(err ? null : info); });
         }
 
-        var origRename = fs.rename;
+        const origRename = fs.rename;
         if (typeof origRename === "function") fs.rename = (oldPath, newPath, cb) => {
-            var callback = noopCb(cb);
+            const callback = noopCb(cb);
             if (depth > 0 || self._isConfigPath(oldPath) || self._isConfigPath(newPath)) {
                 return origRename.call(fs, oldPath, newPath, callback);
             }
-            var oldP = self._normalizeFolderPath(oldPath);
-            var newP = self._normalizeFolderPath(newPath);
+            const oldP = self._normalizeFolderPath(oldPath);
+            const newP = self._normalizeFolderPath(newPath);
             statInfo(oldPath, info => {
-                var isDir = !!(info && info.type === "dir");
+                const isDir = !!(info && info.type === "dir");
                 depth++;
                 origRename.call(fs, oldPath, newPath, (err, res) => {
                     depth--;
@@ -1689,16 +1689,16 @@ class VulpOS {
             });
         };
 
-        var origCopy = fs.copy;
+        const origCopy = fs.copy;
         if (typeof origCopy === "function") fs.copy = (src, dest, cb) => {
-            var callback = noopCb(cb);
+            const callback = noopCb(cb);
             if (depth > 0 || self._isConfigPath(src) || self._isConfigPath(dest)) {
                 return origCopy.call(fs, src, dest, callback);
             }
-            var srcP = self._normalizeFolderPath(src);
-            var destP = self._normalizeFolderPath(dest);
+            const srcP = self._normalizeFolderPath(src);
+            const destP = self._normalizeFolderPath(dest);
             statInfo(src, info => {
-                var isDir = !!(info && info.type === "dir");
+                const isDir = !!(info && info.type === "dir");
                 depth++;
                 origCopy.call(fs, src, dest, (err, res) => {
                     depth--;
@@ -1709,13 +1709,13 @@ class VulpOS {
             });
         };
 
-        var origRemove = fs.remove;
+        const origRemove = fs.remove;
         if (typeof origRemove === "function") fs.remove = (path, cb) => {
-            var callback = noopCb(cb);
+            const callback = noopCb(cb);
             if (depth > 0 || self._isConfigPath(path)) return origRemove.call(fs, path, callback);
-            var p = self._normalizeFolderPath(path);
+            const p = self._normalizeFolderPath(path);
             statInfo(path, info => {
-                var isDir = !!(info && info.type === "dir");
+                const isDir = !!(info && info.type === "dir");
                 depth++;
                 origRemove.call(fs, path, (err, res) => {
                     depth--;
@@ -1726,13 +1726,13 @@ class VulpOS {
             });
         };
 
-        var origRm = fs.rm;
+        const origRm = fs.rm;
         if (typeof origRm === "function") fs.rm = (path, cb) => {
-            var callback = noopCb(cb);
+            const callback = noopCb(cb);
             if (depth > 0 || self._isConfigPath(path)) return origRm.call(fs, path, callback);
-            var p = self._normalizeFolderPath(path);
+            const p = self._normalizeFolderPath(path);
             statInfo(path, info => {
-                var isDir = !!(info && info.type === "dir");
+                const isDir = !!(info && info.type === "dir");
                 depth++;
                 origRm.call(fs, path, (err, res) => {
                     depth--;
@@ -1765,19 +1765,19 @@ class VulpOS {
             return !!this.openAppById(path.substring(4));
         }
         if (typeof path === "string" && this.fs && path.charAt(0) === "/") {
-            var ok = false;
+            let ok = false;
             this.openFile(path, undefined, err => { ok = !err; });
             return ok;
         }
 
-        var extension = Helpers.getFileExtension(path);
-        var appId = appManager.getAppForFileType(extension);
+        const extension = Helpers.getFileExtension(path);
+        const appId = appManager.getAppForFileType(extension);
         if (!appId) return false;
 
-        var app = appManager.getApp(appId);
+        const app = appManager.getApp(appId);
         if (!app) return false;
 
-        var dialog = this.wm.openApp(app);
+        const dialog = this.wm.openApp(app);
         if (!dialog) return false;
 
         if (!dialog._pendingFiles) dialog._pendingFiles = [];
@@ -1791,11 +1791,11 @@ class VulpOS {
 
     /** @param {string} path @param {any} [args] @param {VfsCallback<any>} [cb] */
     openFile(path, args, cb) {
-        var self = this;
-        var callback = typeof cb === "function" ? cb : () => {};
-        var p = String(path || "");
-        var wm = this.wm || window.windowManager;
-        var am = this.am || window.appManager;
+        const self = this;
+        const callback = typeof cb === "function" ? cb : () => {};
+        const p = String(path || "");
+        const wm = this.wm || window.windowManager;
+        const am = this.am || window.appManager;
         if (!p) return callback(new VfsError("EINVAL", p));
         if (!this.fs) return callback(new VfsError("ENOSYS", p));
 
@@ -1804,7 +1804,7 @@ class VulpOS {
             if (!info) return callback(new VfsError("ENOENT", p));
 
             function openAppObject(app) {
-                var dialog;
+                let dialog;
                 if (!app) return callback(new VfsError("ENOENT", p));
                 dialog = wm.openApp(app);
                 if (!dialog) return callback(new VfsError("ENOENT", p));
@@ -1815,7 +1815,7 @@ class VulpOS {
             }
 
             if (info.type === "dir") {
-                var filesApp = am && typeof am.getApp === "function" ? am.getApp("files") : null;
+                const filesApp = am && typeof am.getApp === "function" ? am.getApp("files") : null;
                 var dialog;
                 if (!filesApp) return callback(new VfsError("ENOHANDLER", p));
                 dialog = wm.openApp(filesApp);
@@ -1833,10 +1833,10 @@ class VulpOS {
                 });
             }
 
-            var ext = "";
+            let ext = "";
             if (typeof Helpers !== "undefined" && Helpers.getFileExtension) ext = Helpers.getFileExtension(p);
-            var appId = am && typeof am.getAppForFileType === "function" ? am.getAppForFileType(ext) : null;
-            var app = appId && am && typeof am.getApp === "function" ? am.getApp(appId) : null;
+            const appId = am && typeof am.getAppForFileType === "function" ? am.getAppForFileType(ext) : null;
+            const app = appId && am && typeof am.getApp === "function" ? am.getApp(appId) : null;
             var dialog;
             if (!app) return callback(new VfsError("ENOHANDLER", p));
             dialog = wm.openApp(app);
@@ -1851,9 +1851,9 @@ class VulpOS {
     /** @param {string} appId */
     openAppById(appId) {
         if (!appId || typeof appManager === "undefined") return null;
-        var app = appManager.getApp(appId);
+        const app = appManager.getApp(appId);
         if (!app) return null;
-        var wm = this.wm || window.windowManager;
+        const wm = this.wm || window.windowManager;
         if (!wm) return null;
         return wm.openApp(app);
     }
@@ -1861,7 +1861,7 @@ class VulpOS {
     static deliverPendingFiles(dialog) {
         if (!dialog.fileOpenHandler || !dialog._pendingFiles || !dialog._pendingFiles.length) return;
 
-        var pending = dialog._pendingFiles.splice(0, dialog._pendingFiles.length);
+        const pending = dialog._pendingFiles.splice(0, dialog._pendingFiles.length);
         pending.forEach(item => {
             try { dialog.fileOpenHandler(item.file, item.path); }
             catch (ex) { console.warn("File open handler failed:", ex); }
@@ -1872,7 +1872,7 @@ class VulpOS {
 
     /** @param {Notification} notification */
     pushNotification(notification) {
-        var bubble = this.newTag().addNotificationView(notification).container;
+        const bubble = this.newTag().addNotificationView(notification).container;
         // TODO: make the bubble fly in and shit yeah!
     }
 }
@@ -1887,7 +1887,7 @@ Helpers.dragOrigin = `lvos-${Date.now()}-${Math.floor(Math.random() * 1000000000
  */
 function closestFolderContent(element) {
 	while (element && element.nodeType === 1) {
-		var html = /** @type {HTMLElement} */ (element);
+		const html = /** @type {HTMLElement} */ (element);
 		if (html.classList && html.classList.contains("folder-content")) return html;
 		element = element.parentNode;
 	}
@@ -1903,8 +1903,8 @@ function dockFileElement(element) {
 }
 
 function fileNameFromSource(source) {
-	var clean = String(source || "").split(/[?#]/, 1)[0];
-	var name = clean.substring(clean.lastIndexOf("/") + 1);
+	const clean = String(source || "").split(/[?#]/, 1)[0];
+	let name = clean.substring(clean.lastIndexOf("/") + 1);
 	try { name = decodeURIComponent(name); } catch (ex) { }
 	return name || "file";
 }
@@ -1914,18 +1914,18 @@ function createFileElement(payload) {
 }
 
 function findDropSource(payload, ev, folder) {
-	var doc = (folder && folder.ownerDocument) || (ev && ev.target && ev.target.ownerDocument) || document;
-	var source = payload.id && doc.getElementById(payload.id);
+	const doc = (folder && folder.ownerDocument) || (ev && ev.target && ev.target.ownerDocument) || document;
+	let source = payload.id && doc.getElementById(payload.id);
 	if (!source && payload.id) source = document.getElementById(payload.id);
 	return source || createFileElement(payload);
 }
 
 function placeFileElement(element, folder, clientX, clientY) {
-	var rect = folder.getBoundingClientRect();
+	const rect = folder.getBoundingClientRect();
 	dockFileElement(element);
 	if (element.parentNode) element.parentNode.removeChild(element);
 	folder.appendChild(element);
-	var position = Helpers.clampIconPosition(folder, clientX - rect.left - (element.offsetWidth || 80) / 2, clientY - rect.top - (element.offsetHeight || 88) / 2);
+	const position = Helpers.clampIconPosition(folder, clientX - rect.left - (element.offsetWidth || 80) / 2, clientY - rect.top - (element.offsetHeight || 88) / 2);
 	element.style.position = "absolute";
 	element.style.left = Helpers.toPixels(position.x);
 	element.style.top = Helpers.toPixels(position.y);
@@ -1951,16 +1951,16 @@ function defaultFileDoubleClick(file) {
 Helpers.closestFolderContent = closestFolderContent;
 
 function hasFilePayload(ev) {
-	var types = ev.dataTransfer && ev.dataTransfer.types;
+	const types = ev.dataTransfer && ev.dataTransfer.types;
 	if (!types) return false;
 	try { return Array.prototype.indexOf.call(types, "application/x-lvos-file") !== -1; }
 	catch (ex) { return false; }
 }
 
 function isRealFileDrag(ev) {
-	var types = ev.dataTransfer && ev.dataTransfer.types;
+	const types = ev.dataTransfer && ev.dataTransfer.types;
 	if (!types) return false;
-	for (var i = 0; i < types.length; i++)
+	for (let i = 0; i < types.length; i++)
 		if (String(types[i]).toLowerCase() === "files") return true;
 	return false;
 }
@@ -1979,13 +1979,13 @@ function joinVfsPath(folder, name) {
 }
 
 function uniqueDropPath(fs, folder, name, cb) {
-	var dot = name.lastIndexOf(".");
-	var base = dot > 0 ? name.slice(0, dot) : name;
-	var ext = dot > 0 ? name.slice(dot) : "";
-	var attempt = 1;
+	const dot = name.lastIndexOf(".");
+	const base = dot > 0 ? name.slice(0, dot) : name;
+	const ext = dot > 0 ? name.slice(dot) : "";
+	let attempt = 1;
 	function next() {
-		var candidate = attempt === 1 ? name : `${base} (${attempt})${ext}`;
-		var full = joinVfsPath(folder, candidate);
+		const candidate = attempt === 1 ? name : `${base} (${attempt})${ext}`;
+		const full = joinVfsPath(folder, candidate);
 		fs.exists(full, (err, exists) => {
 			if (err) return cb(err);
 			if (!exists) return cb(null, candidate, full);
@@ -1998,12 +1998,12 @@ function uniqueDropPath(fs, folder, name, cb) {
 }
 
 function finishDroppedFile(folder, destFolder, name, clientX, clientY) {
-	var os = window.os;
+	const os = window.os;
 	if (!os) return;
-	var rect = folder.getBoundingClientRect();
-	var position = Helpers.clampIconPosition(folder, clientX - rect.left - 40, clientY - rect.top - 44);
+	const rect = folder.getBoundingClientRect();
+	const position = Helpers.clampIconPosition(folder, clientX - rect.left - 40, clientY - rect.top - 44);
 	os.loadLayout(destFolder, (err, icons) => {
-		var next = Helpers.normalizeLayoutIcons(err ? {} : icons);
+		const next = Helpers.normalizeLayoutIcons(err ? {} : icons);
 		next[name] = position;
 		os.saveLayout(destFolder, next, () => {
 			if (destFolder === "/home/Desktop" && window.desktopManager && typeof window.desktopManager.populateDesktopShortcuts === "function")
@@ -2013,15 +2013,15 @@ function finishDroppedFile(folder, destFolder, name, clientX, clientY) {
 }
 
 function persistDroppedFile(payload, folder, ev) {
-	var os = window.os;
-	var fs = os && os.fs;
+	const os = window.os;
+	const fs = os && os.fs;
 	if (!fs || !payload || typeof payload.path !== "string" || payload.path.charAt(0) !== "/") return false;
-	var destFolder = folder && folder._layoutFolder;
+	const destFolder = folder && folder._layoutFolder;
 	if (!destFolder) return false;
-	var source = fs.normalize(payload.path);
-	var parent = source.slice(0, source.lastIndexOf("/")) || "/";
-	var destNorm = fs.normalize(destFolder);
-	var baseName = source.slice(source.lastIndexOf("/") + 1);
+	const source = fs.normalize(payload.path);
+	const parent = source.slice(0, source.lastIndexOf("/")) || "/";
+	const destNorm = fs.normalize(destFolder);
+	const baseName = source.slice(source.lastIndexOf("/") + 1);
 	if (!baseName) return false;
 	if (parent === destNorm) {
 		finishDroppedFile(folder, destNorm, baseName, ev.clientX, ev.clientY);
@@ -2029,15 +2029,15 @@ function persistDroppedFile(payload, folder, ev) {
 	}
 	fs.stat(source, (err, info) => {
 		if (err || !info) return;
-		var isApp = info.kind === "app" || /\.app$/i.test(baseName);
+		const isApp = info.kind === "app" || /\.app$/i.test(baseName);
 		if (isApp) {
 			fs.read(source, (readErr, app) => {
 				if (readErr || !app || typeof app !== "object") return;
-				var appName = `${typeof app.id === "string" && app.id ? app.id : baseName.replace(/\.app$/i, "")}.app`;
+				let appName = `${typeof app.id === "string" && app.id ? app.id : baseName.replace(/\.app$/i, "")}.app`;
 				appName = appName.replace(/[\/\\]/g, "_");
-				var existingFull = joinVfsPath(destNorm, appName);
+				const existingFull = joinVfsPath(destNorm, appName);
 				function writeShortcut(name, full) {
-					var meta = {
+					const meta = {
 						kind: "app",
 						id: app.id || "",
 						name: app.title || app.id || name,
@@ -2089,27 +2089,27 @@ function persistDroppedFile(payload, folder, ev) {
 
 window.addEventListener("drop", ev => {
 	if (!hasFilePayload(ev)) return;
-	var raw = ev.dataTransfer.getData("application/x-lvos-file");
+	const raw = ev.dataTransfer.getData("application/x-lvos-file");
 	if (!raw) { Helpers.logDroppedData(ev, "window: no lvos payload"); return; }
 	ev.preventDefault();
 	ev.stopPropagation();
 
-	var payload;
+	let payload;
 	try { payload = JSON.parse(raw); } catch (ex) { Helpers.logDroppedData(ev, "window: bad json"); return; }
 
-	var folder = closestFolderContent(ev.target) || document.getElementById("desktop-folder") || document.body;
-	var fromThisDocument = !payload.origin || payload.origin === Helpers.dragOrigin;
-	var source = null;
+	const folder = closestFolderContent(ev.target) || document.getElementById("desktop-folder") || document.body;
+	const fromThisDocument = !payload.origin || payload.origin === Helpers.dragOrigin;
+	let source = null;
 	if (fromThisDocument && payload.id) {
-		var doc = (folder && folder.ownerDocument) || document;
+		const doc = (folder && folder.ownerDocument) || document;
 		source = doc.getElementById(payload.id) || document.getElementById(payload.id);
 	}
 	if (!source) {
 		if (persistDroppedFile(payload, folder, ev)) return;
 		source = findDropSource(payload, ev, folder);
 	}
-	var node = ev.target;
-	var inList = false;
+	let node = ev.target;
+	let inList = false;
 	while (node && node !== folder) {
 		if (node.nodeName === "UL") { inList = true; break; }
 		node = node.parentNode;

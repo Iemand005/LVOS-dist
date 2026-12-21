@@ -3,16 +3,16 @@
 // Created: 30/12/2023
 // Target: ES6 (Dropped support for IE11!)
 
-var video = document.getElementById("camera");
-var output = document.getElementById("picture");
-var takeVideo = document.getElementById("video");
-var takePhoto = document.getElementById("photo");
-var startButton = document.getElementById("start");
-var captureCard = document.createElement("canvas"); //document.getElementById("capture");
+const video = document.getElementById("camera");
+const output = document.getElementById("picture");
+const takeVideo = document.getElementById("video");
+const takePhoto = document.getElementById("photo");
+const startButton = document.getElementById("start");
+const captureCard = document.createElement("canvas"); //document.getElementById("capture");
 
-var recorder;
-var videoStream;
-var front = true;
+let recorder;
+let videoStream;
+const front = true;
 
 function cameraAccepted(stream){
     video.srcObject = stream;
@@ -45,7 +45,7 @@ startButton.onclick = getCamera;
 takePhoto.onclick = ev => {
     ev.preventDefault();
     if (!(video instanceof  HTMLVideoElement)) return;
-    var photo = getPhoto(video, video.videoWidth, video.videoHeight);
+    const photo = getPhoto(video, video.videoWidth, video.videoHeight);
     console.log("foto", photo);
     output.setAttribute("src", photo);
 };

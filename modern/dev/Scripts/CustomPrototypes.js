@@ -15,8 +15,8 @@
  */
 function forEachIndexed(callbackfn, thisArg) {
 	if (typeof callbackfn !== "function") throw new TypeError(`${callbackfn} is not a function`);
-	var length = this == null || typeof this.length !== "number" ? 0 : this.length >>> 0;
-	for (var i = 0; i < length; ++i) callbackfn.call(thisArg, this[i], i, this);
+	const length = this == null || typeof this.length !== "number" ? 0 : this.length >>> 0;
+	for (let i = 0; i < length; ++i) callbackfn.call(thisArg, this[i], i, this);
 }
 
 // Non-enumerable and configurable: it must not show up in for-in loops, but another

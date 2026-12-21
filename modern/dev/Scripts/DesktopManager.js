@@ -4,13 +4,13 @@
  * @copyright Lasse Lauwerys © 2026
  */
 /** @type {Launchpad?} */
-var launchpad = typeof Launchpad !== "undefined" ? new Launchpad : null;
+const launchpad = typeof Launchpad !== "undefined" ? new Launchpad : null;
 
-var supportsObjectFit = Boolean(document.documentElement && document.documentElement.style && typeof document.documentElement.style.objectFit !== "undefined");
+const supportsObjectFit = Boolean(document.documentElement && document.documentElement.style && typeof document.documentElement.style.objectFit !== "undefined");
 
 
 function loadScript(url, callback) {
-  var script = document.createElement("script");
+  const script = document.createElement("script");
   script.src = url;
 
   script.onload = callback;
@@ -22,9 +22,9 @@ function init() {
 
 	if (location.protocol === "file:") try {
 		/**@type {NodeListOf<HTMLScriptElement>}*/
-		var scripts = document.querySelectorAll("script[type=\"module\"]");
+		const scripts = document.querySelectorAll("script[type=\"module\"]");
 		scripts.forEach(/**@type {HTMLScriptElement}*/s => {
-			var replacement = document.createElement("script");
+			const replacement = document.createElement("script");
 			replacement.src = s.src;
 			try {
 
@@ -47,11 +47,11 @@ function ready(fn) {
 }
 ready(init);
 
-var eventPrevent = /** @type {Event} */event => { event.preventDefault(); };
+const eventPrevent = /** @type {Event} */event => { event.preventDefault(); };
 
-var onLoad = () => {
+const onLoad = () => {
 
-	var desktop = document.getElementById("desktop");
+	const desktop = document.getElementById("desktop");
 	if (desktop) desktop.onmousedown = () => {
 		DesktopManager.toggleCharms(false);
         if (launchpad) launchpad.close();
@@ -66,18 +66,18 @@ var onLoad = () => {
     //     wallpaper.src = wallpaper.src
     // }
 
-	var applist = document.getElementById("applist");
+	const applist = document.getElementById("applist");
 
 	if (applist)
 		applist.onsubmit = eventPrevent;
 
-	var appButtons = document.getElementById("dockapplist");
+	const appButtons = document.getElementById("dockapplist");
 
 	if (appButtons) {
-		var controls = (typeof UI !== "undefined" && UI.mountDockControls)
+		const controls = (typeof UI !== "undefined" && UI.mountDockControls)
 			? UI.mountDockControls(appButtons)
 			: null;
-		var startButton = controls && controls.startButton || document.getElementById("start-button");
+		let startButton = controls && controls.startButton || document.getElementById("start-button");
 		if (!startButton) {
 			startButton = document.createElement("button");
 			startButton.innerHTML = "Start";
@@ -89,15 +89,15 @@ var onLoad = () => {
 		}, false);
 
         // /** @type {HTMLTimeElement | OdometerTime} */
-        var clock = controls && controls.clock || document.getElementById("clock");
+        let clock = controls && controls.clock || document.getElementById("clock");
 		if (!clock) {
 			clock = document.createElement("time", { is: "odometer-time" });
 			clock.id = "clock";
 			appButtons.appendChild(clock);
 		}
 
-		var updateClock = () => {
-            var date = new Date();
+		const updateClock = () => {
+            const date = new Date();
             clock.dateTime = date.toISOString();
             if (!("tracks" in clock))
                 clock.innerHTML = date.toLocaleTimeString();
@@ -126,15 +126,15 @@ var onLoad = () => {
         ev.dataTransfer.dropEffect = "copy";
 
 
-        var dt = ev.dataTransfer;
+        const dt = ev.dataTransfer;
         if (!dt) return;
 
         dt.dropEffect = "copy";
 
-        var json = "";
-        var plain = "";
-        var uriList = "";
-        var html = "";
+        let json = "";
+        let plain = "";
+        let uriList = "";
+        let html = "";
 
         try {
             json = dt.getData("application/json") || "";
@@ -146,9 +146,9 @@ var onLoad = () => {
         try { if (!plain) plain = dt.getData("Text") || ""; } catch (exception) { }
         try { if (!uriList) uriList = dt.getData("URL") || ""; } catch (exception) { }
 
-        var droppedUrl = "";
+        let droppedUrl = "";
         if (uriList) {
-            var line = uriList.split(/\r?\n/).find(entry => {
+            const line = uriList.split(/\r?\n/).find(entry => {
                 entry = entry.trim();
                 return entry && entry.charAt(0) !== "#";
             });
@@ -158,13 +158,13 @@ var onLoad = () => {
         if (!json && plain && /^[[{]/.test(plain.trim())) json = plain.trim();
 
         /** @type {DialogDropState | null} */
-        var data = null;
+        let data = null;
 
         // If text/html carries a hidden JSON blob, prefer it because text/plain may be overridden.
         if (html) {
             try {
-                var newDoc = new DOMParser().parseFromString(html, "text/html");
-                var trimmed = ((newDoc.body && newDoc.body.textContent) || html).trim();
+                const newDoc = new DOMParser().parseFromString(html, "text/html");
+                const trimmed = ((newDoc.body && newDoc.body.textContent) || html).trim();
                 if (trimmed) data = JSON.parse(trimmed);
             } catch (exception) {
                 data = null;
@@ -180,9 +180,9 @@ var onLoad = () => {
             return;
         }
 
-        var imageUrl = Helpers.getImageUrlFromDrop && Helpers.getImageUrlFromDrop(ev);
+        const imageUrl = Helpers.getImageUrlFromDrop && Helpers.getImageUrlFromDrop(ev);
         if (imageUrl) {
-            var imageFolder = Helpers.closestFolderContent && Helpers.closestFolderContent(ev.target);
+            const imageFolder = Helpers.closestFolderContent && Helpers.closestFolderContent(ev.target);
             Helpers.addDesktopFile(imageUrl, ev.clientX, ev.clientY, undefined, undefined, imageFolder);
             return;
         }
@@ -198,14 +198,14 @@ var onLoad = () => {
             return;
         }
 
-        var url;
+        let url;
         try { url = new URL(droppedUrl, location.href).href; } catch (exception) { return; }
 
-        var existing = null;
+        let existing = null;
         // Try to find an app with this src (or distSrc)
-        for (var id in window.appManager.apps) {
+        for (const id in window.appManager.apps) {
             if (window.appManager.apps.hasOwnProperty(id)) {
-                var a = window.appManager.apps[id];
+                const a = window.appManager.apps[id];
                 if (a && (a.src === url || a.distSrc === url)) { existing = a; break; }
             }
         }
@@ -215,7 +215,7 @@ var onLoad = () => {
         }
 
         // Create a basic app for the dropped URL and open it.
-        var newApp = window.appManager.createApp(url, url, `dropped.${Date.now()}`);
+        const newApp = window.appManager.createApp(url, url, `dropped.${Date.now()}`);
         window.appManager.addApp(newApp);
         window.windowManager.dropApplication(newApp, ev.clientX, ev.clientY);
 	};
@@ -242,7 +242,7 @@ var onLoad = () => {
 
 	contextMenu = new ContextMenu;
 
-	var launchpadElement = document.getElementById("launchpad");
+	const launchpadElement = document.getElementById("launchpad");
 
 	if (launchpad && launchpadElement) {
 		launchpad.init(launchpadElement);
@@ -256,22 +256,22 @@ var onLoad = () => {
 };
 
 function createDesktop() {
-    var windowSection = document.createElement("section");
+    const windowSection = document.createElement("section");
     windowSection.className = "window-section";
 
-    var wallpaper = document.getElementById("wallpaper").cloneNode(true);
+    const wallpaper = document.getElementById("wallpaper").cloneNode(true);
     windowSection.appendChild(wallpaper);
 
-    var sourceFolder = document.getElementById("desktop-folder");
+    const sourceFolder = document.getElementById("desktop-folder");
     if (sourceFolder) {
-        var desktopFolder = sourceFolder.cloneNode(false);
+        const desktopFolder = sourceFolder.cloneNode(false);
         desktopFolder.removeAttribute("id");
         desktopFolder.classList.add("desktop-folder");
         while (desktopFolder.firstChild) desktopFolder.removeChild(desktopFolder.firstChild);
         windowSection.appendChild(desktopFolder);
     }
 
-    var dockArea = document.getElementById("dock-area").cloneNode(true);
+    const dockArea = document.getElementById("dock-area").cloneNode(true);
     windowSection.appendChild(dockArea);
 
 	windowSection.onpointerup = () => {
@@ -359,7 +359,7 @@ window.addEventListener("keydown", function(event) {
       break;
     case "F10":
       event.preventDefault();
-      var c = windowManager.windows["console"];
+      const c = windowManager.windows["console"];
 	  if (c) {
 		  c.open();
 		  c.maximize();
@@ -404,11 +404,11 @@ class DesktopManager {
      * @returns {number} The index of the desktop whose area contains the point, or -1.
      */
     getDesktopIndexAt(x, y) {
-        for (var i = 0; i < this.desktops.length; i++) {
-            var desktop = this.desktops[i];
+        for (let i = 0; i < this.desktops.length; i++) {
+            const desktop = this.desktops[i];
             if (!desktop) continue;
-            var element = desktop.target;
-            var rect = element.getBoundingClientRect();
+            const element = desktop.target;
+            const rect = element.getBoundingClientRect();
             if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return i;
         }
         return -1;
@@ -417,7 +417,7 @@ class DesktopManager {
     init() {
         if (flags.bootAnimation) this.playBootAnimation();
 
-        var windowSection = document.getElementById("window-section");
+        const windowSection = document.getElementById("window-section");
         if (windowSection) {
             this.desktopParent = windowSection.parentNode;
             this.desktopNextSibling = windowSection.nextSibling;
@@ -429,9 +429,9 @@ class DesktopManager {
         initApps();
 
         if (document.documentMode === 9) {
-            var script = document.createElement("script");
+            const script = document.createElement("script");
             script.src = "./Scripts/Animation.js";
-            var head = document.getElementsByTagName("head")[0];
+            const head = document.getElementsByTagName("head")[0];
             if (head) head.appendChild(script);
             // Helpers.load
         }
@@ -451,7 +451,7 @@ class DesktopManager {
      * @param {string} [extraClass]
      */
     toggleOverlayVisible(visible, animate, extraClass) {
-        var overlay = this.overlay;
+        const overlay = this.overlay;
         if (!overlay) return;
         if (visible) overlay.classList.add("open");
         else overlay.classList.remove("open");
@@ -463,7 +463,7 @@ class DesktopManager {
     }
 
     resetOverlay() {
-        var overlay = this.overlay;
+        const overlay = this.overlay;
         if (!overlay) return;
         overlay.className = "";
     }
@@ -473,15 +473,15 @@ class DesktopManager {
     /** @param {AnimationName} [name] */
     playBootAnimation(name) {
         this.toggleOverlayVisible(true, false, name || "zoom");
-        var overlay = this.overlay;
+        const overlay = this.overlay;
         if (!overlay) return;
-        var logo = document.getElementById("boot-logo");
+        const logo = document.getElementById("boot-logo");
         if (!logo) return;
-        var log = logo;
+        const log = logo;
 
         log.className = "";
 
-        var self = this;
+        const self = this;
         this._endAnim = () => {
             self.toggleOverlayVisible(false);
 
@@ -516,7 +516,7 @@ class DesktopManager {
     enableExposé() {
         if (this.scrollTabs || !this.isExposéSupported()) return;
 
-        var windowSection = document.getElementById("window-section");
+        const windowSection = document.getElementById("window-section");
         if (!windowSection) return;
 
         if (!this.desktopParent) {
@@ -526,7 +526,7 @@ class DesktopManager {
 
         document.body.classList.add("exposé");
 
-        var main = document.getElementById("desktop-area");
+        const main = document.getElementById("desktop-area");
         this.scrollTabs = main ? new TabScroller(main) : null;
         this.addDesktop("Main", windowSection);
         this.addDesktop();
@@ -537,8 +537,8 @@ class DesktopManager {
     disableExposé() {
         document.body.classList.remove("exposé");
 
-        var windowSection = document.getElementById("window-section");
-        var parent = this.desktopParent || document.getElementById("desktop-area");
+        const windowSection = document.getElementById("window-section");
+        const parent = this.desktopParent || document.getElementById("desktop-area");
         if (windowSection && parent) {
             if (this.desktopNextSibling && this.desktopNextSibling.parentNode === parent)
                 parent.insertBefore(windowSection, this.desktopNextSibling);
@@ -559,7 +559,7 @@ class DesktopManager {
      */
     addDesktop(name, desktopElement) {
         if (!this.scrollTabs) return;
-        var desktop = new Desktop(name || `Desktop ${this.desktops.length + 1}`, desktopElement);
+        const desktop = new Desktop(name || `Desktop ${this.desktops.length + 1}`, desktopElement);
         this.scrollTabs.addTab(desktop.target);
         this.desktops.push(desktop);
 
@@ -582,21 +582,21 @@ class DesktopManager {
     getAppShortcutIcon(app) {
         if (app && app.iconUrl) return app.iconUrl;
         if (app && (app.src || app.distSrc) && typeof Helpers !== "undefined" && typeof Helpers.getDomain === "function") {
-            var domain = Helpers.getDomain(app.distSrc || app.src || "");
+            const domain = Helpers.getDomain(app.distSrc || app.src || "");
             if (domain) return `https://${domain}/favicon.ico`;
         }
         return "Assets/icon-192.png";
     }
 
     openApplicationsFolder() {
-        var os = window.os;
+        const os = window.os;
         if (os && typeof os.openFile === "function") os.openFile("/home/Desktop/Applications", null, () => {});
         return null;
     }
 
     getApplicationShortcutItems() {
-        var self = this;
-        var items = [];
+        const self = this;
+        const items = [];
         if (typeof appManager === "undefined") return items;
         appManager.forEachApp(app => {
             if (!app || app.hidden) return;
@@ -612,29 +612,29 @@ class DesktopManager {
     }
 
     getDesktopFolders() {
-        var nodes = document.querySelectorAll("#desktop-folder, .desktop-folder");
-        var folders = [];
-        for (var i = 0; i < nodes.length; i++) if (nodes[i]) folders.push(nodes[i]);
+        const nodes = document.querySelectorAll("#desktop-folder, .desktop-folder");
+        const folders = [];
+        for (let i = 0; i < nodes.length; i++) if (nodes[i]) folders.push(nodes[i]);
         return folders;
     }
 
     populateDesktopShortcuts() {
-        var folders = this.getDesktopFolders();
-        var os = window.os;
+        const folders = this.getDesktopFolders();
+        const os = window.os;
         if (!folders.length || !os || !os.fs) return;
-        var self = window.desktopManager;
-        var token = (this._populateToken || 0) + 1;
+        const self = window.desktopManager;
+        const token = (this._populateToken || 0) + 1;
         this._populateToken = token;
         folders.forEach(folder => {
             while (folder.firstChild) folder.removeChild(folder.firstChild);
         });
-        var desktopPath = "/home/Desktop";
+        const desktopPath = "/home/Desktop";
         function isCurrent() { return token === self._populateToken; }
         function render(items) {
             if (!isCurrent()) return;
-            var apply = (err, icons) => {
+            const apply = (err, icons) => {
                 if (!isCurrent()) return;
-                var layout = { folder: desktopPath, icons: err ? {} : (icons || {}) };
+                const layout = { folder: desktopPath, icons: err ? {} : (icons || {}) };
                 folders.forEach(folder => {
                     if (!folder.parentNode) return;
                     if (typeof os.loadLayout === "function") window.os.to(folder).addFileView(items, undefined, undefined, layout);
@@ -645,8 +645,8 @@ class DesktopManager {
             else apply(null, {});
         }
         os.fs.readdir(desktopPath, (err, names) => {
-            var items = [];
-            var pending;
+            const items = [];
+            let pending;
             if (!isCurrent()) return;
             if (err || !names) {
                 render([{
@@ -660,14 +660,14 @@ class DesktopManager {
             pending = names.length;
             if (!pending) { render([]); return; }
             names.forEach(name => {
-                var full = `${desktopPath === "/" ? "" : desktopPath}/${name}`;
+                const full = `${desktopPath === "/" ? "" : desktopPath}/${name}`;
                 os.fs.stat(full, (statErr, info) => {
                     if (!isCurrent()) return;
-                    var isDir = !statErr && info && info.type === "dir";
-                    var icon = isDir
+                    const isDir = !statErr && info && info.type === "dir";
+                    const icon = isDir
                         ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill='%23f4c542' d='M3 11h15l4 5h23v25H3z'/></svg>"
                         : ((info && info.meta && info.meta.iconUrl) ? info.meta.iconUrl : "Assets/icon-192.png");
-                    var displayName = name;
+                    let displayName = name;
                     if (!statErr && info && info.meta) {
                         displayName = info.meta.displayName || info.meta.name || info.meta.title || displayName;
                     }
@@ -683,8 +683,8 @@ class DesktopManager {
                     pending--;
                     if (pending > 0) return;
                     items.sort((a, b) => {
-                        var ad = a.file === "/home/Desktop/Applications" ? 0 : 1;
-                        var bd = b.file === "/home/Desktop/Applications" ? 0 : 1;
+                        const ad = a.file === "/home/Desktop/Applications" ? 0 : 1;
+                        const bd = b.file === "/home/Desktop/Applications" ? 0 : 1;
                         if (ad !== bd) return ad - bd;
                         return String(a.name).localeCompare(String(b.name));
                     });
@@ -693,7 +693,7 @@ class DesktopManager {
             });
         });
 
-        var applist = document.getElementById("applist");
+        const applist = document.getElementById("applist");
         if (applist && DesktopManager.supportsFileView()) applist.style.display = "none";
     }
 
@@ -704,7 +704,7 @@ class DesktopManager {
 
     /** @param {boolean} [force] */
     static toggleCharms(force) {
-        var charms = document.getElementById("charms");
+        const charms = document.getElementById("charms");
         if (!charms) return;
         if (charms.classList.toggle.length) return charms.classList.toggle("open", force);
         // if (charms.classList.contains("open")) charms.classList.remove("open")
@@ -729,10 +729,10 @@ class DesktopManager {
             if (onError) onError();
         };
 
-        var self = this;
+        const self = this;
 
-        var loadHandler = () => {
-            var wallpaper = DesktopManager.getWallpaper();
+        const loadHandler = () => {
+            const wallpaper = DesktopManager.getWallpaper();
             if (!wallpaper || !self.wallpaperImage) return;
             while (wallpaper.firstChild) wallpaper.removeChild(wallpaper.firstChild);
             // wallpaper.setAttribute("data-wallpaper-src", url);
@@ -761,9 +761,9 @@ class DesktopManager {
 
     /** Recreate the wallpaper frame that the registered wallpaper apps render in. */
     ensureWallpaperFrame() {
-        var wallpaper = DesktopManager.getWallpaper();
+        const wallpaper = DesktopManager.getWallpaper();
         if (!wallpaper) return null;
-        var frame = document.getElementById("wallpaper-frame");
+        let frame = document.getElementById("wallpaper-frame");
         if (frame instanceof HTMLIFrameElement) return frame;
         frame = document.createElement("iframe");
         frame.id = "wallpaper-frame";
@@ -774,7 +774,7 @@ class DesktopManager {
 
     /** Remove whatever is currently shown (image or frame) so switching is clean. */
     clearWallpaperContent() {
-        var wallpaper = DesktopManager.getWallpaper();
+        const wallpaper = DesktopManager.getWallpaper();
         if (!wallpaper) return;
         this.wallpaperImage = null;
         while (wallpaper.firstChild) wallpaper.removeChild(wallpaper.firstChild);
@@ -790,7 +790,7 @@ class DesktopManager {
      */
     applyRegisteredWallpaper(id) {
         this.clearWallpaperContent();
-        var frame = this.ensureWallpaperFrame();
+        const frame = this.ensureWallpaperFrame();
         if (!frame) return;
         if (typeof appManager !== "undefined" && typeof appManager.setWallpaper === "function")
             appManager.setWallpaper(id);
@@ -799,7 +799,7 @@ class DesktopManager {
 
     /** Restore the default registered wallpaper (the first one registered). */
     restoreDefaultWallpaper() {
-        var defaultId = "colors";
+        let defaultId = "colors";
         if (typeof appManager !== "undefined" && appManager._wallpaper)
             defaultId = appManager._wallpaper.id;
         this.applyRegisteredWallpaper(defaultId);
@@ -807,10 +807,10 @@ class DesktopManager {
 
     /** Forget the user-picked wallpaper image so "None" persists across reloads. */
     clearWallpaperCache() {
-        var fs = getWallpaperVfs();
+        const fs = getWallpaperVfs();
         if (!fs) return;
         fs.readdir(WALLPAPER_VFS_DIR, (err, names) => {
-            var list = (!err && names && names.length) ? names : [];
+            const list = (!err && names && names.length) ? names : [];
             list.forEach(name => {
                 if (isWallpaperFileName(name)) fs.remove(`${WALLPAPER_VFS_DIR}/${name}`, () => {});
             });
@@ -827,17 +827,17 @@ function setTheme(theme) {
 window.desktopManager = new DesktopManager();
 
 function isFileDrag(ev) {
-	var transfer = ev && ev.dataTransfer;
-	var types = transfer && transfer.types;
+	const transfer = ev && ev.dataTransfer;
+	const types = transfer && transfer.types;
 	if (!types) return false;
-	for (var i = 0; i < types.length; i++) {
+	for (let i = 0; i < types.length; i++) {
 		if (String(types[i]).toLowerCase() === "files") return true;
 	}
 	return false;
 }
 
 function setDesktopDragOpacity(opacity) {
-	var desktop = document.getElementById("desktop");
+	const desktop = document.getElementById("desktop");
 	if (desktop) desktop.style.opacity = opacity;
 }
 
@@ -861,14 +861,14 @@ window.ondragend = document.ondragend = () => {
  * opened and replaced from the file manager.
  */
 var WALLPAPER_VFS_DIR = "/home/Pictures";
-var WALLPAPER_VFS_PATH = "/home/Pictures/Wallpaper.png";
+const WALLPAPER_VFS_PATH = "/home/Pictures/Wallpaper.png";
 
 function getWallpaperVfs() {
 	return window.os && window.os.fs ? window.os.fs : null;
 }
 
 function dataUrlMime(dataUrl) {
-	var match = /^data:([^;,]+)/.exec(String(dataUrl || ""));
+	const match = /^data:([^;,]+)/.exec(String(dataUrl || ""));
 	return match ? match[1] : "";
 }
 
@@ -888,7 +888,7 @@ function isWallpaperFileName(name) {
  */
 function saveWallpaperToCache(blob, dataUrl) {
 	if (typeof dataUrl !== "string" || !dataUrl) return;
-	var fs = getWallpaperVfs();
+	const fs = getWallpaperVfs();
 	if (!fs) {
 		// FS not ready yet; keep a temporary fallback and migrate on next load.
 		try { if (typeof settings !== "undefined" && settings.set) settings.set("wallpaperImage", dataUrl); } catch (ex) {
@@ -897,12 +897,12 @@ function saveWallpaperToCache(blob, dataUrl) {
 		return;
 	}
 
-	var targetPath = wallpaperPathForDataUrl(dataUrl);
+	const targetPath = wallpaperPathForDataUrl(dataUrl);
 	fs.mkdirp(WALLPAPER_VFS_DIR, () => {
 		// Remove old Wallpaper.* variants so the desktop has a single canonical file.
 		fs.readdir(WALLPAPER_VFS_DIR, (err, names) => {
-			var list = (!err && names && names.length) ? names : [];
-			var pending = 0;
+			const list = (!err && names && names.length) ? names : [];
+			let pending = 0;
 			function finishWrite() {
 				fs.write(targetPath, dataUrl, { kind: "file", mime: dataUrlMime(dataUrl) || "image/png" }, writeErr => {
 					if (writeErr) console.warn("Failed to save wallpaper to VFS:", writeErr);
@@ -910,7 +910,7 @@ function saveWallpaperToCache(blob, dataUrl) {
 			}
 			list.forEach(name => {
 				if (!isWallpaperFileName(name)) return;
-				var full = `${WALLPAPER_VFS_DIR}/${name}`;
+				const full = `${WALLPAPER_VFS_DIR}/${name}`;
 				if (full === targetPath) return;
 				pending++;
 				fs.remove(full, () => {
@@ -926,13 +926,13 @@ function saveWallpaperToCache(blob, dataUrl) {
 /** @returns {boolean} True when the user chose a registered wallpaper, so cached images should not override it. */
 function hasRegisteredWallpaperSelection() {
 	if (typeof settings === "undefined" || !settings || typeof settings.get !== "function") return false;
-	var selection = settings.get("wallpaper");
+	const selection = settings.get("wallpaper");
 	return typeof selection === "string" && selection.indexOf("registered:") === 0;
 }
 
 function readLegacyWallpaperDataUrl() {
-	var key = "wallpaperImage";
-	var cachedWallpaper;
+	const key = "wallpaperImage";
+	let cachedWallpaper;
 	try {
 		cachedWallpaper = typeof settings !== "undefined" ? settings.get(key) : window.localStorage.getItem(key);
 	} catch (ex) {
@@ -946,7 +946,7 @@ function readLegacyWallpaperDataUrl() {
  */
 function loadWallpaperFromCache() {
 	if (hasRegisteredWallpaperSelection()) return;
-	var fs = getWallpaperVfs();
+	const fs = getWallpaperVfs();
 	if (!fs) {
 		// Retry until the OS filesystem is mounted.
 		setTimeout(loadWallpaperFromCache, 50);
@@ -954,7 +954,7 @@ function loadWallpaperFromCache() {
 	}
 
 	fs.readdir(WALLPAPER_VFS_DIR, (err, names) => {
-		var candidates = [];
+		const candidates = [];
 		if (!err && names && names.length) {
 			names.forEach(name => {
 				if (isWallpaperFileName(name)) candidates.push(`${WALLPAPER_VFS_DIR}/${name}`);
@@ -970,7 +970,7 @@ function loadWallpaperFromCache() {
 		function tryNext(index) {
 			if (index >= candidates.length) {
 				// Migrate legacy data URL (old localStorage / pre-VFS cache) into the VFS.
-				var legacy = readLegacyWallpaperDataUrl();
+				const legacy = readLegacyWallpaperDataUrl();
 				if (legacy && window.desktopManager) {
 					window.desktopManager.applyWallpaperImage(legacy);
 					saveWallpaperToCache(null, legacy);
@@ -980,7 +980,7 @@ function loadWallpaperFromCache() {
 				migrateLegacyIndexedDbWallpaper();
 				return;
 			}
-			var path = candidates[index];
+			const path = candidates[index];
 			fs.read(path, (readErr, data) => {
 				if (!readErr && typeof data === "string" && data && window.desktopManager) {
 					window.desktopManager.applyWallpaperImage(data);
@@ -997,19 +997,19 @@ function loadWallpaperFromCache() {
 function migrateLegacyIndexedDbWallpaper() {
 	if (typeof indexedDB === "undefined" || window.location.protocol === "file:") return;
 	try {
-		var request = indexedDB.open("LVOSWallpaperDB", 1);
+		const request = indexedDB.open("LVOSWallpaperDB", 1);
 		request.onerror = () => {};
 		request.onsuccess = () => {
-			var db = request.result;
+			const db = request.result;
 			try {
-				var store = db.transaction(["wallpapers"], "readonly").objectStore("wallpapers");
-				var getReq = store.get("current");
+				const store = db.transaction(["wallpapers"], "readonly").objectStore("wallpapers");
+				const getReq = store.get("current");
 				getReq.onsuccess = () => {
-					var result = getReq.result;
+					const result = getReq.result;
 					if (result && result.blob && window.desktopManager && !hasRegisteredWallpaperSelection()) {
-						var reader = new FileReader();
+						const reader = new FileReader();
 						reader.onload = e => {
-							var dataUrl = e && e.target ? e.target.result : null;
+							const dataUrl = e && e.target ? e.target.result : null;
 							if (typeof dataUrl === "string" && dataUrl) {
 								window.desktopManager.applyWallpaperImage(dataUrl);
 								saveWallpaperToCache(result.blob, dataUrl);
@@ -1033,28 +1033,28 @@ function migrateLegacyIndexedDbWallpaper() {
  * @param {DragEvent} ev
  */
 function handleWallpaperDrop(ev, folder) {
-	ev.preventDefault();
-	ev.stopPropagation();
+    ev.preventDefault();
+    ev.stopPropagation();
     setDesktopDragOpacity("");
 
 
     if (!ev.dataTransfer || !ev.dataTransfer.files) return;
 
-    	var files = ev.dataTransfer.files;
-	var folder = arguments.length > 1 ? arguments[1] : null;
-	if (!folder) folder = document.getElementById("desktop-folder") || document.body;
-    for (var i = 0; i < files.length; i++) {
+    const files = ev.dataTransfer.files;
+    var folder = arguments.length > 1 ? arguments[1] : null;
+    if (!folder) folder = document.getElementById("desktop-folder") || document.body;
+    for (let i = 0; i < files.length; i++) {
         Helpers.addDesktopFile(files[i], ev.clientX + i * 24, ev.clientY + i * 24, undefined, undefined, folder);
     }
-    for (var j = 0; j < files.length; j++) {
-        var file = files[j];
+
+    for (const file of files) {
         // Only process image files
         if (!file.type || !file.type.match(/^image\//)) continue;
 
-        var reader = new FileReader();
+        const reader = new FileReader();
         reader.onload = e => {
             if (!e.target) return;
-            var dataUrl = e.target.result;
+            const dataUrl = e.target.result;
 			if (!(typeof dataUrl === "string")) return;
 
             try {
@@ -1078,7 +1078,7 @@ if (document.readyState === "loading") {
     loadWallpaperFromCache();
 }
 
-var jebNumber = 0;
+let jebNumber = 0;
 
 window.addEventListener("keydown", function(event) {
 	if (event.key === "Shift" || event.keyCode === 16) {
@@ -1116,11 +1116,11 @@ if (wallpaper) {
 const vv = window.visualViewport;
 
 if (vv) {
-	var v = vv;
-	var updateZoomClass = () => {
+	const v = vv;
+	const updateZoomClass = () => {
 	  if (!document.body) return;
 	  document.body.classList.toggle('zoomed', v.scale > 1.01);
-	}
+	};
 
 	v.addEventListener('resize', updateZoomClass);
 	if (document.body) updateZoomClass();

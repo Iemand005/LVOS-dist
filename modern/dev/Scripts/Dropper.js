@@ -1,6 +1,6 @@
 (() => {
 	/** @type {IWebBrowser2} */
-	var wb = /** @type {any} */ (document.getElementById("wb"));
+	const wb = /** @type {any} */ (document.getElementById("wb"));
 
 	window.onload = () => {
 		wb.RegisterAsDropTarget = true;

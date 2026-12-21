@@ -8,8 +8,8 @@
 	 loadApps()   - loads from localStorage into registry only
 */
 
-var canSave = true;
-var hasLocalStorage = false;
+let canSave = true;
+let hasLocalStorage = false;
 
 var isLocal = location.protocol === "file:" || location.hostname === "localhost";
 
@@ -23,11 +23,11 @@ if (!hasLocalStorage) canSave = false;
 
 /** @param {string} url */
 function getSiteName(url) {
-	var domain = Helpers.getDomain(url);
+	const domain = Helpers.getDomain(url);
 	if (!domain) return "";
-	var parts = domain.split(".");
+	const parts = domain.split(".");
 	/** @type {string} */
-	var name = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
+	const name = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
 	return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
@@ -50,12 +50,12 @@ class AppManager {
     }
 
     registerFileType(extension, appId) {
-        var key = normalizeFileExtension(extension);
+        const key = normalizeFileExtension(extension);
         if (key && appId) this._fileTypes[key] = appId;
     }
 
     getAppForFileType(extension) {
-        var key = normalizeFileExtension(extension);
+        const key = normalizeFileExtension(extension);
         return key ? (this._fileTypes[key] || null) : null;
     }
 
@@ -79,7 +79,7 @@ class AppManager {
     //  * @param {arguments: any[]}
      */
     addApps(...args) {
-        for (var i = 0; i < args.length; i++)
+        for (let i = 0; i < args.length; i++)
             if (args[i] instanceof Array) args[i].forEach(this.addApp, this);
     }
 
@@ -104,7 +104,7 @@ class AppManager {
     /** @param {{[id:string]: Application}} map @param {(app: Application, id: string)=>void} callback */
     _forEach(map, callback) {
         if (typeof callback !== "function") return;
-        for (var id in map)
+        for (const id in map)
             if (map.hasOwnProperty(id) && map[id]) callback(map[id], id);
     }
 
@@ -125,9 +125,9 @@ class AppManager {
     get installedApps() {
 		if (!hasLocalStorage) return [];
 		try {
-			var string = localStorage.getItem("installedApps");
+			const string = localStorage.getItem("installedApps");
 			if (string === null) return [];
-			var apps = JSON.parse(string);
+			const apps = JSON.parse(string);
 			return apps instanceof Array ? apps : [];
 		} catch (exception) {
 			if (exception instanceof Error) console.error(exception.message);
@@ -140,7 +140,7 @@ class AppManager {
         if (!canSave || !hasLocalStorage) return;
         if (!app || typeof app !== "object" || !app.id) return;
         try {
-            var apps = this.installedApps;
+            const apps = this.installedApps;
             if (apps.some(existing => existing.id === app.id)) return;
             apps.push(app);
             localStorage.setItem("installedApps", JSON.stringify(apps));
@@ -151,7 +151,7 @@ class AppManager {
 
     loadApps() {
         if (!canSave || !hasLocalStorage) return;
-        var self = this;
+        const self = this;
         try {
             this.installedApps.forEach(app => {
                 if (app && app.src) self.addApp(app);
@@ -170,7 +170,7 @@ class AppManager {
      */
     createApp(url, title, id, iconUrl, iconPixelated) {
         /** @type {Application} */
-        var app = {
+        const app = {
             src: url,
             id: id || `custom.${Helpers.getDomain(url)}`,
             title: title || getSiteName(url)
@@ -182,10 +182,10 @@ class AppManager {
 
     /** @param {string} id */
     setWallpaper(id) {
-        var wallpaperFrame = document.getElementById("wallpaper-frame");
+        const wallpaperFrame = document.getElementById("wallpaper-frame");
         if (!(wallpaperFrame instanceof HTMLIFrameElement)) return;
 
-        var app = this.getApp(id);
+        const app = this.getApp(id);
         if (!app) return;
 
         wallpaperFrame.onerror = () => {
@@ -201,28 +201,28 @@ class AppManager {
      * @param {(url: string | null)=>void} [onLoad]
      */
     openAppInIFrame(id, frame, onLoad) {
-        var timeout = -1;
+        let timeout = -1;
         /** @type {string | null} */
-        var src = null;
+        let src = null;
 
         frame.onload = () => {
             clearTimeout(timeout);
             if (onLoad) onLoad(src);
         };
 
-        var application = this.getApp(id);
+        const application = this.getApp(id);
         if (!application) return;
 
-        var baseUrls = [application.src, application.distSrc];
+        const baseUrls = [application.src, application.distSrc];
 
         if (!isLocal) baseUrls.reverse();
 
-        var fallbackUrls = baseUrls.concat(application.altUrls);
+        const fallbackUrls = baseUrls.concat(application.altUrls);
 
-        var index = 0;
+        let index = 0;
 
         function tryNext() {
-            var url = fallbackUrls[index++];
+            const url = fallbackUrls[index++];
             if (index >= fallbackUrls.length || !frame || !url) return;
 
             frame.src = url;

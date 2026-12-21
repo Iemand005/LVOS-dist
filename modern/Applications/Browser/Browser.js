@@ -1,16 +1,16 @@
 
 
-var browser = window.windows.browser.target;//document.getElementById("browser");
-var browserform = window.windows.browser.originalBody;//document.getElementById("browserform");
-var browserframe = browser.getElementsByTagName("iframe")[0];
+const browser = window.windows.browser.target;//document.getElementById("browser");
+const browserform = window.windows.browser.originalBody;//document.getElementById("browserform");
+const browserframe = browser.getElementsByTagName("iframe")[0];
 
 dockapplist.appendChild(window.windows.browser.createOpenButton());
 dockapplist.appendChild(window.windows.console.createOpenButton());
 
 browserform.addEventListener("submit", event => {
     event.preventDefault();
-    var url = event.target.address.value;
-    var xhr = new XMLHttpRequest();
+    let url = event.target.address.value;
+    const xhr = new XMLHttpRequest();
     try{
         console.log(`The browser is navigating to '${url}'`);
         if(!/^https?:\/\//i.test(url)) url = `https://${url.trim()}`; // Sanitising the url.

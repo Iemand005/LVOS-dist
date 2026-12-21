@@ -7,11 +7,11 @@
 class GraphicsBase {
     constructor(element, context) {
         /** @type {HTMLCanvasElement | null} */
-        var canvas = null;
+        let canvas = null;
 
         if (element instanceof HTMLCanvasElement) canvas = element;
         else if (typeof element === "string") {
-            var c = document.getElementById(element);
+            const c = document.getElementById(element);
             if (c instanceof HTMLCanvasElement) canvas = c;
         } else canvas = document.createElement("canvas");
 
@@ -20,7 +20,7 @@ class GraphicsBase {
         /** @type {HTMLCanvasElement} */
         this.canvas = canvas;
 
-        var self = this;
+        const self = this;
 
         this.canvas.onresize = () => { self.resize(); };
 
@@ -64,7 +64,7 @@ class GraphicsBase {
      * @param {string} [filename]
      */
     downloadImage(data, filename) {
-        var a = document.createElement('a');
+        const a = document.createElement('a');
         a.href = data;
         a.download = filename || 'untitled.jpeg';
         document.body.appendChild(a);

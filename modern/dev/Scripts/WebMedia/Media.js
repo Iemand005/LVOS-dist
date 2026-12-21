@@ -31,7 +31,7 @@ class Media {
         if (typeof onError !== "function") onError = ex => {
             console.error("Failed to get microphone stream", ex);
         }
-        var audioConstraints = true;
+        let audioConstraints = true;
         if (deviceId) audioConstraints = { deviceId: { exact: deviceId } };
         try {
             if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
@@ -49,8 +49,8 @@ class Media {
             return;
         }
         navigator.mediaDevices.enumerateDevices().then(devices => {
-            var inputs = [];
-            for (var i = 0; i < devices.length; i++) {
+            const inputs = [];
+            for (let i = 0; i < devices.length; i++) {
                 if (devices[i].kind === "audioinput") inputs.push(devices[i]);
             }
             callback(inputs);

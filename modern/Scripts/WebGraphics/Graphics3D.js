@@ -36,7 +36,7 @@ class Graphics3D extends GraphicsBase {
   }
 
   clear() {
-    var mask = this.gl.COLOR_BUFFER_BIT;
+    let mask = this.gl.COLOR_BUFFER_BIT;
     if (this.hasDepthBuffer) mask |= this.gl.DEPTH_BUFFER_BIT;
       this.gl.clear(mask);
   }
@@ -400,38 +400,38 @@ var mat4 = {
   },
 
   multiply(out, a, b) {
-    var a00 = a[0];
-    var a01 = a[1];
-    var a02 = a[2];
-    var a03 = a[3];
-    var a10 = a[4];
-    var a11 = a[5];
-    var a12 = a[6];
-    var a13 = a[7];
-    var a20 = a[8];
-    var a21 = a[9];
-    var a22 = a[10];
-    var a23 = a[11];
-    var a30 = a[12];
-    var a31 = a[13];
-    var a32 = a[14];
-    var a33 = a[15];
-    var b00 = b[0];
-    var b01 = b[1];
-    var b02 = b[2];
-    var b03 = b[3];
-    var b10 = b[4];
-    var b11 = b[5];
-    var b12 = b[6];
-    var b13 = b[7];
-    var b20 = b[8];
-    var b21 = b[9];
-    var b22 = b[10];
-    var b23 = b[11];
-    var b30 = b[12];
-    var b31 = b[13];
-    var b32 = b[14];
-    var b33 = b[15];
+    const a00 = a[0];
+    const a01 = a[1];
+    const a02 = a[2];
+    const a03 = a[3];
+    const a10 = a[4];
+    const a11 = a[5];
+    const a12 = a[6];
+    const a13 = a[7];
+    const a20 = a[8];
+    const a21 = a[9];
+    const a22 = a[10];
+    const a23 = a[11];
+    const a30 = a[12];
+    const a31 = a[13];
+    const a32 = a[14];
+    const a33 = a[15];
+    const b00 = b[0];
+    const b01 = b[1];
+    const b02 = b[2];
+    const b03 = b[3];
+    const b10 = b[4];
+    const b11 = b[5];
+    const b12 = b[6];
+    const b13 = b[7];
+    const b20 = b[8];
+    const b21 = b[9];
+    const b22 = b[10];
+    const b23 = b[11];
+    const b30 = b[12];
+    const b31 = b[13];
+    const b32 = b[14];
+    const b33 = b[15];
 
     out[0] = a00 * b00 + a10 * b01 + a20 * b02 + a30 * b03;
     out[1] = a01 * b00 + a11 * b01 + a21 * b02 + a31 * b03;
@@ -453,7 +453,7 @@ var mat4 = {
   },
 
   perspective(out, fovy, aspect, near, far) {
-    var f = 1 / Math.tan(fovy / 2);
+    const f = 1 / Math.tan(fovy / 2);
     out[0] = f / aspect;
     out[1] = 0;
     out[2] = 0;
@@ -473,7 +473,7 @@ var mat4 = {
       out[10] = -1;
       out[14] = -2 * near;
     } else {
-      var nf = 1 / (near - far);
+      const nf = 1 / (near - far);
       out[10] = (far + near) * nf;
       out[14] = 2 * far * near * nf;
     }
@@ -482,9 +482,9 @@ var mat4 = {
   },
 
   translate(out, a, v) {
-    var x = v[0];
-    var y = v[1];
-    var z = v[2];
+    const x = v[0];
+    const y = v[1];
+    const z = v[2];
     if (a === out) {
       out[12] = a[0] * x + a[4] * y + a[8] * z + a[12];
       out[13] = a[1] * x + a[5] * y + a[9] * z + a[13];
@@ -513,46 +513,46 @@ var mat4 = {
   },
 
   rotate(out, a, rad, axis) {
-    var x = axis[0];
-    var y = axis[1];
-    var z = axis[2];
-    var len = Math.sqrt(x * x + y * y + z * z);
+    let x = axis[0];
+    let y = axis[1];
+    let z = axis[2];
+    const len = Math.sqrt(x * x + y * y + z * z);
     if (!len) return null;
 
     x /= len;
     y /= len;
     z /= len;
 
-    var s = Math.sin(rad);
-    var c = Math.cos(rad);
-    var t = 1 - c;
+    const s = Math.sin(rad);
+    const c = Math.cos(rad);
+    const t = 1 - c;
 
-    var a00 = a[0];
-    var a01 = a[1];
-    var a02 = a[2];
-    var a03 = a[3];
-    var a10 = a[4];
-    var a11 = a[5];
-    var a12 = a[6];
-    var a13 = a[7];
-    var a20 = a[8];
-    var a21 = a[9];
-    var a22 = a[10];
-    var a23 = a[11];
-    var a30 = a[12];
-    var a31 = a[13];
-    var a32 = a[14];
-    var a33 = a[15];
+    const a00 = a[0];
+    const a01 = a[1];
+    const a02 = a[2];
+    const a03 = a[3];
+    const a10 = a[4];
+    const a11 = a[5];
+    const a12 = a[6];
+    const a13 = a[7];
+    const a20 = a[8];
+    const a21 = a[9];
+    const a22 = a[10];
+    const a23 = a[11];
+    const a30 = a[12];
+    const a31 = a[13];
+    const a32 = a[14];
+    const a33 = a[15];
 
-    var b00 = x * x * t + c;
-    var b01 = y * x * t + z * s;
-    var b02 = z * x * t - y * s;
-    var b10 = x * y * t - z * s;
-    var b11 = y * y * t + c;
-    var b12 = z * y * t + x * s;
-    var b20 = x * z * t + y * s;
-    var b21 = y * z * t - x * s;
-    var b22 = z * z * t + c;
+    const b00 = x * x * t + c;
+    const b01 = y * x * t + z * s;
+    const b02 = z * x * t - y * s;
+    const b10 = x * y * t - z * s;
+    const b11 = y * y * t + c;
+    const b12 = z * y * t + x * s;
+    const b20 = x * z * t + y * s;
+    const b21 = y * z * t - x * s;
+    const b22 = z * z * t + c;
 
     out[0] = a00 * b00 + a10 * b01 + a20 * b02;
     out[1] = a01 * b00 + a11 * b01 + a21 * b02;
@@ -606,8 +606,8 @@ class Vector3D {
   }
 }
 
-let deltaTime = 0;
-let then = 0;
+var deltaTime = 0;
+var then = 0;
 
 function Camera() {
   /** @type {Vector3D} */
