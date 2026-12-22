@@ -773,16 +773,10 @@ class Galaxy extends Graphics2D {
 			resizeTimer = setTimeout(() => this.resize(), 150);
 		});
 		window.addEventListener('pointermove', (e) => { this.mx = e.clientX / innerWidth - .5; this.my = e.clientY / innerHeight - .5; });
-		window.addEventListener('click', (e) => {
-			if (!this.W || !this.H) return;
-			this.frontStars.push({ a: e.clientX / this.W, b: e.clientY / this.H, z: 0.95, r: 1 + Math.random() * 4 });
-		});
+		window.addEventListener('click', (e) => { this.spawnClickStar(e.clientX, e.clientY); });
 		if (typeof wallpaperAPI !== 'undefined') {
 			wallpaperAPI.on('mousemove', (p) => { this.mx = p.x / innerWidth - .5; this.my = p.y / innerHeight - .5; });
-			wallpaperAPI.on('click', (p) => {
-				if (!this.W || !this.H) return;
-				this.frontStars.push({ a: p.x / this.W, b: p.y / this.H, z: 0.95, r: 1 + Math.random() * 4 });
-			});
+			wallpaperAPI.on('click', (p) => { this.spawnClickStar(p.x, p.y); });
 		}
 
 		this.resize();
@@ -887,6 +881,11 @@ class Galaxy extends Graphics2D {
 			this.ctx.globalAlpha = .5 + s.z * .45; this.ctx.fillStyle = '#fff';
 			this.ctx.fillRect(sx - r, sy - r, r * 1.8, r * 1.8);
 		}
+	}
+
+	spawnClickStar(x, y) {
+		if (!this.W || !this.H) return;
+		this.frontStars.push({ a: x / this.W, b: y / this.H, z: 0.5, r: 0.5 + Math.random() * 1.5 });
 	}
 
 	layer(cv) { cv.width = this.W; cv.height = this.H; this.ctx = /** @type {any} */ (cv.getContext('2d')); }
