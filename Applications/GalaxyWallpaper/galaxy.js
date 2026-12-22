@@ -38,7 +38,7 @@ class Galaxy extends Graphics2D {
 		this.last = 0;
 				this.audioData = null;
 		this.auraColor = null;
-		this.armColorMix = 0.65;
+		this.armColorMix = 0.45;
 		this.audioSmooth = 0;
 		this.audioBass = 0;
 		this.audioHigh = 0;
@@ -74,7 +74,12 @@ class Galaxy extends Graphics2D {
 			[this.armBlue, this.dot('62,110,186')],
 			[this.rimBlue, this.dot('34,70,138')]
 		]);
-		this.auraTintDots = {};
+
+		this.sparkleRand = Array.from({ length: 100 }, () => Math.random());
+		this.sparkleRandTarget = this.sparkleRand.slice();
+		this.sparkleRandIndex = 0;
+		this.sparkleRandLast = 0;
+		this.sparkleCycleMs = 2400;
 
 		this.stars = [];
 		// soft gas clouds transitioning naturally from warm gold -> lavender -> blue
@@ -147,7 +152,7 @@ class Galaxy extends Graphics2D {
 		}
 
 		this.sky = Array.from({ length: this.C.skyStars }, () => [Math.random(), Math.random(), Math.random()]);
-		this.bright = Array.from({ length: this.C.brightStars }, () => [Math.random(), Math.random(), Math.random()]);
+		this.bright = Array.from({ length: this.C.brightStars }, (_, i) => ({ a: Math.random(), b: Math.random(), m: Math.random(), spark: i % this.sparkleRand.length }));
 
 		// stars circling the galaxy in 3D
 		this.orbiters = Array.from({ length: this.C.orbiters }, (_, i) => ({
@@ -158,6 +163,7 @@ class Galaxy extends Graphics2D {
 
 		this.back = document.createElement('canvas');
 		this.disc = document.createElement('canvas');
+		this.core = document.createElement('canvas');
 
 		// crisp natural starlight sparkles matched to the galaxy's color zones
 		this.sparksCore = ['248,220,162', '240,204,142', '236,194,148'].map((rgb) => this.makeSpark(rgb));
@@ -175,7 +181,8 @@ class Galaxy extends Graphics2D {
 
 		this.sharp = Array.from({ length: this.C.sharpStars }, (_, i) => ({
 			a: Math.random(), b: Math.random(),
-			z: Math.random() ** 1.8, r: i % 90 === 0 ? 1.45 + Math.random() * .5 : .35 + Math.random() * .45
+			z: Math.random() ** 1.8, r: i % 90 === 0 ? 1.45 + Math.random() * .5 : .35 + Math.random() * .45,
+			spark: i % this.sparkleRand.length
 		}));
 		this.farStars = this.sharp.filter((s) => s.z < .65);
 		this.nearStars = this.sharp.filter((s) => s.z >= .65 && s.z < .9);
@@ -319,10 +326,11 @@ class Galaxy extends Graphics2D {
 		for (const s of list) {
 			const k = .003 + s.z * s.z * .045; // nearer stars shift further
 			const sx = this.wrap(s.a * this.W - this.px * this.W * k, this.W), sy = this.wrap(s.b * this.H - this.py * this.H * k, this.H);
+			const rnd = (this.sparkleRand && this.sparkleRand[s.spark]) || 0;
 			const dice = (Math.sin(s.a * 4242.4 + s.b * 9876.5 + s.z * 13.7) + 1) / 2;
 			const starLit = Math.max(0, Math.min(1, (this.audioHigh * 3.0) - dice * 0.5));
 			const r = s.r * (.75 + s.z * .6) * (1 + starLit * 1.6);
-			const twinkle = .5 + .5 * Math.sin(time * 3.6 + s.a * 97 + s.b * 53);
+			const twinkle = .5 + .5 * Math.sin(time * (1.2 + rnd * 2.8) + rnd * Math.PI * 2);
 			if (s.r > 1.4) { this.ctx.globalAlpha = Math.min(1, .35 + starLit * (0.8 + 0.2 * twinkle)); this.ctx.drawImage(this.starWhite, sx - r * 5, sy - r * 5, r * 10, r * 10); }
 			this.ctx.globalAlpha = Math.min(1, .35 + s.z * .35 + starLit * (0.75 + 0.25 * twinkle));
 			this.ctx.fillStyle = '#fff';
@@ -420,7 +428,16 @@ class Galaxy extends Graphics2D {
 			const k = this.lump(gx, gy / tilt);
 			this.ctx.drawImage(s.sprite, cx + (gx * ca - gy * sa) * this.R * k - size / 2, cy + (gx * sa + gy * ca) * this.R * k - size / 2, size, size);
 		}
-		// gentle yellow-cream galactic core glow
+		// light blue ring of glow around the outside
+		this.ctx.save(); this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(1, tilt); this.ctx.globalAlpha = 1;
+		const ring = this.ctx.createRadialGradient(0, 0, this.R * .45, 0, 0, this.R * 1.05);
+		ring.addColorStop(0, 'rgba(60,145,230,0)'); ring.addColorStop(.55, 'rgba(65,155,235,.11)'); ring.addColorStop(1, 'rgba(45,125,220,0)');
+		this.ctx.fillStyle = ring; this.ctx.fillRect(-this.R * 1.1, -this.R * 1.1, this.R * 2.2, this.R * 2.2); this.ctx.restore();
+		this.grain(cx, cy, u, tilt, ca, sa);
+		for (const f of this.fixed) this.place(f, 0, cx, cy, u, tilt, ca, sa, f.alpha);
+
+		// warm core drawn on its own layer so live tinted clouds can pass behind it
+		this.layer(this.core);
 		this.ctx.globalCompositeOperation = 'lighter';
 		this.ctx.globalAlpha = 1;
 		const g = this.ctx.createRadialGradient(cx, cy, 0, cx, cy, this.R * .3);
@@ -435,13 +452,6 @@ class Galaxy extends Graphics2D {
 			this.ctx.globalAlpha = .06;
 			this.ctx.drawImage(i % 2 ? this.coreGold : this.corePeach, cx + ox * ca - oy * sa - size / 2, cy + ox * sa + oy * ca - size / 2, size, size);
 		}
-		// light blue ring of glow around the outside
-		this.ctx.save(); this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(1, tilt); this.ctx.globalAlpha = 1;
-		const ring = this.ctx.createRadialGradient(0, 0, this.R * .45, 0, 0, this.R * 1.05);
-		ring.addColorStop(0, 'rgba(60,145,230,0)'); ring.addColorStop(.55, 'rgba(65,155,235,.11)'); ring.addColorStop(1, 'rgba(45,125,220,0)');
-		this.ctx.fillStyle = ring; this.ctx.fillRect(-this.R * 1.1, -this.R * 1.1, this.R * 2.2, this.R * 2.2); this.ctx.restore();
-		this.grain(cx, cy, u, tilt, ca, sa);
-		for (const f of this.fixed) this.place(f, 0, cx, cy, u, tilt, ca, sa, f.alpha);
 		this.ctx = this.main;
 	}
 
@@ -452,6 +462,24 @@ class Galaxy extends Graphics2D {
 		this.build();
 		if (this.still) this.draw(0);
 		return dpr;
+	}
+
+	/** Rolls one random sparkle value per step, spread evenly over a cycle to avoid deterministic bursts. */
+	updateSparkle(ms) {
+		if (!this.sparkleRand || !this.sparkleRand.length) return;
+		if (!this.sparkleRandLast) this.sparkleRandLast = ms || 0;
+		const step = (this.sparkleCycleMs || 2400) / this.sparkleRand.length;
+		// ease current values toward their targets for smooth, non-deterministic twinkle
+		for (let i = 0; i < this.sparkleRand.length; i++) {
+			const v = this.sparkleRand[i];
+			const t = this.sparkleRandTarget ? this.sparkleRandTarget[i] : v;
+			this.sparkleRand[i] = v + (t - v) * 0.03;
+		}
+		while (ms - this.sparkleRandLast >= step) {
+			if (this.sparkleRandTarget) this.sparkleRandTarget[this.sparkleRandIndex] = Math.random();
+			this.sparkleRandIndex = (this.sparkleRandIndex + 1) % this.sparkleRand.length;
+			this.sparkleRandLast += step;
+		}
 	}
 
 	draw(ms) {
@@ -489,6 +517,7 @@ class Galaxy extends Graphics2D {
 		if (!this.still) requestAnimationFrame((m) => this.draw(m));
 		if (ms && ms - this.last < 32) return; // about 30 frames a second
 		this.last = ms;
+		this.updateSparkle(ms);
 		const time = ms / 1000, u = this.R / 900;
 		this.px += (this.mx - this.px) * .12; this.py += (this.my - this.py) * .12;
 		const cx = this.W / 2 + this.px * 12, cy = this.H / 2 + this.py * 12, tilt = .33, ca = Math.cos(-.22), sa = Math.sin(-.22);
@@ -510,12 +539,15 @@ class Galaxy extends Graphics2D {
 			this.ctx.restore();
 		}
 		// larger twinkling stars with a soft, natural halo
-				this.bright.forEach(([a, b, m], i) => {
+		this.bright.forEach((s, i) => {
+			const a = s.a, b = s.b, m = s.m;
+			const r = this.sparkleRand[s.spark] || 0;
 			const dice = (Math.sin(a * 12345.67 + b * 8910.11 + m * 42) + 1) / 2;
 			const starLit = Math.max(0, Math.min(1, (this.audioBass * 2.0) - dice * 0.6));
-			const sizeBoost = 1 + starLit * 1.2;
+			const twinkle = .5 + .5 * Math.sin(time * (.22 + r * .85) + r * Math.PI * 2);
+			const sizeBoost = 1 + starLit * 1.2 + twinkle * 0.18;
 			const size = (8 + m * m * 20) * Math.max(u, .6) * sizeBoost;
-			this.ctx.globalAlpha = Math.min(1, .6 + .15 * Math.sin(time * (.3 + m * .5) + i) + starLit * 0.8);
+			this.ctx.globalAlpha = Math.min(1, .5 + .22 * twinkle + starLit * 0.8);
 			const sx = this.wrap(a * this.W - this.px * this.W * (.012 + m * .02), this.W), sy = this.wrap(b * this.H - this.py * this.H * (.012 + m * .02), this.H);
 			this.ctx.drawImage(i % 12 === 0 ? this.starRed : i % 3 === 0 ? this.starBlue : this.starWhite, sx - size / 2, sy - size / 2, size, size);
 			this.ctx.drawImage(this.starWhite, sx - size / 7, sy - size / 7, size / 3.5, size / 3.5);
@@ -564,6 +596,14 @@ class Galaxy extends Graphics2D {
 			}
 			this.ctx.restore();
 		}
+		// keep the warm core in front of the live tinted ring
+		this.ctx.save();
+		this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(discScale, discScale * (1 + this.py * .06));
+		this.ctx.rotate(.22); this.ctx.translate(-this.W / 2, -this.H / 2);
+		this.ctx.globalCompositeOperation = 'lighter';
+		this.ctx.globalAlpha = 1;
+		this.ctx.drawImage(this.core, 0, 0);
+		this.ctx.restore();
 		{
 			const cx = this.W / 2, cy = this.H / 2;
 			this.ctx.globalCompositeOperation = 'lighter';
@@ -571,7 +611,6 @@ class Galaxy extends Graphics2D {
 			this.glints.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, Math.min(1, s.alpha * (.65 + .35 * Math.sin(time * (.8 + i % 5 * .25) + i) + audioBoost * 0.9 + bassBoost * 0.5))));
 
 		}
-		this.ctx.restore();
 		this.drawOrbiters(true, time, cx, cy, u);
 		this.specks(this.frontStars, audioBoost, time);
 		this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
@@ -582,7 +621,7 @@ class Galaxy extends Graphics2D {
 const wallpaperAPI = {
 	_listeners: {},
 	on(type, cb) { (this._listeners[type] = this._listeners[type] || []).push(cb); },
-	_emit(type, payload) { (this._listeners[type] || []).forEach((cb) => cb(payload)); }
+	_emit(type, payload) { (this._listeners[type] || []).forEach((cb) => { try { cb(payload); } catch (ex) { console.error('Galaxy wallpaper event listener failed:', ex); } }); }
 };
 if (typeof LVMessenger !== 'undefined') {
 	LVMessenger.receive((type, data) => {
@@ -591,8 +630,16 @@ if (typeof LVMessenger !== 'undefined') {
 }
 let galaxy;
 var galaxyOs = null;
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { galaxy = new Galaxy(); if (typeof window !== 'undefined') window.galaxy = galaxy; });
-else { galaxy = new Galaxy(); if (typeof window !== 'undefined') window.galaxy = galaxy; }
+function startGalaxy() {
+	try {
+		galaxy = new Galaxy();
+		if (typeof window !== 'undefined') window.galaxy = galaxy;
+	} catch (ex) {
+		console.error('Galaxy wallpaper failed to start:', ex);
+	}
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startGalaxy);
+else startGalaxy();
 
 // Best-effort OS integration: only available when this wallpaper runs inside VulpOS.
 // Outside of that context these calls simply fail and the wallpaper keeps working.
@@ -604,17 +651,23 @@ try {
 			try {
 				if (typeof os.registerAudioVisualizer === 'function') {
 					os.registerAudioVisualizer(function (data) {
-						if (galaxy) { galaxy.audioData = data; if (data && data.color) { galaxy.auraColor = data.color; galaxy.updateArmColors(); } }
+						try {
+							if (galaxy) { galaxy.audioData = data; if (data && data.color) { galaxy.auraColor = data.color; galaxy.updateArmColors(); } }
+						} catch (ex) { console.error('Galaxy wallpaper audio visualizer failed:', ex); }
 					});
 				} else if (typeof os.onAudioVisualizerData === 'function') {
 					os.onAudioVisualizerData(function (data) {
-						if (galaxy) { galaxy.audioData = data; if (data && data.color) { galaxy.auraColor = data.color; galaxy.updateArmColors(); } }
+						try {
+							if (galaxy) { galaxy.audioData = data; if (data && data.color) { galaxy.auraColor = data.color; galaxy.updateArmColors(); } }
+						} catch (ex) { console.error('Galaxy wallpaper audio visualizer failed:', ex); }
 					});
 				}
 			} catch (ex) {
+				console.error('Galaxy wallpaper OS integration failed:', ex);
 			}
 		});
 	}
 } catch (ex) {
+	console.error('Galaxy wallpaper OS integration failed:', ex);
 }
 // galaxy
