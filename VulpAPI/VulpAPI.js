@@ -375,6 +375,7 @@ Loader.onVulpOS = function (callback) {
  */
 Loader.injectPolyfills = function () {
 	var src = (Loader._script && Loader._script.src) || "";
+	if (!src) return;
 	var dir = src.substring(0, src.lastIndexOf("/") + 1);
 	var hasPromise = typeof Promise !== "undefined";
 	var hasFetch = typeof fetch !== "undefined";
@@ -409,12 +410,12 @@ var loaderScript = getCurrentScriptCompat();
 Loader._script = loaderScript;
 var hasTheme = hasAttributeCompat(loaderScript, "data-theme");
 
-Loader.onReady(function () {
-	if (loaderScript) {
-		Loader.injectPolyfills();
-		var scriptSrc = loaderScript.src;
-		var scriptDir = scriptSrc.substring(0, scriptSrc.lastIndexOf("/") + 1);
+	Loader.onReady(function () {
+	var scriptSrc = loaderScript && loaderScript.src ? loaderScript.src : "";
+	var scriptDir = scriptSrc ? scriptSrc.substring(0, scriptSrc.lastIndexOf("/") + 1) : "";
 
+	if (scriptDir) {
+		Loader.injectPolyfills();
 		Loader.loadStyleSheet(scriptDir + "../Styles/general.css");
 
 		if (hasTheme) {
@@ -423,19 +424,18 @@ Loader.onReady(function () {
 		} else {
 			console.log("LVOSLoader: no data-theme attribute.");
 		}
+	}
 
-		if (typeof LVMessenger !== "undefined") {
+	if (typeof LVMessenger !== "undefined") {
+		if (Loader.onLoad) Loader.onLoad();
+		if (hasTheme) LVMessenger.registerThemeChangeHandler();
+	} else if (scriptDir) {
+		Loader.loadScript(scriptDir + "VulpAPI.js", function () {
+			console.log("VulpAPI.js loaded!");
+
 			if (Loader.onLoad) Loader.onLoad();
+
 			if (hasTheme) LVMessenger.registerThemeChangeHandler();
-		} else {
-			Loader.loadScript(scriptDir + "VulpAPI.js", function () {
-				console.log("VulpAPI.js loaded!");
-
-				if (Loader.onLoad) Loader.onLoad();
-
-				if (hasTheme) LVMessenger.registerThemeChangeHandler();
-			});
-		}
-
+		});
 	}
 });
