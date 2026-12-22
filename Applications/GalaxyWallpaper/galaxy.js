@@ -323,16 +323,25 @@ class Galaxy extends Graphics2D {
 		specks(list, audioBoost, time) {
 		audioBoost = audioBoost || 0;
 		time = time || 0;
+		const music = Math.min(1, Math.max(0, (Math.max(this.audioSmooth || 0, this.audioBass || 0, this.audioHigh || 0) - 0.02) * 2.0));
 		for (const s of list) {
 			const k = .003 + s.z * s.z * .045; // nearer stars shift further
 			const sx = this.wrap(s.a * this.W - this.px * this.W * k, this.W), sy = this.wrap(s.b * this.H - this.py * this.H * k, this.H);
 			const rnd = (this.sparkleRand && this.sparkleRand[s.spark]) || 0;
 			const dice = (Math.sin(s.a * 4242.4 + s.b * 9876.5 + s.z * 13.7) + 1) / 2;
 			const starLit = Math.max(0, Math.min(1, (this.audioHigh * 3.0) - dice * 0.5));
-			const r = s.r * (.75 + s.z * .6) * (1 + starLit * 1.6);
-			const twinkle = .5 + .5 * Math.sin(time * (1.2 + rnd * 2.8) + rnd * Math.PI * 2);
-			if (s.r > 1.4) { this.ctx.globalAlpha = Math.min(1, .35 + starLit * (0.8 + 0.2 * twinkle)); this.ctx.drawImage(this.starWhite, sx - r * 5, sy - r * 5, r * 10, r * 10); }
-			this.ctx.globalAlpha = Math.min(1, .35 + s.z * .35 + starLit * (0.75 + 0.25 * twinkle));
+			const twinkle = .5 + .5 * Math.sin(time * (0.2 + rnd * 0.25 + music * (1.8 + rnd * 3.8)) + rnd * Math.PI * 2);
+			const pulse = 1 + ((0.55 + twinkle * 0.9) - 1) * music;
+			const r = s.r * (.75 + s.z * .6) * (1 + starLit * 1.6) * pulse;
+			if (s.r > 1.4) {
+				const baseHalo = .32;
+				const musicHalo = .2 + starLit * (0.7 + 0.3 * twinkle) + twinkle * 0.45;
+				this.ctx.globalAlpha = Math.min(1, baseHalo + (musicHalo - baseHalo) * music);
+				this.ctx.drawImage(this.starWhite, sx - r * 5, sy - r * 5, r * 10, r * 10);
+			}
+			const baseAlpha = .42 + s.z * .28;
+			const musicAlpha = .15 + s.z * .25 + twinkle * 0.65 + starLit * (0.5 + 0.5 * twinkle);
+			this.ctx.globalAlpha = Math.min(1, baseAlpha + (musicAlpha - baseAlpha) * music);
 			this.ctx.fillStyle = '#fff';
 			this.ctx.fillRect(sx - r, sy - r, r * 1.8, r * 1.8);
 		}
@@ -483,8 +492,17 @@ class Galaxy extends Graphics2D {
 	}
 
 	draw(ms) {
+		try {
+			this._drawFrame(ms);
+		} catch (ex) {
+			console.error('Galaxy wallpaper draw failed:', ex);
+			if (!this.still) requestAnimationFrame((m) => this.draw(m));
+		}
+	}
+
+	_drawFrame(ms) {
 		// Smooth the audio level even on skipped frames so motion stays gentle.
-				var audioTarget = 0;
+		var audioTarget = 0;
 		var bassTarget = 0;
 		var highTarget = 0;
 		if (this.audioData && this.audioData.frequencyBins && this.audioData.frequencyBins.length) {
