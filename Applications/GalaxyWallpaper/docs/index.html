@@ -637,8 +637,9 @@ class Galaxy extends Graphics2D {
 		this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		this.W = 0; this.H = 0; this.R = 0; this.mx = 0; this.my = 0; this.px = 0; this.py = 0; this.lastTrailX = null; this.lastTrailY = null;
 		this.last = 0;
-		this.audioData = null;
-				this.audioSmooth = 0;
+				this.audioData = null;
+		this.auraColor = null;
+		this.audioSmooth = 0;
 		this.audioBass = 0;
 		this.audioHigh = 0;
 
@@ -909,11 +910,11 @@ class Galaxy extends Graphics2D {
 			const k = .003 + s.z * s.z * .045; // nearer stars shift further
 			const sx = this.wrap(s.a * this.W - this.px * this.W * k, this.W), sy = this.wrap(s.b * this.H - this.py * this.H * k, this.H);
 			const dice = (Math.sin(s.a * 4242.4 + s.b * 9876.5 + s.z * 13.7) + 1) / 2;
-			const starLit = Math.max(0, Math.min(1, (this.audioHigh * 1.4) - dice));
-			const r = s.r * (.75 + s.z * .6) * (1 + starLit * 2.2);
+			const starLit = Math.max(0, Math.min(1, (this.audioHigh * 3.0) - dice * 0.5));
+			const r = s.r * (.75 + s.z * .6) * (1 + starLit * 1.6);
 			const twinkle = .5 + .5 * Math.sin(time * 3.6 + s.a * 97 + s.b * 53);
-			if (s.r > 1.4) { this.ctx.globalAlpha = Math.min(1, .35 + starLit * (0.5 + 0.5 * twinkle)); this.ctx.drawImage(this.starWhite, sx - r * 6, sy - r * 6, r * 12, r * 12); }
-			this.ctx.globalAlpha = Math.min(1, .35 + s.z * .35 + starLit * (0.55 + 0.45 * twinkle));
+			if (s.r > 1.4) { this.ctx.globalAlpha = Math.min(1, .35 + starLit * (0.8 + 0.2 * twinkle)); this.ctx.drawImage(this.starWhite, sx - r * 5, sy - r * 5, r * 10, r * 10); }
+			this.ctx.globalAlpha = Math.min(1, .35 + s.z * .35 + starLit * (0.75 + 0.25 * twinkle));
 			this.ctx.fillStyle = '#fff';
 			this.ctx.fillRect(sx - r, sy - r, r * 1.8, r * 1.8);
 		}
@@ -1028,7 +1029,7 @@ class Galaxy extends Graphics2D {
 			var highCount = Math.max(1, bins.length - highStart);
 			var hsum = 0;
 			for (var hi = highStart; hi < bins.length; hi++) hsum += bins[hi];
-			highTarget = Math.min(1, ((hsum / highCount) / 255) * 2.6);
+			highTarget = Math.min(1, ((hsum / highCount) / 255) * 3.5);
 		}
 				this.audioSmooth += (audioTarget - this.audioSmooth) * 0.18;
 		this.audioBass += (bassTarget - this.audioBass) * 0.22;
@@ -1066,10 +1067,10 @@ class Galaxy extends Graphics2D {
 		// larger twinkling stars with a soft, natural halo
 				this.bright.forEach(([a, b, m], i) => {
 			const dice = (Math.sin(a * 12345.67 + b * 8910.11 + m * 42) + 1) / 2;
-			const starLit = Math.max(0, Math.min(1, (this.audioBass * 1.4) - dice));
-			const sizeBoost = 1 + starLit * 1.6;
+			const starLit = Math.max(0, Math.min(1, (this.audioBass * 2.0) - dice * 0.6));
+			const sizeBoost = 1 + starLit * 1.2;
 			const size = (8 + m * m * 20) * Math.max(u, .6) * sizeBoost;
-			this.ctx.globalAlpha = Math.min(1, .6 + .15 * Math.sin(time * (.3 + m * .5) + i) + starLit * 0.55);
+			this.ctx.globalAlpha = Math.min(1, .6 + .15 * Math.sin(time * (.3 + m * .5) + i) + starLit * 0.8);
 			const sx = this.wrap(a * this.W - this.px * this.W * (.012 + m * .02), this.W), sy = this.wrap(b * this.H - this.py * this.H * (.012 + m * .02), this.H);
 			this.ctx.drawImage(i % 12 === 0 ? this.starRed : i % 3 === 0 ? this.starBlue : this.starWhite, sx - size / 2, sy - size / 2, size, size);
 			this.ctx.drawImage(this.starWhite, sx - size / 7, sy - size / 7, size / 3.5, size / 3.5);
@@ -1084,6 +1085,23 @@ class Galaxy extends Graphics2D {
 		this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(discScale, discScale * (1 + this.py * .06));
 		this.ctx.rotate(.22); this.ctx.translate(-this.W / 2, -this.H / 2);
 		this.ctx.drawImage(this.disc, 0, 0);
+		this.ctx.restore();
+		// magenta (or music-driven) middle ring
+		{
+			const col = this.auraColor || { r: 196, g: 98, b: 158 };
+			this.ctx.save();
+			this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(discScale, discScale * (1 + this.py * .06));
+			this.ctx.rotate(.22); this.ctx.translate(-this.W / 2, -this.H / 2);
+			this.ctx.globalCompositeOperation = 'lighter';
+			this.ctx.globalAlpha = 0.25 + (this.audioSmooth * 0.25);
+			const mg = this.ctx.createRadialGradient(this.W / 2, this.H / 2, this.R * 0.35, this.W / 2, this.H / 2, this.R * 0.62);
+			mg.addColorStop(0, 'rgba(' + col.r + ',' + col.g + ',' + col.b + ',0)');
+			mg.addColorStop(0.5, 'rgba(' + col.r + ',' + col.g + ',' + col.b + ',0.6)');
+			mg.addColorStop(1, 'rgba(' + col.r + ',' + col.g + ',' + col.b + ',0)');
+			this.ctx.fillStyle = mg;
+			this.ctx.fillRect(0, 0, this.W, this.H);
+			this.ctx.restore();
+		}
 		{
 			const cx = this.W / 2, cy = this.H / 2;
 			this.ctx.globalCompositeOperation = 'lighter';
@@ -1124,11 +1142,11 @@ try {
 			try {
 				if (typeof os.registerAudioVisualizer === 'function') {
 					os.registerAudioVisualizer(function (data) {
-						if (galaxy) galaxy.audioData = data;
+						if (galaxy) { galaxy.audioData = data; if (data && data.color) galaxy.auraColor = data.color; }
 					});
 				} else if (typeof os.onAudioVisualizerData === 'function') {
 					os.onAudioVisualizerData(function (data) {
-						if (galaxy) galaxy.audioData = data;
+						if (galaxy) { galaxy.audioData = data; if (data && data.color) galaxy.auraColor = data.color; }
 					});
 				}
 			} catch (ex) {
