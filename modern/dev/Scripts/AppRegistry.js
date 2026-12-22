@@ -182,7 +182,11 @@ class AppManager {
 
     /** @param {string} id */
     setWallpaper(id) {
-        const wallpaperFrame = document.getElementById("wallpaper-frame");
+        // Use the frame that lives in the main (first) wallpaper container; other
+        // views keep their own frames with the same id.
+        const wallpaper = document.getElementById("wallpaper");
+        let wallpaperFrame = wallpaper && wallpaper.querySelector ? wallpaper.querySelector("iframe") : null;
+        if (!(wallpaperFrame instanceof HTMLIFrameElement)) wallpaperFrame = document.getElementById("wallpaper-frame");
         if (!(wallpaperFrame instanceof HTMLIFrameElement)) return;
 
         const app = this.getApp(id);

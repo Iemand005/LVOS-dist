@@ -763,7 +763,10 @@ class DesktopManager {
     ensureWallpaperFrame() {
         const wallpaper = DesktopManager.getWallpaper();
         if (!wallpaper) return null;
-        let frame = document.getElementById("wallpaper-frame");
+        // Scope the lookup to this wallpaper container: the document contains several
+        // wallpaper frames (desktop + exposé views) sharing the same id, so a global
+        // lookup would grab one in the wrong view.
+        let frame = wallpaper.querySelector ? wallpaper.querySelector("iframe, #wallpaper-frame") : null;
         if (frame instanceof HTMLIFrameElement) return frame;
         frame = document.createElement("iframe");
         frame.id = "wallpaper-frame";
@@ -821,6 +824,7 @@ class DesktopManager {
 /** @param {string} theme */
 function setTheme(theme) {
         document.body.classList.add(theme);
+	if (theme === "glass" && typeof window.injectGlassFilters === "function") window.injectGlassFilters();
     window.windowManager.synchronizeStates();
 }
 
