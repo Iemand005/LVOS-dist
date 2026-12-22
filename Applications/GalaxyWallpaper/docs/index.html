@@ -638,6 +638,7 @@ class Galaxy extends Graphics2D {
 		this.W = 0; this.H = 0; this.R = 0; this.mx = 0; this.my = 0; this.px = 0; this.py = 0; this.lastTrailX = null; this.lastTrailY = null;
 		this.last = 0;
 		this.audioData = null;
+		this.audioSmooth = 0;
 
 		// cloud-related counts get the extra cloudMultiplier on top of countMultiplier
 		const cloudKeys = new Set(['gasClouds', 'puffyClouds', 'splodges', 'splodgeDots', 'coreClouds']);
@@ -1001,6 +1002,18 @@ class Galaxy extends Graphics2D {
 	}
 
 	draw(ms) {
+		// Smooth the audio level even on skipped frames so motion stays gentle.
+		var audioTarget = 0;
+		if (this.audioData && this.audioData.frequencyBins && this.audioData.frequencyBins.length) {
+			var bins = this.audioData.frequencyBins;
+			var sum = 0;
+			for (var i = 0; i < bins.length; i++) sum += bins[i];
+			audioTarget = (sum / bins.length) / 255;
+		}
+		this.audioSmooth += (audioTarget - this.audioSmooth) * 0.12;
+		if (this.audioSmooth < 0) this.audioSmooth = 0;
+		if (this.audioSmooth > 1) this.audioSmooth = 1;
+
 		if (!this.still) requestAnimationFrame((m) => this.draw(m));
 		if (ms && ms - this.last < 32) return; // about 30 frames a second
 		this.last = ms;
@@ -1010,10 +1023,22 @@ class Galaxy extends Graphics2D {
 		this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
 		this.ctx.drawImage(this.back, -this.W * .03 - this.px * this.W * .015, -this.H * .03 - this.py * this.H * .015, this.W * 1.06, this.H * 1.06);
 		this.ctx.globalCompositeOperation = 'lighter';
+		const audioBoost = this.audioSmooth;
+		// gentle audio-driven glow at the centre
+		if (audioBoost > 0.01) {
+			this.ctx.save();
+			this.ctx.globalAlpha = audioBoost * 0.18;
+			const ag = this.ctx.createRadialGradient(this.W / 2, this.H / 2, 0, this.W / 2, this.H / 2, Math.max(this.W, this.H) * 0.35);
+			ag.addColorStop(0, 'rgba(255,255,255,0.9)');
+			ag.addColorStop(1, 'rgba(120,180,255,0)');
+			this.ctx.fillStyle = ag;
+			this.ctx.fillRect(0, 0, this.W, this.H);
+			this.ctx.restore();
+		}
 		// larger twinkling stars with a soft, natural halo
 		this.bright.forEach(([a, b, m], i) => {
-			const size = (8 + m * m * 20) * Math.max(u, .6);
-			this.ctx.globalAlpha = .6 + .15 * Math.sin(time * (.3 + m * .5) + i);
+			const size = (8 + m * m * 20) * Math.max(u, .6) * (1 + audioBoost * 0.45);
+			this.ctx.globalAlpha = .6 + .15 * Math.sin(time * (.3 + m * .5) + i) + audioBoost * 0.25;
 			const sx = this.wrap(a * this.W - this.px * this.W * (.012 + m * .02), this.W), sy = this.wrap(b * this.H - this.py * this.H * (.012 + m * .02), this.H);
 			this.ctx.drawImage(i % 12 === 0 ? this.starRed : i % 3 === 0 ? this.starBlue : this.starWhite, sx - size / 2, sy - size / 2, size, size);
 			this.ctx.drawImage(this.starWhite, sx - size / 7, sy - size / 7, size / 3.5, size / 3.5);
@@ -1030,8 +1055,9 @@ class Galaxy extends Graphics2D {
 		{
 			const cx = this.W / 2, cy = this.H / 2;
 			this.ctx.globalCompositeOperation = 'lighter';
-			this.movers.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, s.alpha * (.75 + .15 * Math.sin(time * .7 + i))));
-			this.glints.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, s.alpha * (.65 + .35 * Math.sin(time * (.8 + i % 5 * .25) + i))));
+			this.movers.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, s.alpha * (.75 + .15 * Math.sin(time * .7 + i) + audioBoost * 0.35)));
+			this.glints.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, s.alpha * (.65 + .35 * Math.sin(time * (.8 + i % 5 * .25) + i) + audioBoost * 0.4)));
+
 		}
 		this.ctx.restore();
 		this.drawOrbiters(true, time, cx, cy, u);
@@ -1061,7 +1087,6 @@ else galaxy = new Galaxy();
 try {
 	if (typeof Loader !== 'undefined' && typeof Loader.onVulpOS === 'function') {
 		Loader.onVulpOS(function (os) {
-			console.log('GalaxyWallpaper Loader.onVulpOS callback, os present:', !!os);
 			if (!os) return;
 			galaxyOs = os;
 			try {
