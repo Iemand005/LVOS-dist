@@ -639,6 +639,7 @@ class Galaxy extends Graphics2D {
 		this.last = 0;
 		this.audioData = null;
 		this.audioSmooth = 0;
+		this.audioBass = 0;
 
 		// cloud-related counts get the extra cloudMultiplier on top of countMultiplier
 		const cloudKeys = new Set(['gasClouds', 'puffyClouds', 'splodges', 'splodgeDots', 'coreClouds']);
@@ -1004,15 +1005,23 @@ class Galaxy extends Graphics2D {
 	draw(ms) {
 		// Smooth the audio level even on skipped frames so motion stays gentle.
 		var audioTarget = 0;
+		var bassTarget = 0;
 		if (this.audioData && this.audioData.frequencyBins && this.audioData.frequencyBins.length) {
 			var bins = this.audioData.frequencyBins;
 			var sum = 0;
 			for (var i = 0; i < bins.length; i++) sum += bins[i];
 			audioTarget = (sum / bins.length) / 255;
+			var bassCount = Math.max(1, Math.floor(bins.length / 8));
+			var bsum = 0;
+			for (var bi = 0; bi < bassCount; bi++) bsum += bins[bi];
+			bassTarget = (bsum / bassCount) / 255;
 		}
-		this.audioSmooth += (audioTarget - this.audioSmooth) * 0.12;
+		this.audioSmooth += (audioTarget - this.audioSmooth) * 0.18;
+		this.audioBass += (bassTarget - this.audioBass) * 0.22;
 		if (this.audioSmooth < 0) this.audioSmooth = 0;
 		if (this.audioSmooth > 1) this.audioSmooth = 1;
+		if (this.audioBass < 0) this.audioBass = 0;
+		if (this.audioBass > 1) this.audioBass = 1;
 
 		if (!this.still) requestAnimationFrame((m) => this.draw(m));
 		if (ms && ms - this.last < 32) return; // about 30 frames a second
@@ -1024,12 +1033,14 @@ class Galaxy extends Graphics2D {
 		this.ctx.drawImage(this.back, -this.W * .03 - this.px * this.W * .015, -this.H * .03 - this.py * this.H * .015, this.W * 1.06, this.H * 1.06);
 		this.ctx.globalCompositeOperation = 'lighter';
 		const audioBoost = this.audioSmooth;
-		// gentle audio-driven glow at the centre
+		const bassBoost = this.audioBass;
+		// pronounced audio-driven glow at the centre
 		if (audioBoost > 0.01) {
 			this.ctx.save();
-			this.ctx.globalAlpha = audioBoost * 0.18;
-			const ag = this.ctx.createRadialGradient(this.W / 2, this.H / 2, 0, this.W / 2, this.H / 2, Math.max(this.W, this.H) * 0.35);
-			ag.addColorStop(0, 'rgba(255,255,255,0.9)');
+			this.ctx.globalAlpha = audioBoost * 0.45 + bassBoost * 0.35;
+			const ag = this.ctx.createRadialGradient(this.W / 2, this.H / 2, 0, this.W / 2, this.H / 2, Math.max(this.W, this.H) * 0.5);
+			ag.addColorStop(0, 'rgba(255,255,255,0.95)');
+			ag.addColorStop(0.4, 'rgba(180,220,255,0.6)');
 			ag.addColorStop(1, 'rgba(120,180,255,0)');
 			this.ctx.fillStyle = ag;
 			this.ctx.fillRect(0, 0, this.W, this.H);
@@ -1037,8 +1048,8 @@ class Galaxy extends Graphics2D {
 		}
 		// larger twinkling stars with a soft, natural halo
 		this.bright.forEach(([a, b, m], i) => {
-			const size = (8 + m * m * 20) * Math.max(u, .6) * (1 + audioBoost * 0.45);
-			this.ctx.globalAlpha = .6 + .15 * Math.sin(time * (.3 + m * .5) + i) + audioBoost * 0.25;
+			const size = (8 + m * m * 20) * Math.max(u, .6) * (1 + audioBoost * 1.6 + bassBoost * 0.6);
+			this.ctx.globalAlpha = Math.min(1, .6 + .15 * Math.sin(time * (.3 + m * .5) + i) + audioBoost * 0.55);
 			const sx = this.wrap(a * this.W - this.px * this.W * (.012 + m * .02), this.W), sy = this.wrap(b * this.H - this.py * this.H * (.012 + m * .02), this.H);
 			this.ctx.drawImage(i % 12 === 0 ? this.starRed : i % 3 === 0 ? this.starBlue : this.starWhite, sx - size / 2, sy - size / 2, size, size);
 			this.ctx.drawImage(this.starWhite, sx - size / 7, sy - size / 7, size / 3.5, size / 3.5);
@@ -1048,15 +1059,16 @@ class Galaxy extends Graphics2D {
 		this.specks(this.nearStars);
 		this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
 		// a gentle shift and a very slight tip with the mouse, no spinning
+		const discScale = 1 + bassBoost * 0.18 + audioBoost * 0.08;
 		this.ctx.save();
-		this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(1, 1 + this.py * .06);
+		this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(discScale, discScale * (1 + this.py * .06));
 		this.ctx.rotate(.22); this.ctx.translate(-this.W / 2, -this.H / 2);
 		this.ctx.drawImage(this.disc, 0, 0);
 		{
 			const cx = this.W / 2, cy = this.H / 2;
 			this.ctx.globalCompositeOperation = 'lighter';
-			this.movers.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, s.alpha * (.75 + .15 * Math.sin(time * .7 + i) + audioBoost * 0.35)));
-			this.glints.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, s.alpha * (.65 + .35 * Math.sin(time * (.8 + i % 5 * .25) + i) + audioBoost * 0.4)));
+			this.movers.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, Math.min(1, s.alpha * (.75 + .15 * Math.sin(time * .7 + i) + audioBoost * 0.85 + bassBoost * 0.4))));
+			this.glints.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, Math.min(1, s.alpha * (.65 + .35 * Math.sin(time * (.8 + i % 5 * .25) + i) + audioBoost * 0.9 + bassBoost * 0.5))));
 
 		}
 		this.ctx.restore();

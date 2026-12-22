@@ -1,1 +1,1 @@
-"use strict";var youtubeFrame=document.getElementById("youtube");document.onload=function(o){console.log("I DID A THINGK",o);var e=new URL(window.location),r=e.searchParams.get("type");if(r==="youtube"){var t=new YouTubeParser(e.searchParams.get("url"));youtubeFrame.url=t.embedURL.href}};
+"use strict";var youtubeFrame=document.getElementById("youtube");document.onload=function(a){console.log("I DID A THINGK",a);var e=new URL(window.location),o=e.searchParams.get("type");if(o==="youtube"){var t=new YouTubeParser(e.searchParams.get("url"));youtubeFrame.url=t.embedURL.href}};
