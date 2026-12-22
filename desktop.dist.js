@@ -7622,6 +7622,7 @@ DesktopManager.prototype.enableExpos\u00E9 = function() {
   this.addDesktop("Main", windowSection);
   this.addDesktop();
   this.addDesktop();
+  this.installWallpaperVisibilitySync();
   if (window.os && window.os._layoutReady) this.populateDesktopShortcuts();
 };
 DesktopManager.prototype.disableExpos\u00E9 = function() {
@@ -7638,6 +7639,7 @@ DesktopManager.prototype.disableExpos\u00E9 = function() {
   this.scrollTabs = null;
   this.desktops = [];
   this.gapDesktop = null;
+  DesktopManager.emitWallpaperEvent("visibility", { active: true, index: 0 });
 };
 DesktopManager.prototype.addDesktop = function(name, desktopElement) {
   if (!this.scrollTabs) return;
@@ -7810,6 +7812,66 @@ DesktopManager.emitWallpaperEvent = function(type, payload) {
     } catch (ex) {
     }
   }
+};
+DesktopManager.emitWallpaperEventToAll = function(type, payload) {
+  var frames = document.querySelectorAll ? document.querySelectorAll("iframe.wallpaper-frame, #wallpaper-frame, .wallpaper iframe") : [];
+  for (var i = 0; i < frames.length; i++) {
+    var frame = frames[i];
+    if (frame && frame.contentWindow) {
+      try {
+        frame.contentWindow.postMessage(JSON.stringify({ type: "wallpaper-event", data: { event: type, payload } }), "*");
+      } catch (ex) {
+      }
+    }
+  }
+};
+DesktopManager.syncWallpaperVisibility = function() {
+  var dm = window.desktopManager;
+  var activeIndex = dm && typeof dm.desktopIndex === "number" ? dm.desktopIndex : 0;
+  var sections = document.querySelectorAll ? document.querySelectorAll(".window-section") : [];
+  if (!sections || !sections.length) {
+    DesktopManager.emitWallpaperEvent("visibility", { active: true, index: 0 });
+    return;
+  }
+  for (var i = 0; i < sections.length; i++) {
+    var section = sections[i];
+    var frame = section && section.querySelector ? section.querySelector("#wallpaper iframe, iframe#wallpaper-frame, iframe.wallpaper-frame") : null;
+    if (!frame && section && section.querySelector) frame = section.querySelector("iframe");
+    if (frame && frame.contentWindow) {
+      try {
+        frame.contentWindow.postMessage(JSON.stringify({ type: "wallpaper-event", data: { event: "visibility", payload: { active: i === activeIndex, index: i } } }), "*");
+      } catch (ex) {
+      }
+    }
+  }
+};
+DesktopManager.prototype.installWallpaperVisibilitySync = function() {
+  if (this._wallpaperVisibilityInstalled) return;
+  this._wallpaperVisibilityInstalled = true;
+  var sync = function() {
+    try {
+      DesktopManager.syncWallpaperVisibility();
+    } catch (ex) {
+    }
+  };
+  if (typeof TabScroller !== "undefined" && TabScroller.prototype && !TabScroller.prototype.__wallpaperVisibilityHooked) {
+    var orig = TabScroller.prototype.activateTab;
+    TabScroller.prototype.activateTab = function(index, smooth, syncHash) {
+      var r = orig.apply(this, arguments);
+      sync();
+      return r;
+    };
+    TabScroller.prototype.__wallpaperVisibilityHooked = true;
+  }
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("resize", sync);
+    document.addEventListener("load", function(e) {
+      var t = e && e.target;
+      if (t && t.tagName === "IFRAME") sync();
+    }, true);
+  }
+  setTimeout(sync, 0);
 };
 (function() {
   if (typeof window === "undefined") return;

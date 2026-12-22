@@ -36,6 +36,14 @@ class Galaxy extends Graphics2D {
 		this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		this.W = 0; this.H = 0; this.R = 0; this.mx = 0; this.my = 0; this.px = 0; this.py = 0; this.lastTrailX = null; this.lastTrailY = null;
 		this.last = 0;
+		this.paused = true;
+		this._raf = null;
+		this._visibilityHandler = null;
+		this._hiddenByDoc = false;
+		this._embedded = typeof window !== 'undefined' && window.parent && window.parent !== window;
+		this._hiddenByDesktop = !!this._embedded;
+		this._awaitingVisibility = !!this._embedded;
+		this._offscreen = false;
 				this.audioData = null;
 		this.auraColor = null;
 		this.armColorMix = 0.45;
@@ -226,8 +234,31 @@ class Galaxy extends Graphics2D {
 			wallpaperAPI.on('click', (p) => { this.spawnClickStar(p.x, p.y); });
 		}
 
+		this._syncPause = () => {
+			this._hiddenByDoc = (typeof document !== 'undefined' && document.visibilityState === 'hidden');
+			this.setPaused(this._hiddenByDoc || this._hiddenByDesktop || this._offscreen);
+		};
+		this._onVisibilityChange = this._syncPause;
+		if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this._onVisibilityChange);
+		if (typeof IntersectionObserver !== 'undefined' && this.c) {
+			this._io = new IntersectionObserver((entries) => {
+				for (const entry of entries) this._offscreen = !entry.isIntersecting;
+				this._syncPause();
+			});
+			try { this._io.observe(this.c); } catch (ex) { console.error('Galaxy wallpaper visibility observer failed:', ex); }
+		}
+		this._hiddenByDoc = (typeof document !== 'undefined' && document.visibilityState === 'hidden');
+
 		this.resize();
-		if (!this.still) requestAnimationFrame((m) => this.draw(m));
+		this._syncPause();
+		if (this._awaitingVisibility) {
+			setTimeout(() => {
+				if (!this._awaitingVisibility) return;
+				this._awaitingVisibility = false;
+				this._hiddenByDesktop = false;
+				this._syncPause();
+			}, 2000);
+		}
 	}
 
 	dot(rgb) {
@@ -464,6 +495,27 @@ class Galaxy extends Graphics2D {
 		this.ctx = this.main;
 	}
 
+	requestFrame() {
+		if (this.still || this.paused || this._raf) return;
+		this._raf = requestAnimationFrame((m) => {
+			this._raf = null;
+			this.draw(m);
+		});
+	}
+
+	setPaused(paused) {
+		const next = !!paused || !!this.still;
+		this.paused = !!paused;
+		if (next) {
+			if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
+			return;
+		}
+		// reset timing so we don't do a big catch-up jump after being hidden
+		this.last = 0;
+		this.sparkleRandLast = 0;
+		this.requestFrame();
+	}
+
 	resize() {
 		const dpr = Graphics2D.prototype.resize.call(this, innerWidth, innerHeight);
 		this.W = innerWidth; this.H = innerHeight;
@@ -476,7 +528,7 @@ class Galaxy extends Graphics2D {
 	/** Rolls one random sparkle value per step, spread evenly over a cycle to avoid deterministic bursts. */
 	updateSparkle(ms) {
 		if (!this.sparkleRand || !this.sparkleRand.length) return;
-		if (!this.sparkleRandLast) this.sparkleRandLast = ms || 0;
+		if (!this.sparkleRandLast) { this.sparkleRandLast = ms || 0; return; }
 		const step = (this.sparkleCycleMs || 2400) / this.sparkleRand.length;
 		// ease current values toward their targets for smooth, non-deterministic twinkle
 		for (let i = 0; i < this.sparkleRand.length; i++) {
@@ -484,6 +536,9 @@ class Galaxy extends Graphics2D {
 			const t = this.sparkleRandTarget ? this.sparkleRandTarget[i] : v;
 			this.sparkleRand[i] = v + (t - v) * 0.03;
 		}
+		const elapsed = ms - this.sparkleRandLast;
+		if (elapsed < step) return;
+		if (elapsed > this.sparkleCycleMs) { this.sparkleRandLast = ms; return; }
 		while (ms - this.sparkleRandLast >= step) {
 			if (this.sparkleRandTarget) this.sparkleRandTarget[this.sparkleRandIndex] = Math.random();
 			this.sparkleRandIndex = (this.sparkleRandIndex + 1) % this.sparkleRand.length;
@@ -492,11 +547,12 @@ class Galaxy extends Graphics2D {
 	}
 
 	draw(ms) {
+		if (this.paused || this.still) { this._raf = null; return; }
 		try {
 			this._drawFrame(ms);
 		} catch (ex) {
 			console.error('Galaxy wallpaper draw failed:', ex);
-			if (!this.still) requestAnimationFrame((m) => this.draw(m));
+			if (!this.paused && !this.still) this.requestFrame();
 		}
 	}
 
@@ -532,7 +588,7 @@ class Galaxy extends Graphics2D {
 
 		if (this.auraColor && typeof this.updateArmColors === 'function') this.updateArmColors();
 
-		if (!this.still) requestAnimationFrame((m) => this.draw(m));
+		if (!this.still && !this.paused) this.requestFrame();
 		if (ms && ms - this.last < 32) return; // about 30 frames a second
 		this.last = ms;
 		this.updateSparkle(ms);
@@ -646,6 +702,16 @@ if (typeof LVMessenger !== 'undefined') {
 		if (type === 'wallpaper-event' && data && data.event) wallpaperAPI._emit(data.event, data.payload);
 	});
 }
+
+wallpaperAPI.on('visibility', (payload) => {
+	if (!galaxy) return;
+	// payload.active === true means this desktop/wallpaper is the visible one
+	if (payload && typeof payload.active === 'boolean') {
+		galaxy._awaitingVisibility = false;
+		galaxy._hiddenByDesktop = !payload.active;
+		galaxy._syncPause();
+	}
+});
 let galaxy;
 var galaxyOs = null;
 function startGalaxy() {
@@ -670,13 +736,25 @@ try {
 				if (typeof os.registerAudioVisualizer === 'function') {
 					os.registerAudioVisualizer(function (data) {
 						try {
-							if (galaxy) { galaxy.audioData = data; if (data && data.color) { galaxy.auraColor = data.color; galaxy.updateArmColors(); } }
+							if (galaxy) {
+								galaxy.audioData = data;
+								if (data && data.color) {
+									galaxy.auraColor = data.color;
+									if (!galaxy.paused) galaxy.updateArmColors();
+								}
+							}
 						} catch (ex) { console.error('Galaxy wallpaper audio visualizer failed:', ex); }
 					});
 				} else if (typeof os.onAudioVisualizerData === 'function') {
 					os.onAudioVisualizerData(function (data) {
 						try {
-							if (galaxy) { galaxy.audioData = data; if (data && data.color) { galaxy.auraColor = data.color; galaxy.updateArmColors(); } }
+							if (galaxy) {
+								galaxy.audioData = data;
+								if (data && data.color) {
+									galaxy.auraColor = data.color;
+									if (!galaxy.paused) galaxy.updateArmColors();
+								}
+							}
 						} catch (ex) { console.error('Galaxy wallpaper audio visualizer failed:', ex); }
 					});
 				}
