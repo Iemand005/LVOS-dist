@@ -331,8 +331,8 @@ class Galaxy extends Graphics2D {
 			const dice = (Math.sin(s.a * 4242.4 + s.b * 9876.5 + s.z * 13.7) + 1) / 2;
 			const starLit = Math.max(0, Math.min(1, (this.audioHigh * 3.0) - dice * 0.5));
 			const twinkle = .5 + .5 * Math.sin(time * (0.2 + rnd * 0.25 + music * (1.8 + rnd * 3.8)) + rnd * Math.PI * 2);
-			const pulse = 1 + ((0.55 + twinkle * 0.9) - 1) * music;
-			const r = s.r * (.75 + s.z * .6) * (1 + starLit * 1.6) * pulse;
+			const pulse = 1 + ((0.45 + twinkle * 0.55) - 1) * music;
+			const r = s.r * (.75 + s.z * .6) * (1 + starLit * 1.1) * pulse;
 			if (s.r > 1.4) {
 				const baseHalo = .32;
 				const musicHalo = .2 + starLit * (0.7 + 0.3 * twinkle) + twinkle * 0.45;
