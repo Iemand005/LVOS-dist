@@ -626,7 +626,7 @@ class Galaxy extends Graphics2D {
 		this.main = this.ctx;
 		this.ctx = this.main;
 		this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		this.W = 0; this.H = 0; this.R = 0; this.mx = 0; this.my = 0; this.px = 0; this.py = 0;
+		this.W = 0; this.H = 0; this.R = 0; this.mx = 0; this.my = 0; this.px = 0; this.py = 0; this.lastTrailX = null; this.lastTrailY = null;
 		this.last = 0;
 
 		// cloud-related counts get the extra cloudMultiplier on top of countMultiplier
@@ -772,10 +772,26 @@ class Galaxy extends Graphics2D {
 			if (resizeTimer) clearTimeout(resizeTimer);
 			resizeTimer = setTimeout(() => this.resize(), 150);
 		});
-		window.addEventListener('pointermove', (e) => { this.mx = e.clientX / innerWidth - .5; this.my = e.clientY / innerHeight - .5; });
+		window.addEventListener('pointermove', (e) => {
+			this.mx = e.clientX / innerWidth - .5; this.my = e.clientY / innerHeight - .5;
+			if (e.buttons) {
+				if (this.lastTrailX === null || Math.hypot(e.clientX - this.lastTrailX, e.clientY - this.lastTrailY) > 18) {
+					this.spawnClickStar(e.clientX, e.clientY);
+					this.lastTrailX = e.clientX; this.lastTrailY = e.clientY;
+				}
+			} else { this.lastTrailX = null; this.lastTrailY = null; }
+		});
 		window.addEventListener('click', (e) => { this.spawnClickStar(e.clientX, e.clientY); });
 		if (typeof wallpaperAPI !== 'undefined') {
-			wallpaperAPI.on('mousemove', (p) => { this.mx = p.x / innerWidth - .5; this.my = p.y / innerHeight - .5; });
+			wallpaperAPI.on('mousemove', (p) => {
+				this.mx = p.x / innerWidth - .5; this.my = p.y / innerHeight - .5;
+				if (p.buttons) {
+					if (this.lastTrailX === null || Math.hypot(p.x - this.lastTrailX, p.y - this.lastTrailY) > 18) {
+						this.spawnClickStar(p.x, p.y);
+						this.lastTrailX = p.x; this.lastTrailY = p.y;
+					}
+				} else { this.lastTrailX = null; this.lastTrailY = null; }
+			});
 			wallpaperAPI.on('click', (p) => { this.spawnClickStar(p.x, p.y); });
 		}
 
