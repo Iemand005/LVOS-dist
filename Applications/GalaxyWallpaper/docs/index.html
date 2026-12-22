@@ -901,12 +901,16 @@ class Galaxy extends Graphics2D {
 		this.ctx.drawImage(s.sprite, cx + (gx * ca - gy * sa) * this.R * k - size / 2, cy + (gx * sa + gy * ca) * this.R * k - size / 2, size, size);
 	}
 
-	specks(list) {
+	specks(list, audioBoost, time) {
+		audioBoost = audioBoost || 0;
+		time = time || 0;
 		for (const s of list) {
 			const k = .003 + s.z * s.z * .045; // nearer stars shift further
-			const sx = this.wrap(s.a * this.W - this.px * this.W * k, this.W), sy = this.wrap(s.b * this.H - this.py * this.H * k, this.H), r = s.r * (.75 + s.z * .6);
-			if (s.r > 1.4) { this.ctx.globalAlpha = .35; this.ctx.drawImage(this.starWhite, sx - r * 5, sy - r * 5, r * 10, r * 10); }
-			this.ctx.globalAlpha = .5 + s.z * .45; this.ctx.fillStyle = '#fff';
+			const sx = this.wrap(s.a * this.W - this.px * this.W * k, this.W), sy = this.wrap(s.b * this.H - this.py * this.H * k, this.H), r = s.r * (.75 + s.z * .6) * (1 + audioBoost * 0.9);
+			const twinkle = .5 + .5 * Math.sin(time * 2.2 + s.a * 97 + s.b * 53);
+			if (s.r > 1.4) { this.ctx.globalAlpha = .35 + audioBoost * (0.2 + 0.3 * twinkle); this.ctx.drawImage(this.starWhite, sx - r * 5, sy - r * 5, r * 10, r * 10); }
+			this.ctx.globalAlpha = Math.min(1, .5 + s.z * .45 + audioBoost * (0.35 + 0.45 * twinkle));
+			this.ctx.fillStyle = '#fff';
 			this.ctx.fillRect(sx - r, sy - r, r * 1.8, r * 1.8);
 		}
 	}
@@ -1054,12 +1058,12 @@ class Galaxy extends Graphics2D {
 			this.ctx.drawImage(i % 12 === 0 ? this.starRed : i % 3 === 0 ? this.starBlue : this.starWhite, sx - size / 2, sy - size / 2, size, size);
 			this.ctx.drawImage(this.starWhite, sx - size / 7, sy - size / 7, size / 3.5, size / 3.5);
 		});
-		this.specks(this.farStars);
+		this.specks(this.farStars, audioBoost, time);
 		this.drawOrbiters(false, time, cx, cy, u);
-		this.specks(this.nearStars);
+		this.specks(this.nearStars, audioBoost, time);
 		this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
 		// a gentle shift and a very slight tip with the mouse, no spinning
-		const discScale = 1 + bassBoost * 0.18 + audioBoost * 0.08;
+		const discScale = 1 + bassBoost * 0.06 + audioBoost * 0.03;
 		this.ctx.save();
 		this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(discScale, discScale * (1 + this.py * .06));
 		this.ctx.rotate(.22); this.ctx.translate(-this.W / 2, -this.H / 2);
@@ -1073,7 +1077,7 @@ class Galaxy extends Graphics2D {
 		}
 		this.ctx.restore();
 		this.drawOrbiters(true, time, cx, cy, u);
-		this.specks(this.frontStars);
+		this.specks(this.frontStars, audioBoost, time);
 		this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
 		this.ctx.drawImage(this.shade, 0, 0, this.W, this.H);
 	}
