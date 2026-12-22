@@ -329,9 +329,12 @@ Loader._onEventReady = function (target, modernEvent, fn) {
 
 /** @param {() => void} fn */
 Loader.onReady = function (fn) {
+	var wrapped = function () {
+		try { fn(); } finally { Loader._readyDone = true; }
+	};
 	if (document.readyState === "interactive" && !document.attachEvent)
-		return fn();
-	Loader._onEventReady(document, "DOMContentLoaded", fn);
+		return wrapped();
+	Loader._onEventReady(document, "DOMContentLoaded", wrapped);
 };
 
 /** @param {string} url */
@@ -364,9 +367,15 @@ Loader.loadScript = function (url, onLoad) {
 /** @type {(()=>void) | null} */
 Loader.onLoad = null;
 
+/** Track whether Loader.onReady has already fired its callback. */
+Loader._readyDone = false;
+
 /** @param {(os: VulpOS)=>void} callback */
 Loader.onVulpOS = function (callback) {
 	Loader.onLoad = function () { LVMessenger.get("os", callback); };
+	if (Loader._readyDone && typeof LVMessenger !== "undefined") {
+		try { Loader.onLoad(); } catch (ex) { console.warn("VulpOS delivery failed:", ex); }
+	}
 };
 
 /**
