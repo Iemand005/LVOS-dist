@@ -908,7 +908,7 @@ class Galaxy extends Graphics2D {
 			const k = .003 + s.z * s.z * .045; // nearer stars shift further
 			const sx = this.wrap(s.a * this.W - this.px * this.W * k, this.W), sy = this.wrap(s.b * this.H - this.py * this.H * k, this.H);
 			const dice = (Math.sin(s.a * 4242.4 + s.b * 9876.5 + s.z * 13.7) + 1) / 2;
-			const responds = dice < (audioBoost * 0.9 + bassBoost * 0.2);
+			const responds = dice < (audioBoost * 0.9 + this.audioBass * 0.2);
 			const r = s.r * (.75 + s.z * .6) * (responds ? (1 + audioBoost * 2.2) : 1);
 			const twinkle = .5 + .5 * Math.sin(time * 3.6 + s.a * 97 + s.b * 53);
 			if (s.r > 1.4) { this.ctx.globalAlpha = Math.min(1, .35 + (responds ? audioBoost * (0.5 + 0.5 * twinkle) : 0)); this.ctx.drawImage(this.starWhite, sx - r * 6, sy - r * 6, r * 12, r * 12); }
