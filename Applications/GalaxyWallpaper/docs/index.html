@@ -628,6 +628,7 @@ class Galaxy extends Graphics2D {
 		this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		this.W = 0; this.H = 0; this.R = 0; this.mx = 0; this.my = 0; this.px = 0; this.py = 0; this.lastTrailX = null; this.lastTrailY = null;
 		this.last = 0;
+		this.audioData = null;
 
 		// cloud-related counts get the extra cloudMultiplier on top of countMultiplier
 		const cloudKeys = new Set(['gasClouds', 'puffyClouds', 'splodges', 'splodgeDots', 'coreClouds']);
@@ -1042,8 +1043,35 @@ if (typeof LVMessenger !== 'undefined') {
 	});
 }
 let galaxy;
+let galaxyOs = null;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => galaxy = new Galaxy());
 else galaxy = new Galaxy();
+
+// Best-effort OS integration: only available when this wallpaper runs inside VulpOS.
+// Outside of that context these calls simply fail and the wallpaper keeps working.
+try {
+	if (typeof Loader !== 'undefined' && typeof Loader.onVulpOS === 'function') {
+		Loader.onVulpOS(function (os) {
+			if (!os) return;
+			galaxyOs = os;
+			try {
+				if (typeof os.registerAudioVisualizer === 'function') {
+					os.registerAudioVisualizer(function (data) {
+						if (galaxy) galaxy.audioData = data;
+					});
+				} else if (typeof os.onAudioVisualizerData === 'function') {
+					os.onAudioVisualizerData(function (data) {
+						if (galaxy) galaxy.audioData = data;
+					});
+				}
+			} catch (ex) {
+				console.warn('Galaxy wallpaper OS audio registration failed:', ex);
+			}
+		});
+	}
+} catch (ex) {
+	console.warn('Galaxy wallpaper could not reach VulpOS:', ex);
+}
 // galaxy
 </script>
 </body>
