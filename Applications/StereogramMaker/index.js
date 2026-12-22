@@ -1,4 +1,4 @@
-const vertShader=`
+const vertShader = `
 attribute vec3 position;
 varying vec2 vUv;
 
@@ -6,7 +6,9 @@ void main() {
     vUv = position.xy * 0.5 + 0.5;
     gl_Position = vec4(position, 1.0);
 }
-`,fragShader=`
+`;
+
+const fragShader = `
 precision highp float;
 uniform vec2 iResolution;
 uniform sampler2D patternTexture;
@@ -68,7 +70,211 @@ void main() {
         }
     }
 }
-`;let uploadDepthFrame=null;const stereogramState={patternSource:"texture",depthSource:"image"};function init(){const c=document.getElementById("autostereogram");if(!(c instanceof HTMLCanvasElement))return;const t=c.getContext("webgl");if(!t)return;const F=document.getElementById("pattern-image"),r=document.getElementById("depth-image"),e=document.getElementById("pattern-source"),f=document.getElementById("depth-source");function R(a,E){if(!t)throw new Error("No GL");const i=t.createShader(a);if(!i)throw new Error("No shader");if(t.shaderSource(i,E),t.compileShader(i),!t.getShaderParameter(i,t.COMPILE_STATUS)){const u=t.getShaderInfoLog(i);throw console.error(u),alert("Shader Error: "+u),new Error(u||"Unknown error")}return i}const n=t.createProgram();t.attachShader(n,R(t.VERTEX_SHADER,vertShader)),t.attachShader(n,R(t.FRAGMENT_SHADER,fragShader)),t.linkProgram(n),t.useProgram(n);const A=t.createBuffer();t.bindBuffer(t.ARRAY_BUFFER,A),t.bufferData(t.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),t.STATIC_DRAW);const U=t.getAttribLocation(n,"position");t.enableVertexAttribArray(U),t.vertexAttribPointer(U,2,t.FLOAT,!1,0,0);const p=t.getUniformLocation(n,"iResolution");t.uniform2f(p,c.width,c.height);const h=t.getUniformLocation(n,"frameSeed"),g=t.getUniformLocation(n,"usePatternTexture"),_=t.getUniformLocation(n,"useDepthImage");let v=null,T=null,o=null,s=0;function l(a){const E=t.createTexture();if(!E)throw new Error("Unable to create texture");return t.activeTexture(t.TEXTURE0+a),t.bindTexture(t.TEXTURE_2D,E),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_WRAP_S,t.CLAMP_TO_EDGE),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_WRAP_T,t.CLAMP_TO_EDGE),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_MIN_FILTER,t.LINEAR),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_MAG_FILTER,t.LINEAR),E}function m(a,E,i){if(!(a instanceof HTMLImageElement))return null;const u=E||l(i),d=function(){t.activeTexture(t.TEXTURE0+i),t.bindTexture(t.TEXTURE_2D,u),t.pixelStorei(t.UNPACK_FLIP_Y_WEBGL,!0),t.texImage2D(t.TEXTURE_2D,0,t.RGBA,t.RGBA,t.UNSIGNED_BYTE,a),L()};return a.complete&&a.naturalWidth>0?d():a.addEventListener("load",d,{once:!0}),u}function x(){return o||(o=l(1),t.texImage2D(t.TEXTURE_2D,0,t.RGBA,c.width,c.height,0,t.RGBA,t.UNSIGNED_BYTE,null),o)}uploadDepthFrame=function(a,E,i){x();const u=new Uint8Array(a.length),d=E*4;for(let D=0;D<i;D++){const B=D*d,b=(i-1-D)*d;u.set(a.subarray(B,B+d),b)}t.activeTexture(t.TEXTURE1),t.bindTexture(t.TEXTURE_2D,o),t.texImage2D(t.TEXTURE_2D,0,t.RGBA,E,i,0,t.RGBA,t.UNSIGNED_BYTE,u),L()};function S(a,E){return m(a,null,E)}t.uniform1i(t.getUniformLocation(n,"patternTexture"),0),t.uniform1i(t.getUniformLocation(n,"depthBuffer"),1),t.uniform1i(t.getUniformLocation(n,"depthImage"),2),stereogramState.patternSource=e instanceof HTMLSelectElement&&e.value==="generated"?"generated":"texture",stereogramState.depthSource=f instanceof HTMLSelectElement&&f.value==="generated"?"generated":"image",t.uniform1f(g,stereogramState.patternSource==="texture"?1:0),t.uniform1f(_,stereogramState.depthSource==="image"?1:0),v=S(F,0),T=S(r,2),x();function P(){stereogramState.patternSource=e instanceof HTMLSelectElement&&e.value==="generated"?"generated":"texture",stereogramState.depthSource=f instanceof HTMLSelectElement&&f.value==="generated"?"generated":"image",t.uniform1f(g,stereogramState.patternSource==="texture"?1:0),t.uniform1f(_,stereogramState.depthSource==="image"?1:0),L()}e instanceof HTMLSelectElement&&e.addEventListener("change",P),f instanceof HTMLSelectElement&&f.addEventListener("change",P);function L(){t&&(s+=1,t.uniform1f(h,s),t.clear(t.COLOR_BUFFER_BIT),t.drawArrays(t.TRIANGLES,0,6))}P()}init();const canvas=document.getElementById("canvas");if(canvas instanceof HTMLCanvasElement){let c=function(T,o){const s=e.createFramebuffer(),l=e.createTexture(),m=e.createTexture();if(!s||!l||!m)throw new Error("Unable to create render target");e.bindTexture(e.TEXTURE_2D,l),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.LINEAR),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,T,o,0,e.RGBA,e.UNSIGNED_BYTE,null),e.bindTexture(e.TEXTURE_2D,m),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.NEAREST),e.texImage2D(e.TEXTURE_2D,0,e.DEPTH_COMPONENT,T,o,0,e.DEPTH_COMPONENT,e.UNSIGNED_INT,null),e.bindFramebuffer(e.FRAMEBUFFER,s),e.framebufferTexture2D(e.FRAMEBUFFER,e.COLOR_ATTACHMENT0,e.TEXTURE_2D,l,0),e.framebufferTexture2D(e.FRAMEBUFFER,e.DEPTH_ATTACHMENT,e.TEXTURE_2D,m,0);const x=e.checkFramebufferStatus(e.FRAMEBUFFER);if(e.bindFramebuffer(e.FRAMEBUFFER,null),x!==e.FRAMEBUFFER_COMPLETE)throw new Error("Framebuffer is incomplete: "+x);return{framebuffer:s,colorTexture:l,depthTexture:m,width:T,height:o}};var createRenderTarget=c;const t="attribute vec4 aVertexPosition; attribute vec4 aVertexColor; uniform mat4 uModelViewMatrix; uniform mat4 uProjectionMatrix; varying highp float vDepth; void main() { vec4 mvPosition = uModelViewMatrix * aVertexPosition; vDepth = -mvPosition.z; gl_Position = uProjectionMatrix * mvPosition; }",F=`
+`;
+
+let uploadDepthFrame = null;
+const stereogramState = {
+    patternSource: "texture",
+    depthSource: "image"
+};
+
+function init() {
+    const canvas = document.getElementById('autostereogram');
+    if (!(canvas instanceof HTMLCanvasElement)) return;
+    const gl = canvas.getContext('webgl');
+    if (!gl) return;
+
+    const patternImage = document.getElementById("pattern-image");
+    const depthImage = document.getElementById("depth-image");
+    const patternSourceSelect = document.getElementById("pattern-source");
+    const depthSourceSelect = document.getElementById("depth-source");
+
+    /**
+     * @param {number} type 
+     * @param {string} shaderSource 
+     */
+    function createShader(type, shaderSource) {
+        if (!gl) throw new Error("No GL");
+
+        const s = gl.createShader(type);
+        if (!s) throw new Error("No shader");
+        gl.shaderSource(s, shaderSource);
+        gl.compileShader(s);
+
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+            const msg = gl.getShaderInfoLog(s);
+            console.error(msg);
+            alert("Shader Error: " + msg);
+            throw new Error(msg || "Unknown error");
+        }
+
+        return s;
+    }
+
+    const program = gl.createProgram();
+    gl.attachShader(program, createShader(gl.VERTEX_SHADER, vertShader));
+    gl.attachShader(program, createShader(gl.FRAGMENT_SHADER, fragShader));
+    gl.linkProgram(program);
+    gl.useProgram(program);
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+    const posLoc = gl.getAttribLocation(program, "position");
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    const resLoc = gl.getUniformLocation(program, "iResolution");
+    gl.uniform2f(resLoc, canvas.width, canvas.height);
+    const frameSeedLoc = gl.getUniformLocation(program, "frameSeed");
+    const usePatternTextureLoc = gl.getUniformLocation(program, "usePatternTexture");
+    const useDepthImageLoc = gl.getUniformLocation(program, "useDepthImage");
+
+    let patternTexture = null;
+    let depthImageTexture = null;
+    let depthTexture = null;
+    let frameSeed = 0.0;
+
+    function createTexture(unit) {
+        const texture = gl.createTexture();
+        if (!texture) throw new Error("Unable to create texture");
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        return texture;
+    }
+
+    function uploadImageTexture(img, existingTexture, unit) {
+        if (!(img instanceof HTMLImageElement)) return null;
+        const texture = existingTexture || createTexture(unit);
+
+        const upload = function () {
+            gl.activeTexture(gl.TEXTURE0 + unit);
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            draw();
+        };
+
+        if (img.complete && img.naturalWidth > 0) {
+            upload();
+        } else {
+            img.addEventListener("load", upload, { once: true });
+        }
+
+        return texture;
+    }
+
+    function ensureDepthTexture() {
+        if (depthTexture) return depthTexture;
+        depthTexture = createTexture(1);
+        gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            canvas.width,
+            canvas.height,
+            0,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            null
+        );
+        return depthTexture;
+    }
+
+    uploadDepthFrame = function (pixels, width, height) {
+        ensureDepthTexture();
+        const flipped = new Uint8Array(pixels.length);
+        const rowSize = width * 4;
+        for (let y = 0; y < height; y++) {
+            const srcStart = y * rowSize;
+            const dstStart = (height - 1 - y) * rowSize;
+            flipped.set(pixels.subarray(srcStart, srcStart + rowSize), dstStart);
+        }
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, depthTexture);
+        gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            width,
+            height,
+            0,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            flipped
+        );
+        draw();
+    };
+
+    function loadTexture(img, index) {
+        return uploadImageTexture(img, null, index);
+    }
+
+    gl.uniform1i(gl.getUniformLocation(program, "patternTexture"), 0);
+    gl.uniform1i(gl.getUniformLocation(program, "depthBuffer"), 1);
+    gl.uniform1i(gl.getUniformLocation(program, "depthImage"), 2);
+
+    stereogramState.patternSource =
+        patternSourceSelect instanceof HTMLSelectElement && patternSourceSelect.value === "generated"
+            ? "generated"
+            : "texture";
+    stereogramState.depthSource =
+        depthSourceSelect instanceof HTMLSelectElement && depthSourceSelect.value === "generated"
+            ? "generated"
+            : "image";
+    gl.uniform1f(usePatternTextureLoc, stereogramState.patternSource === "texture" ? 1.0 : 0.0);
+    gl.uniform1f(useDepthImageLoc, stereogramState.depthSource === "image" ? 1.0 : 0.0);
+
+    patternTexture = loadTexture(patternImage, 0);
+    depthImageTexture = loadTexture(depthImage, 2);
+    ensureDepthTexture();
+
+    function syncModes() {
+        stereogramState.patternSource = patternSourceSelect instanceof HTMLSelectElement && patternSourceSelect.value === "generated"
+            ? "generated"
+            : "texture";
+        stereogramState.depthSource = depthSourceSelect instanceof HTMLSelectElement && depthSourceSelect.value === "generated"
+            ? "generated"
+            : "image";
+
+        gl.uniform1f(usePatternTextureLoc, stereogramState.patternSource === "texture" ? 1.0 : 0.0);
+        gl.uniform1f(useDepthImageLoc, stereogramState.depthSource === "image" ? 1.0 : 0.0);
+        draw();
+    }
+
+    if (patternSourceSelect instanceof HTMLSelectElement) {
+        patternSourceSelect.addEventListener("change", syncModes);
+    }
+    if (depthSourceSelect instanceof HTMLSelectElement) {
+        depthSourceSelect.addEventListener("change", syncModes);
+    }
+
+    function draw() {
+        if (!gl) return;
+        frameSeed += 1.0;
+        gl.uniform1f(frameSeedLoc, frameSeed);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    syncModes();
+
+}
+
+init();
+
+
+
+const canvas = document.getElementById("canvas");
+if (canvas instanceof HTMLCanvasElement) {
+    const vsSource =
+    "attribute vec4 aVertexPosition; attribute vec4 aVertexColor; uniform mat4 uModelViewMatrix; uniform mat4 uProjectionMatrix; varying highp float vDepth; void main() { vec4 mvPosition = uModelViewMatrix * aVertexPosition; vDepth = -mvPosition.z; gl_Position = uProjectionMatrix * mvPosition; }";
+    const fsSource = `
     precision mediump float;
     varying highp float vDepth;
     void main() {
@@ -76,4 +282,215 @@ void main() {
         float depth = 1.0 - smoothstep(2.0, 7.0, vDepth);
         gl_FragColor = vec4(vec3(depth), 1.0);
     }
-`,r=new Graphics3D(canvas),e=r.gl;r.setClearColor(0,0,0,1),e.getExtension("WEBGL_depth_texture")||console.warn("WEBGL_depth_texture is not available; framebuffer depth output may be limited."),r.clear(),r.loadShaders(t,F);const f={program:r.shaderProgram,attribLocations:{vertexPosition:e.getAttribLocation(r.shaderProgram,"aVertexPosition"),vertexColor:e.getAttribLocation(r.shaderProgram,"aVertexColor")},uniformLocations:{projectionMatrix:e.getUniformLocation(r.shaderProgram,"uProjectionMatrix"),modelViewMatrix:e.getUniformLocation(r.shaderProgram,"uModelViewMatrix")}},R=e.createBuffer();e.bindBuffer(e.ARRAY_BUFFER,R);const n=[-1,-1,1,1,-1,1,1,1,1,-1,1,1,-1,-1,-1,-1,1,-1,1,1,-1,1,-1,-1,-1,1,-1,-1,1,1,1,1,1,1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,-1,-1,1,1,-1,-1,1,1,-1,1,1,1,1,-1,1,-1,-1,-1,-1,-1,1,-1,1,1,-1,1,-1];e.bufferData(e.ARRAY_BUFFER,new Float32Array(n),e.STATIC_DRAW);const A=e.createBuffer();e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,A);const U=[0,1,2,0,2,3,4,5,6,4,6,7,8,9,10,8,10,11,12,13,14,12,14,15,16,17,18,16,18,19,20,21,22,20,22,23],p=[[1,1,1,1],[1,0,0,1],[0,1,0,1],[0,0,1,1],[1,1,0,1],[1,0,1,1]];let h=[];for(let T in p){const o=p[T];h=h.concat(o,o,o,o)}const g=e.createBuffer();e.bindBuffer(e.ARRAY_BUFFER,g),e.bufferData(e.ARRAY_BUFFER,new Float32Array(h),e.STATIC_DRAW);const _={position:R,indices:A,color:g};e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,_.indices),e.bufferData(e.ELEMENT_ARRAY_BUFFER,new Uint16Array(U),e.STATIC_DRAW),r.buffers=_;const v=canvas.getBoundingClientRect();r.resize(v.width,v.height),r.setRenderTarget(c(canvas.width,canvas.height)),r.startRendering(),console.log(r),window.onresize=function(T){const o=canvas.getBoundingClientRect();r.resize(o.width,o.height),r.setRenderTarget(c(canvas.width,canvas.height))}}
+`;
+
+    const graphics = new Graphics3D(canvas);
+    const gl = graphics.gl;
+    graphics.setClearColor(0, 0, 0, 1);
+
+    const depthTextureExt = gl.getExtension("WEBGL_depth_texture");
+    if (!depthTextureExt) {
+        console.warn("WEBGL_depth_texture is not available; framebuffer depth output may be limited.");
+    }
+
+    function createRenderTarget(width, height) {
+        const framebuffer = gl.createFramebuffer();
+        const colorTexture = gl.createTexture();
+        const depthTexture = gl.createTexture();
+
+        if (!framebuffer || !colorTexture || !depthTexture) {
+            throw new Error("Unable to create render target");
+        }
+
+        gl.bindTexture(gl.TEXTURE_2D, colorTexture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            width,
+            height,
+            0,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            null
+        );
+
+        gl.bindTexture(gl.TEXTURE_2D, depthTexture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.DEPTH_COMPONENT,
+            width,
+            height,
+            0,
+            gl.DEPTH_COMPONENT,
+            gl.UNSIGNED_INT,
+            null
+        );
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.framebufferTexture2D(
+            gl.FRAMEBUFFER,
+            gl.COLOR_ATTACHMENT0,
+            gl.TEXTURE_2D,
+            colorTexture,
+            0
+        );
+        gl.framebufferTexture2D(
+            gl.FRAMEBUFFER,
+            gl.DEPTH_ATTACHMENT,
+            gl.TEXTURE_2D,
+            depthTexture,
+            0
+        );
+
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+        if (status !== gl.FRAMEBUFFER_COMPLETE) {
+            throw new Error("Framebuffer is incomplete: " + status);
+        }
+
+        return {
+            framebuffer,
+            colorTexture,
+            depthTexture,
+            width,
+            height
+        };
+    }
+
+    graphics.clear();
+    graphics.loadShaders(vsSource, fsSource);
+
+    const programInfo = {
+    program: graphics.shaderProgram,
+    attribLocations: {
+        vertexPosition: gl.getAttribLocation(
+        graphics.shaderProgram,
+        "aVertexPosition"
+        ),
+        vertexColor: gl.getAttribLocation(graphics.shaderProgram, "aVertexColor")
+    },
+    uniformLocations: {
+        projectionMatrix: gl.getUniformLocation(
+        graphics.shaderProgram,
+        "uProjectionMatrix"
+        ),
+        modelViewMatrix: gl.getUniformLocation(
+        graphics.shaderProgram,
+        "uModelViewMatrix"
+        )
+    }
+    };
+
+    const positionBuffer = gl.createBuffer();
+
+    // Select the positionBuffer as the one to apply buffer
+    // operations to from here out.
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+
+    // Now create an array of positions for the square.
+    // const positions = [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, -1.0];y
+
+    const positions = [
+    // Front face
+    -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0, -1.0, 1.0, 1.0,
+
+    // Back face
+    -1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0,
+
+    // Top face
+    -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, -1.0,
+
+    // Bottom face
+    -1.0, -1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -1.0, 1.0, -1.0, -1.0, 1.0,
+
+    // Right face
+    1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0, -1.0, 1.0,
+
+    // Left face
+    -1.0, -1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0
+    ];
+
+    // Now pass the list of positions into WebGL to build the
+    // shape. We do this by creating a Float32Array from the
+    // JavaScript array, then use it to fill the current buffer.
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+    const indexBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+
+    // This array defines each face as two triangles, using the
+    // indices into the vertex array to specify each triangle's
+    // position.
+
+    // prettier-ignore
+    const indices = [
+    0, 1, 2, 0, 2, 3,    // front
+    4, 5, 6, 4, 6, 7,    // back
+    8, 9, 10, 8, 10, 11,   // top
+    12, 13, 14, 12, 14, 15,   // bottom
+    16, 17, 18, 16, 18, 19,   // right
+    20, 21, 22, 20, 22, 23   // left
+    ];
+
+    const faceColors = [
+    [1.0, 1.0, 1.0, 1.0], // Front face: white
+    [1.0, 0.0, 0.0, 1.0], // Back face: red
+    [0.0, 1.0, 0.0, 1.0], // Top face: green
+    [0.0, 0.0, 1.0, 1.0], // Bottom face: blue
+    [1.0, 1.0, 0.0, 1.0], // Right face: yellow
+    [1.0, 0.0, 1.0, 1.0] // Left face: purple
+    ];
+
+    // Convert the array of colors into a table for all the vertices.
+
+    let colors = [];
+
+    for (let cIndex in faceColors) {
+    // Repeat each color four times for the four vertices of the face
+    const c = faceColors[cIndex];
+    colors = colors.concat(c, c, c, c);
+    }
+
+    const colorBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colors), gl.STATIC_DRAW);
+
+    const buffers = {
+    position: positionBuffer,
+    indices: indexBuffer,
+    color: colorBuffer
+    };
+
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.indices);
+    gl.bufferData(
+    gl.ELEMENT_ARRAY_BUFFER,
+    new Uint16Array(indices),
+    gl.STATIC_DRAW
+    );
+
+    graphics.buffers = buffers;
+    const bounds = canvas.getBoundingClientRect();
+    graphics.resize(bounds.width, bounds.height);
+    graphics.setRenderTarget(createRenderTarget(canvas.width, canvas.height));
+    graphics.startRendering();
+
+    console.log(graphics);
+
+    window.onresize = function (ev) {
+    const bounds = canvas.getBoundingClientRect();
+    graphics.resize(bounds.width, bounds.height);
+    graphics.setRenderTarget(createRenderTarget(canvas.width, canvas.height));
+    };
+
+}

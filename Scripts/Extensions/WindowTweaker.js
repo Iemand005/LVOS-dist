@@ -1,1 +1,203 @@
-function WindowTweaker(e){if(!e.body)throw new Error("Dialog has no body, can't twaek it...");this.dialog=e,this.flipped=!1,this.flipper=null,this.front=null,this.back=null}WindowTweaker.prototype.syncFaces=function(){var e=this.flipper;e&&e.classList.toggle("flipped",this.flipped===!0)},WindowTweaker.prototype.flip=function(){var e=this.flipper;e&&(this.flipped=!this.flipped,this.syncFaces())},WindowTweaker.prototype.buildBackface=function(e){var i=this.dialog,s=this,a=window.os;e.innerHTML="";var f=document.createElement("h2");f.textContent="Window Tweaker",e.appendChild(f);var l=document.createElement("p");l.textContent="Configure this window's properties. Flip back with the title bar button.",e.appendChild(l);function w(){s.buildBackface(e)}function n(d,o,u){return{label:d,state:!!i[o],onInput:function(p){i[o]=p,u&&w()}}}function c(d,o,u,p,h,m,g){var y=Number(o());return{label:d,type:g||"number",min:p,max:h,step:m,value:isFinite(y)?y:0,onInput:function(v){typeof v!="number"||!isFinite(v)||u(v)}}}function t(d,o,u,p,h,m){return c(d,function(){return i[o]},function(g){i[o]=g},u,p,h,m)}function C(d,o){var u=i[o];return{label:d,type:"text",value:u==null?"":String(u),onInput:function(p){i[o]=String(p)}}}var r=a&&a.to?a.to(e):null;r&&(r.addHeader("State"),r.addList([n("Maximized","maximized"),n("Snapped","snapped"),n("Height snapped","heightSnapped"),n("Always on top (fixed)","fixed"),n("Resizable","resizable",!0),n("Scroll","scroll"),n("Use transform","useTransform"),n("Use scale","useScale"),{label:"Refresh values",onClick:w}]),r.addHeader("Size & position"),r.addList([t("X","x",0,void 0,1),t("Y","y",0,void 0,1),t("Width","width",0,void 0,1),t("Height","height",0,void 0,1),t("Min width","minWidth",0,void 0,1),t("Min height","minHeight",0,void 0,1),t("Max width","maxWidth",0,void 0,1),t("Max height","maxHeight",0,void 0,1)]),r.addHeader("Appearance"),r.addList([C("Title","title"),t("Opacity","opacity",0,1,.05,"range"),t("Border size","borderSize",0,64,1,"range")]),r.addHeader("Aspect / constraints"),r.addList([n("Constrain aspect ratio","constrainAspectRatio"),t("Aspect ratio","aspectRatioConstraint",0,5,.01,"range"),n("Constrain aspect inner (L)","constrainAspectRatioInner"),n("Constrain aspect on line","constrainAspectRatioLine")]),r.addHeader("Transform"),r.addList([c("Scale X",function(){return i._scaleX||1},function(d){i.setScale(d,i._scaleY||1,!0)},.1,3,.01,"range"),c("Scale Y",function(){return i._scaleY||1},function(d){i.setScale(i._scaleX||1,d,!0)},.1,3,.01,"range"),t("Rotation (deg)","rotation",-180,180,1,"range"),t("Skew (deg)","skew",-89,89,1,"range")]))},window.windowManager&&window.windowManager.registerExtension({id:"window-tweaker",name:"Window Tweaker",description:"Lets you override the constraints of Windows with rulesets. Similar to KWin advanced window settings!",stylesheet:"./Scripts/Extensions/styles/WindowTweaker.css",enabled:!0,onWindowLaunch:function(e){var i=e.titleBar,s=new WindowTweaker(e);if(i){var a=document.createElement("button");a.className="window-tweaker-button",a.type="button",a.title="Window Tweaker",a.setAttribute("aria-label","Window Tweaker"),a.innerHTML='<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94c0-.32-.02-.64-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.03.3-.05.62-.05.94s.02.64.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5z"/></svg>',a.onclick=function(){s.flip()};var f=i.getElementsByClassName("window-buttons")[0];f?f.insertBefore(a,f.firstChild):i.appendChild(a)}var l=e.body,w=e.content;if(l&&w){l.classList.add("window-tweaker-3d-body");var n=document.createElement("div");n.className="window-tweaker-flipper";var c=document.createElement("div");for(c.className="window-tweaker-front";l.firstChild;)c.appendChild(l.firstChild);var t=document.createElement("section");t.className="window-tweaker-back",n.appendChild(c),n.appendChild(t),l.appendChild(n),s.flipper=n,s.front=c,s.back=t,s.syncFaces(),s.buildBackface(t)}}});
+
+/** @param {Dialog} dialog */
+function WindowTweaker(dialog) {
+	if (!dialog.body) throw new Error("Dialog has no body, can't twaek it...");
+	this.dialog = dialog;
+	this.flipped = false;
+	/** @type {HTMLElement|null} */
+	this.flipper = null;
+	/** @type {HTMLElement|null} */
+	this.front = null;
+	/** @type {HTMLElement|null} */
+	this.back = null;
+};
+
+WindowTweaker.prototype.syncFaces = function() {
+	var flipper = this.flipper;
+	if (flipper) flipper.classList.toggle("flipped", this.flipped === true);
+};
+
+WindowTweaker.prototype.flip = function() {
+	var flipper = this.flipper;
+	if (!flipper) return;
+	this.flipped = !this.flipped;
+	this.syncFaces();
+};
+
+/** @param {HTMLElement} back */
+WindowTweaker.prototype.buildBackface = function(back) {
+	var dialog = this.dialog;
+	var self = this;
+	var os = window.os;
+
+	back.innerHTML = "";
+
+	var title = document.createElement("h2");
+	title.textContent = "Window Tweaker";
+	back.appendChild(title);
+
+	var hint = document.createElement("p");
+	hint.textContent = "Configure this window's properties. Flip back with the title bar button.";
+	back.appendChild(hint);
+
+	function refresh() { self.buildBackface(back); }
+
+	/** @param {string} label @param {string} prop @param {boolean} [rebuild] */
+	function boolItem(label, prop, rebuild) {
+		return {
+			label: label,
+			state: !!dialog[prop],
+			onInput: function(enabled) {
+				dialog[prop] = enabled;
+				if (rebuild) refresh();
+			}
+		};
+	}
+
+	/** @param {string} label @param {()=>number} get @param {(v:number)=>void} set @param {number} [min] @param {number} [max] @param {number} [step] @param {"number"|"range"} [type] */
+	function numItem(label, get, set, min, max, step, type) {
+		var value = Number(get());
+		return {
+			label: label,
+			type: type || "number",
+			min: min,
+			max: max,
+			step: step,
+			value: isFinite(value) ? value : 0,
+			onInput: function(v) {
+				if (typeof v !== "number" || !isFinite(v)) return;
+				set(v);
+			}
+		};
+	}
+
+	/** @param {string} label @param {string} prop @param {number} [min] @param {number} [max] @param {number} [step] @param {"number"|"range"} [type] */
+	function propNum(label, prop, min, max, step, type) {
+		return numItem(label, function() { return dialog[prop]; }, function(v) { dialog[prop] = v; }, min, max, step, type);
+	}
+
+	/** @param {string} label @param {string} prop */
+	function textItem(label, prop) {
+		var value = dialog[prop];
+		return {
+			label: label,
+			type: "text",
+			value: value == null ? "" : String(value),
+			onInput: function(v) { dialog[prop] = String(v); }
+		};
+	}
+
+	var builder = os && os.to ? os.to(back) : null;
+	if (!builder) return;
+
+	builder.addHeader("State");
+	builder.addList([
+		boolItem("Maximized", "maximized"),
+		boolItem("Snapped", "snapped"),
+		boolItem("Height snapped", "heightSnapped"),
+		boolItem("Always on top (fixed)", "fixed"),
+		boolItem("Resizable", "resizable", true),
+		boolItem("Scroll", "scroll"),
+		boolItem("Use transform", "useTransform"),
+		boolItem("Use scale", "useScale"),
+		{ label: "Refresh values", onClick: refresh }
+	]);
+
+	builder.addHeader("Size & position");
+	builder.addList([
+		propNum("X", "x", 0, undefined, 1),
+		propNum("Y", "y", 0, undefined, 1),
+		propNum("Width", "width", 0, undefined, 1),
+		propNum("Height", "height", 0, undefined, 1),
+		propNum("Min width", "minWidth", 0, undefined, 1),
+		propNum("Min height", "minHeight", 0, undefined, 1),
+		propNum("Max width", "maxWidth", 0, undefined, 1),
+		propNum("Max height", "maxHeight", 0, undefined, 1)
+	]);
+
+	builder.addHeader("Appearance");
+	builder.addList([
+		textItem("Title", "title"),
+		propNum("Opacity", "opacity", 0, 1, 0.05, "range"),
+		propNum("Border size", "borderSize", 0, 64, 1, "range")
+	]);
+
+	builder.addHeader("Aspect / constraints");
+	builder.addList([
+		boolItem("Constrain aspect ratio", "constrainAspectRatio"),
+		propNum("Aspect ratio", "aspectRatioConstraint", 0, 5, 0.01, "range"),
+		boolItem("Constrain aspect inner (L)", "constrainAspectRatioInner"),
+		boolItem("Constrain aspect on line", "constrainAspectRatioLine")
+	]);
+
+	builder.addHeader("Transform");
+	builder.addList([
+		numItem("Scale X", function() { return dialog._scaleX || 1; }, function(v) { dialog.setScale(v, dialog._scaleY || 1, true); }, 0.1, 3, 0.01, "range"),
+		numItem("Scale Y", function() { return dialog._scaleY || 1; }, function(v) { dialog.setScale(dialog._scaleX || 1, v, true); }, 0.1, 3, 0.01, "range"),
+		propNum("Rotation (deg)", "rotation", -180, 180, 1, "range"),
+		propNum("Skew (deg)", "skew", -89, 89, 1, "range")
+	]);
+};
+
+// so I want this etensio to like flip windows or something if you do something like a shift click or something and then  you can set them on the back and it uses the OS UI builder classes to build a UI for the tweeaking. But also would ne nice to have an app like KWWin has to set rules for all windows?
+if (window.windowManager) window.windowManager.registerExtension({
+	id: "window-tweaker",
+	name: "Window Tweaker",
+	description: "Lets you override the constraints of Windows with rulesets. Similar to KWin advanced window settings!",
+	stylesheet: "./Scripts/Extensions/styles/WindowTweaker.css",
+	enabled: true,
+	onWindowLaunch: function(dialog) {
+		var tb = dialog.titleBar;
+		var windowTweaker = new WindowTweaker(dialog);
+		if (tb) {
+			var btn = document.createElement("button");
+			btn.className = "window-tweaker-button";
+			btn.type = "button";
+			btn.title = "Window Tweaker";
+			btn.setAttribute("aria-label", "Window Tweaker");
+			btn.innerHTML = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
+				+ '<path fill="currentColor" d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94c0-.32-.02-.64-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.03.3-.05.62-.05.94s.02.64.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5z"/>'
+				+ '</svg>';
+			btn.onclick = function() {
+				windowTweaker.flip();
+			};
+			var buttons = tb.getElementsByClassName("window-buttons")[0];
+			if (buttons) {
+				buttons.insertBefore(btn, buttons.firstChild);
+			} else {
+				tb.appendChild(btn);
+			}
+		}
+		// UIB
+		var body = dialog.body;
+		var content = dialog.content;
+		if (body && content) {
+			// 3D container: perspective lives on the parent of the rotated element.
+			body.classList.add("window-tweaker-3d-body");
+
+			// Flipper is the single element that rotates (matches the working pattern).
+			var flipper = document.createElement("div");
+			flipper.className = "window-tweaker-flipper";
+
+			// Front face: holds the window's real content. Kept in-flow so the
+			// flipper/body retains its size.
+			var front = document.createElement("div");
+			front.className = "window-tweaker-front";
+			while (body.firstChild) front.appendChild(body.firstChild);
+
+			// Back face: pre-rotated so it faces backward; visible when flipper flips.
+			var back = document.createElement("section");
+			back.className = "window-tweaker-back";
+
+			flipper.appendChild(front);
+			flipper.appendChild(back);
+			body.appendChild(flipper);
+
+			windowTweaker.flipper = flipper;
+			windowTweaker.front = front;
+			windowTweaker.back = back;
+			windowTweaker.syncFaces();
+			windowTweaker.buildBackface(back);
+		}
+	},
+});

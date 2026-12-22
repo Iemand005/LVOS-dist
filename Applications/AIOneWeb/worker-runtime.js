@@ -1,1 +1,356 @@
-if(self.name?.startsWith("em-pthread"))importScripts(new URL("./build/Release-mt/AIOneWebMT.js",self.location.href).href);else{let y=function(e){return new URL(e?"./build/Release-mt/AIOneWebMT.js":"./build/Release/AIOneWeb.js",h).href},S=function(e){return w?new URL(w,h).href:new URL(e,u).href},T=function(e){e.onmessage=({data:o})=>{const r={};o.args?.stream&&(r.onToken=(s,n)=>e.postMessage({id:o.id,token:s,thinking:n})),o.args?.thinkingState&&(r.onThinkingChange=s=>e.postMessage({id:o.id,thinkingChange:s})),o.args?.promptProgress&&(r.onPromptProgress=s=>e.postMessage({id:o.id,promptProgress:s})),o.args?.generationStart&&(r.onGenerationStart=()=>e.postMessage({id:o.id,generationStart:!0})),o.args?.progress&&(r.onProgress=s=>e.postMessage({id:o.id,progress:s})),o.args?.progress&&(r.onTtsProgress=s=>e.postMessage({id:o.id,ttsProgress:s}));const l=E.then(()=>U(o.method,o.args??{},{...r,synthesisStartedAt:o.method==="ttsSynthesize"?performance.now():void 0}));E=l.catch(()=>{}),l.then(s=>e.postMessage({id:o.id,result:s}),s=>e.postMessage({id:o.id,error:s?.message??String(s)}))},e.start?.(),e.postMessage({type:"ready"})};var getRuntimeUrl=y,locateFile=S,handleConnection=T;self.addEventListener("securitypolicyviolation",e=>{console.error("CSP BLOCKED:",e.violatedDirective,e.blockedURI)}),console.log("Worker runtime loaded");let p,i,d,L,g,t,E=Promise.resolve();const h=new URL(self.location.href),f=h.searchParams,M=f.get("runtime"),w=f.get("wasm"),k=f.get("workerType")??"shared",b=typeof Module<"u";let P=f.get("threads")==="1"&&typeof SharedArrayBuffer<"u",u=M?new URL(M,h).href:y(P);if(!b)try{importScripts(u)}catch(e){if(P&&!M)console.warn("Threaded runtime failed; falling back:",e),P=!1,u=y(!1),importScripts(u);else throw e}async function R(e,o){if(i)throw new Error("A model is already loaded");if(p&&L!==e.name)throw new Error("This runtime is already initialized with another model file");if(!d&&!p){d=(async()=>{const r={workerFiles:[e]};(w||!b)&&(r.locateFile=S),p=await Module(r),L=e.name,i=new p.ModelSession})();try{await d}catch(r){throw d=void 0,p=void 0,r}}else d&&await d;await i.loadModel("/models/"+e.name,o??void 0)}async function A(e,o,r){if(t)throw new Error("A TTS model is already loaded");const l=performance.now(),s=(n,c=null,m={})=>{const a=((performance.now()-l)/1e3).toFixed(1);console.info(`[AIOne TTS] ${n}`,{elapsedSeconds:a,progress:c,...m}),r?.({stage:n,progress:c,elapsedSeconds:a,...m})};s("initializing-runtime",null,{model:e[0].name,modelBytes:e[0].size,mmproj:e[1].name,mmprojBytes:e[1].size});try{if(!g){const a={workerFiles:e};(w||!b)&&(a.locateFile=S),g=await Module(a),t=new g.TtsModel}s("loading-model",0);const n="/models/"+e[0].name,c="/models/"+e[1].name,m={backbone:-1,mmproj:-1};if(!await t.loadModel(n,c,o??{},(a,I)=>{const v=Math.floor(I*100);v!==m[a]&&(m[a]=v,a==="backbone-ready"?s("backbone-ready",100):a==="mmproj-ready"?s("mmproj-ready",100):s(a==="backbone"?"loading-backbone":"loading-mmproj",v))}))throw new Error(t.lastError()||"Failed to load TTS model");s("loaded",100)}catch(n){throw console.error("[AIOne TTS] Model load failed",n),t?.delete(),t=void 0,g=void 0,n}}async function U(e,o,r){switch(e){case"loadModel":return R(o.file,r.onProgress);case"ttsLoadModel":return A(o.files,o.options,r.onTtsProgress);case"ttsSynthesize":{if(!t?.isLoaded())throw new Error("No TTS model is loaded");console.info("[AIOne TTS] Starting synthesis",{promptLength:o.prompt.length,options:o.options??{}}),r.onTtsProgress?.({stage:"processing-prompt",progress:null,elapsedSeconds:"0.0"});const l=r.onTtsProgress?(n,c)=>r.onTtsProgress({stage:n,progress:c,elapsedSeconds:r.synthesisStartedAt?((performance.now()-r.synthesisStartedAt)/1e3).toFixed(1):void 0}):void 0,s=await t.synthesize(o.prompt,o.options??{},l);if(console.info("[AIOne TTS] Synthesis complete",{samples:s.samples,sampleRate:s.sampleRate,stats:s.stats}),!s.ok)throw new Error(s.error||t.lastError()||"Failed to synthesize speech");return s}case"ttsUnloadModel":t&&(t.unloadModel(),t.delete(),t=void 0);return;case"ttsVoices":return t?.isLoaded()?t.voicesJson():"[]";case"ttsIsLoaded":return!!t?.isLoaded();case"generate":if(!i?.isLoaded())throw new Error("No model is loaded");return i.generate(o.prompt,o.maxTokens??512,{onTokenReasoning:r.onToken,onInputEval:r.onPromptProgress,onGenerationStart:r.onGenerationStart,onThinkStateChange:r.onThinkingChange});case"unloadModel":i?.isLoaded()&&await i.unloadModel();return;default:throw new Error(`Unknown method: ${e}`)}}if(k==="shared")self.onconnect=e=>{T(e.ports[0])};else if(k==="dedicated")T(self);else throw new Error(`Unsupported worker type: ${k}`)}
+if (self.name?.startsWith("em-pthread")) {
+    // Pthread worker: do nothing but load the Emscripten glue.
+    importScripts(new URL("./build/Release-mt/AIOneWebMT.js", self.location.href).href);
+} else {
+    self.addEventListener("securitypolicyviolation", e => {
+        console.error("CSP BLOCKED:", e.violatedDirective, e.blockedURI);
+    });
+
+    console.log("Worker runtime loaded");
+
+    let module;
+    let session;
+    let initializing;
+    let mountedFile;
+    let ttsModule;
+    let tts;
+
+    let operationQueue = Promise.resolve();
+
+    const WORKER_URL = new URL(self.location.href);
+    const SEARCH_PARAMS = WORKER_URL.searchParams;
+
+    const RUNTIME_OVERRIDE = SEARCH_PARAMS.get("runtime");
+    const WASM_OVERRIDE = SEARCH_PARAMS.get("wasm");
+    const WORKER_TYPE = SEARCH_PARAMS.get("workerType") ?? "shared";
+
+    const HAS_EXTERNAL_RUNTIME = typeof Module !== "undefined";
+
+    function getRuntimeUrl(threaded) {
+        return new URL(
+            threaded
+                ? "./build/Release-mt/AIOneWebMT.js"
+                : "./build/Release/AIOneWeb.js",
+            WORKER_URL
+        ).href;
+    }
+
+    let threaded =
+        SEARCH_PARAMS.get("threads") === "1" &&
+        typeof SharedArrayBuffer !== "undefined";
+
+    let runtimeUrl = RUNTIME_OVERRIDE
+        ? new URL(RUNTIME_OVERRIDE, WORKER_URL).href
+        : getRuntimeUrl(threaded);
+
+    if (!HAS_EXTERNAL_RUNTIME) {
+        try {
+            importScripts(runtimeUrl);
+        } catch (error) {
+            if (threaded && !RUNTIME_OVERRIDE) {
+                console.warn("Threaded runtime failed; falling back:", error);
+
+                threaded = false;
+                runtimeUrl = getRuntimeUrl(false);
+                importScripts(runtimeUrl);
+            } else {
+                throw error;
+            }
+        }
+    }
+
+    function locateFile(path) {
+        if (WASM_OVERRIDE) {
+            return new URL(WASM_OVERRIDE, WORKER_URL).href;
+        }
+
+        return new URL(path, runtimeUrl).href;
+    }
+
+    async function initialize(file, onProgress) {
+        if (session) {
+            throw new Error("A model is already loaded");
+        }
+
+        if (module && mountedFile !== file.name) {
+            throw new Error(
+                "This runtime is already initialized with another model file"
+            );
+        }
+
+        if (!initializing && !module) {
+            initializing = (async () => {
+                const moduleOptions = {
+                    workerFiles: [file]
+                };
+
+                if (WASM_OVERRIDE || !HAS_EXTERNAL_RUNTIME) {
+                    moduleOptions.locateFile = locateFile;
+                }
+
+                module = await Module(moduleOptions);
+
+                mountedFile = file.name;
+                session = new module.ModelSession();
+            })();
+
+            try {
+                await initializing;
+            } catch (error) {
+                initializing = undefined;
+                module = undefined;
+                throw error;
+            }
+        } else if (initializing) {
+            await initializing;
+        }
+
+        await session.loadModel(
+            "/models/" + file.name,
+            onProgress ?? undefined
+        );
+    }
+
+    async function initializeTts(files, options, onProgress) {
+        if (tts) {
+            throw new Error("A TTS model is already loaded");
+        }
+
+        const startedAt = performance.now();
+        const reportProgress = (stage, progress = null, details = {}) => {
+            const elapsedSeconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+            console.info(`[AIOne TTS] ${stage}`, {
+                elapsedSeconds,
+                progress,
+                ...details
+            });
+            onProgress?.({ stage, progress, elapsedSeconds, ...details });
+        };
+
+        reportProgress("initializing-runtime", null, {
+            model: files[0].name,
+            modelBytes: files[0].size,
+            mmproj: files[1].name,
+            mmprojBytes: files[1].size
+        });
+
+        try {
+            if (!ttsModule) {
+                const moduleOptions = {
+                    workerFiles: files
+                };
+
+                if (WASM_OVERRIDE || !HAS_EXTERNAL_RUNTIME) {
+                    moduleOptions.locateFile = locateFile;
+                }
+
+                ttsModule = await Module(moduleOptions);
+                tts = new ttsModule.TtsModel();
+            }
+
+            reportProgress("loading-model", 0);
+            const modelPath = "/models/" + files[0].name;
+            const mmprojPath = "/models/" + files[1].name;
+            const lastReportedPercent = { backbone: -1, mmproj: -1 };
+            const loaded = await tts.loadModel(
+                modelPath,
+                mmprojPath,
+                options ?? {},
+                (stage, progress) => {
+                    const percent = Math.floor(progress * 100);
+                    if (percent === lastReportedPercent[stage]) return;
+                    lastReportedPercent[stage] = percent;
+                    if (stage === "backbone-ready") {
+                        reportProgress("backbone-ready", 100);
+                    } else if (stage === "mmproj-ready") {
+                        reportProgress("mmproj-ready", 100);
+                    } else {
+                        reportProgress(
+                            stage === "backbone" ? "loading-backbone" : "loading-mmproj",
+                            percent
+                        );
+                    }
+                }
+            );
+            if (!loaded) {
+                throw new Error(tts.lastError() || "Failed to load TTS model");
+            }
+            reportProgress("loaded", 100);
+        } catch (error) {
+            console.error("[AIOne TTS] Model load failed", error);
+            tts?.delete();
+            tts = undefined;
+            ttsModule = undefined;
+            throw error;
+        }
+    }
+
+    async function invoke(method, args, callbacks) {
+        switch (method) {
+            case "loadModel":
+                return initialize(args.file, callbacks.onProgress);
+
+            case "ttsLoadModel":
+                return initializeTts(args.files, args.options, callbacks.onTtsProgress);
+
+            case "ttsSynthesize": {
+                if (!tts?.isLoaded()) {
+                    throw new Error("No TTS model is loaded");
+                }
+
+                console.info("[AIOne TTS] Starting synthesis", {
+                    promptLength: args.prompt.length,
+                    options: args.options ?? {}
+                });
+                callbacks.onTtsProgress?.({
+                    stage: "processing-prompt",
+                    progress: null,
+                    elapsedSeconds: "0.0"
+                });
+                const onProgress = callbacks.onTtsProgress
+                    ? (stage, progress) => callbacks.onTtsProgress({
+                        stage,
+                        progress,
+                        elapsedSeconds: callbacks.synthesisStartedAt
+                            ? ((performance.now() - callbacks.synthesisStartedAt) / 1000).toFixed(1)
+                            : undefined
+                    })
+                    : undefined;
+                const result = await tts.synthesize(args.prompt, args.options ?? {}, onProgress);
+                console.info("[AIOne TTS] Synthesis complete", {
+                    samples: result.samples,
+                    sampleRate: result.sampleRate,
+                    stats: result.stats
+                });
+                if (!result.ok) {
+                    throw new Error(result.error || tts.lastError() || "Failed to synthesize speech");
+                }
+
+                return result;
+            }
+
+            case "ttsUnloadModel":
+                if (tts) {
+                    tts.unloadModel();
+                    tts.delete();
+                    tts = undefined;
+                }
+                return;
+
+            case "ttsVoices": {
+                if (!tts?.isLoaded()) return "[]";
+                return tts.voicesJson();
+            }
+
+            case "ttsIsLoaded":
+                return Boolean(tts?.isLoaded());
+
+            case "generate":
+                if (!session?.isLoaded()) {
+                    throw new Error("No model is loaded");
+                }
+
+                return session.generate(
+                    args.prompt,
+                    args.maxTokens ?? 512,
+                    {
+                        onTokenReasoning: callbacks.onToken,
+                        onInputEval: callbacks.onPromptProgress,
+                        onGenerationStart: callbacks.onGenerationStart,
+                        onThinkStateChange: callbacks.onThinkingChange
+                    }
+                );
+
+            case "unloadModel":
+                if (session?.isLoaded()) {
+                    await session.unloadModel();
+                }
+                return;
+
+            default:
+                throw new Error(`Unknown method: ${method}`);
+        }
+    }
+
+    function handleConnection(port) {
+        port.onmessage = ({ data }) => {
+            const callbacks = {};
+
+            if (data.args?.stream) {
+                callbacks.onToken = (token, thinking) => port.postMessage({
+                    id: data.id,
+                    token,
+                    thinking
+                });
+            }
+
+            if (data.args?.thinkingState) {
+                callbacks.onThinkingChange = thinking => port.postMessage({
+                    id: data.id,
+                    thinkingChange: thinking
+                });
+            }
+
+            if (data.args?.promptProgress) {
+                callbacks.onPromptProgress = progress => port.postMessage({
+                    id: data.id,
+                    promptProgress: progress
+                });
+            }
+
+            if (data.args?.generationStart) {
+                callbacks.onGenerationStart = () => port.postMessage({
+                    id: data.id,
+                    generationStart: true
+                });
+            }
+
+            if (data.args?.progress) {
+                callbacks.onProgress = progress => port.postMessage({
+                    id: data.id,
+                    progress
+                });
+            }
+
+            if (data.args?.progress) {
+                callbacks.onTtsProgress = progress => port.postMessage({
+                    id: data.id,
+                    ttsProgress: progress
+                });
+            }
+
+            const execute = operationQueue.then(() =>
+                invoke(data.method, data.args ?? {}, {
+                    ...callbacks,
+                    synthesisStartedAt: data.method === "ttsSynthesize" ? performance.now() : undefined
+                })
+            );
+
+            operationQueue = execute.catch(() => {});
+
+            execute.then(
+                result => port.postMessage({
+                    id: data.id,
+                    result
+                }),
+                error => port.postMessage({
+                    id: data.id,
+                    error: error?.message ?? String(error)
+                })
+            );
+        };
+
+        port.start?.();
+        port.postMessage({ type: "ready" });
+    }
+
+    if (WORKER_TYPE === "shared") {
+        self.onconnect = event => {
+            handleConnection(event.ports[0]);
+        };
+    } else if (WORKER_TYPE === "dedicated") {
+        handleConnection(self);
+    } else {
+        throw new Error(`Unsupported worker type: ${WORKER_TYPE}`);
+    }
+}

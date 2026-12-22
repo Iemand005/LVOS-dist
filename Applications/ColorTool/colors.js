@@ -1,1 +1,32 @@
-"use strict";function normalizeHex(t){var e=t.trim().replace(/^#?/,"#");return/^#[0-9a-f]{3}$/i.test(e)&&(e="#"+e[1]+e[1]+e[2]+e[2]+e[3]+e[3]),/^#[0-9a-f]{6}$/i.test(e)?e:null}function load(){var t=document.getElementById("preview"),e=document.getElementById("hex");if(!t||!e)return;function n(){var r=normalizeHex(e.value);r&&(t.style.backgroundColor=r)}e.addEventListener("input",n,!1),e.addEventListener("change",n,!1),n()}window.addEventListener("load",load,!1);
+'use strict';
+
+/**
+ * Normalizes a hex colour string to a 7 character #rrggbb value.
+ * Shorthand (#abc) is expanded to its long form.
+ * @param {string} value
+ * @returns {string | null} the normalized colour or null when invalid
+ */
+function normalizeHex(value) {
+	var hex = value.trim().replace(/^#?/, "#");
+	if (/^#[0-9a-f]{3}$/i.test(hex))
+		hex = "#" + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+	return /^#[0-9a-f]{6}$/i.test(hex) ? hex : null;
+}
+
+function load() {
+	var preview = document.getElementById("preview");
+	var input = document.getElementById("hex");
+	if (!preview || !input) return;
+
+	function apply() {
+		var hex = normalizeHex(input.value);
+		if (!hex) return;
+		preview.style.backgroundColor = hex;
+	}
+
+	input.addEventListener("input", apply, false);
+	input.addEventListener("change", apply, false);
+	apply();
+}
+
+window.addEventListener("load", load, false);

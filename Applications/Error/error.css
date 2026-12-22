@@ -1,1 +1,4 @@
-#code,#errormessage{display:inline}
+
+#code, #errormessage{
+    display: inline;
+}

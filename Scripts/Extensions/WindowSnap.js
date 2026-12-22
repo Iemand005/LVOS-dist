@@ -1,1 +1,329 @@
-(function(){var w=window.windowManager;if(!w||typeof w.registerExtension!="function")return;function r(){this.element=document.createElement("div"),this.element.id="window-snap",this._snapped="",this._section=null,this.followOrigin=null,this.following=!1,this.transform=new Transformable(this.element),!(document.documentMode&&document.documentMode<9)&&this.element.classList.add("hidden")}Object.defineProperty(r.prototype,"hidden",{get:function(){return this.element.classList.contains("hidden")},set:function(e){e?this.element.classList.add("hidden"):this.element.classList.remove("hidden")}}),r.margin=15,r.prototype.init=function(){var e=windowManager&&windowManager.getSnapContainer()||document.getElementById("window-section")||document.getElementById("desktop")||document.body;this._section=e,e.insertBefore(this.element,e.firstChild)},r.prototype.attachTo=function(e){var t=windowManager.getSnapContainer(e);t&&(this._section=t,(this.element.parentNode!==t||t.firstChild!==this.element)&&t.insertBefore(this.element,t.firstChild))},r._sides=[{top:!0,right:!0,bottom:!0,left:!0},{top:!0,right:!1,bottom:!1,left:!1},{top:!1,right:!0,bottom:!1,left:!1},{top:!1,right:!1,bottom:!0,left:!1},{top:!1,right:!1,bottom:!1,left:!0},{top:!0,right:!1,bottom:!1,left:!0},{top:!0,right:!0,bottom:!1,left:!1},{top:!1,right:!0,bottom:!0,left:!1},{top:!1,right:!1,bottom:!0,left:!0}],r.prototype.moveToDialog=function(e,t,n,a,f,p){t=t||0;var s=this.element;this.following=!1,this.followOrigin=null;var m=this.hidden;this.attachTo(e);var h=!t;p||(this._snapped=""),n||(t=0);var l=r._sides[n||0]||r._sides[0];if(l){var d=e.top-(l.top?t:0),o=e.left-(l.left?t:0),v=e.right-(l.right?t:0),y=e.bottom-(l.bottom?t:0);s.style.zIndex=e.z.toString(),f&&!n&&e.setDragScale(.9);var c=this.transform&&this.transform._transform?this.transform._transform:{},H=c.x||0,_=c.y||0;s.style.transition="none";var g=getComputedStyle(s),W=parseFloat(g.top)||0,F=parseFloat(g.right)||0,I=parseFloat(g.bottom)||0,M=parseFloat(g.left)||0;Helpers.insetElement(s,W+_,M+H,F-H,I-_),this.transform.move(0,0),s.offsetWidth,s.style.transition="";var x=this,S=function(){Helpers.insetElement(x.element,d,o,v,y)};if(a){m&&Helpers.insetElement(s,e.top,e.left,e.right,e.bottom),S(),this.hidden=h,s.style.transition="",s.classList.remove("animating","animating-inset","animating-transform");return}m&&Helpers.insetElement(s,e.top,e.left,e.right,e.bottom),Helpers.animateElement(s,S,function(b){return b==="transform"||b==="translate"||b==="scale"},function(){s.style.transition=""},x,500,!0),this.hidden=h}},r.prototype.setInset=function(e){Helpers.insetElement(this.element,e)},r.prototype.areaWidth=function(){var e=this._section||windowManager&&windowManager.getSnapContainer()||document.getElementById("window-section");return e?e.clientWidth:Helpers.getViewportWidth()},r.prototype.setHalfInset=function(e){var t=Math.round(this.areaWidth()/2),n=r.margin;Helpers.insetElement(this.element,n,e==="left"?n:t+n,e==="left"?t+n:n,n)},r.prototype.setHeightInset=function(e){var t=r.margin;Helpers.insetElement(this.element,t,Math.max(t,e.x-t),Math.max(t,this.areaWidth()-e.x-e.width-t),t)},r.prototype.snap=function(e,t){if(e!==this._snapped){this._snapped=e,this.attachTo(t),this.element.classList.remove("animating-inset","animating-transform"),this.following=!1,this.followOrigin=null;var n=this.element,a=this.transform&&this.transform._transform?this.transform._transform:{},f=a.x||0,p=a.y||0;n.style.transition="none";var s=getComputedStyle(n),m=parseFloat(s.top)||0,h=parseFloat(s.right)||0,l=parseFloat(s.bottom)||0,d=parseFloat(s.left)||0;Helpers.insetElement(n,m+p,d+f,h-f,l-p),this.transform.move(0,0),n.offsetWidth,n.style.transition="",t&&this.hidden&&(this.element.classList.remove("animating","animating-inset","animating-transform"),this.moveToDialog(t,0,void 0,!0,!1,!0),this.element.offsetWidth),this.hidden=!1,this.element.style.zIndex=t.z.toString(),n.classList.add("animating-inset"),Helpers.animateElement(this.element,function(){switch(e){case"maximize":this.setInset(r.margin);break;case"left":case"right":this.setHalfInset(e);break;case"height":this.setHeightInset(t);break}},void 0,function(){n.style.transition=""},this,500)}},r.prototype.hideBehind=function(e,t){if(t||e.setDragScale(1),!this.hidden){this._snapped="";var n=this.element;n.classList.remove("animating","animating-inset","animating-transform");var a=this.transform._transform,f=a.x||0,p=a.y||0;if(f||p){n.style.transition="none";var s=n.style.inset,m=0,h=0,l=0,d=0;if(s){var o=s.trim().split(/\s+/).map(function(c){return parseFloat(c)||0});o.length===1?m=h=l=d=o[0]||0:o.length===2?(m=l=o[0]||0,d=h=o[1]||0):o.length===3?(m=o[0]||0,d=h=o[1]||0,l=o[2]||0):(m=o[0]||0,h=o[1]||0,l=o[2]||0,d=o[3]||0)}else{var v=getComputedStyle(n);m=parseFloat(v.top)||0,h=parseFloat(v.right)||0,l=parseFloat(v.bottom)||0,d=parseFloat(v.left)||0}Helpers.insetElement(n,m+p,d+f,h-f,l-p),this.transform.move(0,0),n.offsetWidth}n.classList.add("animating-inset"),Helpers.animateElement(n,function(){Helpers.insetElement(n,e.top,e.left,e.right,e.bottom)},"top",function(){Helpers.animateElement(n,function(){n.classList.add("hidden")})});var y={left:e.left,top:e.top};this.followOrigin=y,this.following=!0,this.transform.move(0,0)}},r.prototype.fadeOut=function(){this._snapped="",this.following=!1,this.followOrigin=null;var e=this.element;e.classList.remove("animating","animating-inset","animating-transform"),e.style.transition="",this.hidden=!0};var i=null;function u(){return i||(i=new r),i.element.parentNode||i.init(),E.instance=i,i}var E={id:"window-snap",name:"Window Snap Indicator",description:"Shows the snap preview overlay while dragging windows.",enabled:!0,settings:{},stylesheet:"./Scripts/Extensions/styles/WindowSnap.css",instance:null,onEnable:function(){u()},onDisable:function(){i&&i.element&&i.element.parentNode&&i.element.parentNode.removeChild(i.element),i&&(i._snapped="",i.following=!1,i.followOrigin=null,i.hidden=!0,i.transform&&typeof i.transform.move=="function"&&i.transform.move(0,0),i.element.className="hidden",i.element.style.cssText="")},onWindowDragStart:function(e,t,n){var a=u();a.moveToDialog(e,0,t,!0,n),a.hidden=!1},onWindowResizeDragStart:function(e,t,n){var a=u();a.moveToDialog(e,20,t,!1,n)},onWindowSnapZoneChange:function(e,t,n,a){var f=u();t?(n&&f.hideBehind(e,!!a),f.snap(t,e)):f.hideBehind(e,!!a)},onWindowDragMove:function(e,t){var n=u();if(!t.snapZone&&t.isTouch&&!n.following&&n.moveToDialog(e,20,t.direction,!1,!0),n.following){var a=n.followOrigin;a&&n.transform.move(e.left-a.left,e.top-a.top)}},onWindowDragEnd:function(e,t){var n=u();t.releasedInSnapZone?n.fadeOut():(t.isTouch||!e.maximized)&&n.hideBehind(e)}};window.windowManager&&w.registerExtension(E)})();
+(function() {
+	var wm = window.windowManager;
+	if (!wm || typeof wm.registerExtension !== "function") return;
+
+	function WindowSnap() {
+		this.element = document.createElement("div");
+		this.element.id = "window-snap";
+		this._snapped = "";
+		/** @type {HTMLElement | null} */
+		this._section = null;
+		this.followOrigin = null;
+		this.following = false;
+		this.transform = new Transformable(this.element);
+		if (document.documentMode && document.documentMode < 9) return;
+		this.element.classList.add("hidden");
+	}
+
+	Object.defineProperty(WindowSnap.prototype, "hidden", {
+		get: function() { return this.element.classList.contains("hidden"); },
+		set: function(enable) { if (enable) this.element.classList.add("hidden"); else this.element.classList.remove("hidden"); }
+	});
+
+	WindowSnap.margin = 15;
+
+	WindowSnap.prototype.init = function() {
+		var snapParent = (windowManager && windowManager.getSnapContainer()) || document.getElementById("window-section") || document.getElementById("desktop") || document.body;
+		this._section = snapParent;
+		snapParent.insertBefore(this.element, snapParent.firstChild);
+	};
+
+	/** @param {Dialog} dialog */
+	WindowSnap.prototype.attachTo = function(dialog) {
+		var section = windowManager.getSnapContainer(dialog);
+		if (!section) return;
+		this._section = section;
+		if (this.element.parentNode !== section || section.firstChild !== this.element)
+			section.insertBefore(this.element, section.firstChild);
+	};
+
+	WindowSnap._sides = [
+		{ top: true, right: true, bottom: true, left: true },
+		{ top: true, right: false, bottom: false, left: false },
+		{ top: false, right: true, bottom: false, left: false },
+		{ top: false, right: false, bottom: true, left: false },
+		{ top: false, right: false, bottom: false, left: true },
+		{ top: true, right: false, bottom: false, left: true },
+		{ top: true, right: true, bottom: false, left: false },
+		{ top: false, right: true, bottom: true, left: false },
+		{ top: false, right: false, bottom: true, left: true }
+	];
+
+	/**
+	 * @param {Dialog} dialog
+	 * @param {number} [outset]
+	 * @param {number} [direction]
+	 * @param {boolean} [noAnimation]
+	 * @param {boolean} [isTouch]
+	 * @param {boolean} [preserveSnapped]
+	 */
+	WindowSnap.prototype.moveToDialog = function(dialog, outset, direction, noAnimation, isTouch, preserveSnapped) {
+		outset = outset || 0;
+		var el = this.element;
+
+		// A: entering/moving between snap zones disables following.
+		this.following = false;
+		this.followOrigin = null;
+
+		var wasHidden = this.hidden;
+
+		this.attachTo(dialog);
+		var targetHidden = !outset;
+		if (!preserveSnapped) this._snapped = "";
+		if (!direction) outset = 0;
+		var s = (WindowSnap._sides[direction || 0] || WindowSnap._sides[0]);
+		if (!s) return;
+		var top = dialog.top - (s.top ? outset : 0);
+		var left = dialog.left - (s.left ? outset : 0);
+		var right = dialog.right - (s.right ? outset : 0);
+		var bottom = dialog.bottom - (s.bottom ? outset : 0);
+
+		el.style.zIndex = dialog.z.toString();
+		if (isTouch && !direction) dialog.setDragScale(0.9);
+
+		// Jump-prevention: fold a non-zero transform into the inset before retargeting.
+		var transform = (this.transform && this.transform._transform) ? this.transform._transform : {};
+		var tx = transform.x || 0;
+		var ty = transform.y || 0;
+		// Capture the current rendered position (computed style), not the inline target,
+		// so a mid-animation entry/exit morphs from where the indicator actually is.
+		el.style.transition = "none";
+		var cs = getComputedStyle(el);
+		var ciTop = parseFloat(cs.top) || 0;
+		var ciRight = parseFloat(cs.right) || 0;
+		var ciBottom = parseFloat(cs.bottom) || 0;
+		var ciLeft = parseFloat(cs.left) || 0;
+		Helpers.insetElement(el, ciTop + ty, ciLeft + tx, ciRight - tx, ciBottom - ty);
+		this.transform.move(0, 0);
+		void el.offsetWidth;
+		el.style.transition = "";
+
+		var self = this;
+		var apply = function() { Helpers.insetElement(self.element, top, left, right, bottom); };
+
+		if (noAnimation) {
+			if (wasHidden) Helpers.insetElement(el, dialog.top, dialog.left, dialog.right, dialog.bottom);
+			apply();
+			this.hidden = targetHidden;
+			el.style.transition = "";
+			el.classList.remove("animating", "animating-inset", "animating-transform");
+			return;
+		}
+
+		// FIRST: if it was hidden, start from directly behind the window
+		if (wasHidden) Helpers.insetElement(el, dialog.top, dialog.left, dialog.right, dialog.bottom);
+
+		Helpers.animateElement(el, apply, function(propertyName) {
+			return propertyName === "transform" || propertyName === "translate" || propertyName === "scale";
+		}, function() { el.style.transition = ""; }, self, 500, true);
+
+		// Start the opacity fade only after the transition property is restored.
+		this.hidden = targetHidden;
+	};
+
+	/** @param {number} inset */
+	WindowSnap.prototype.setInset = function(inset) { Helpers.insetElement(this.element, inset); };
+
+	WindowSnap.prototype.areaWidth = function() {
+		var section = this._section || (windowManager && windowManager.getSnapContainer()) || document.getElementById("window-section");
+		return section ? section.clientWidth : Helpers.getViewportWidth();
+	};
+
+	/** @param {"left" | "right"} side */
+	WindowSnap.prototype.setHalfInset = function(side) {
+		var half = Math.round(this.areaWidth() / 2), inset = WindowSnap.margin;
+		Helpers.insetElement(this.element, inset, side === "left" ? inset : half + inset, side === "left" ? half + inset : inset, inset);
+	};
+
+	/** @param {Dialog} dialog */
+	WindowSnap.prototype.setHeightInset = function(dialog) {
+		var inset = WindowSnap.margin;
+		Helpers.insetElement(this.element, inset, Math.max(inset, dialog.x - inset), Math.max(inset, this.areaWidth() - dialog.x - dialog.width - inset), inset);
+	};
+
+	/**
+	 * @param {SnapType} type
+	 * @param {Dialog} dialog The window the offer is about, which the full-height indicator frames and the others only need for their z-order.
+	 */
+	WindowSnap.prototype.snap = function(type, dialog) {
+		if (type === this._snapped) return;
+		this._snapped = type;
+
+		this.attachTo(dialog);
+		this.element.classList.remove("animating-inset", "animating-transform");
+
+		// Entering a snap zone disables following and clears any transform.
+		this.following = false;
+		this.followOrigin = null;
+		var el = this.element;
+		var transform = (this.transform && this.transform._transform) ? this.transform._transform : {};
+		var tx = transform.x || 0;
+		var ty = transform.y || 0;
+		// Capture the current rendered position (computed style), not the inline target,
+		// so a mid-animation entry/exit morphs from where the indicator actually is.
+		el.style.transition = "none";
+		var cs = getComputedStyle(el);
+		var ciTop = parseFloat(cs.top) || 0;
+		var ciRight = parseFloat(cs.right) || 0;
+		var ciBottom = parseFloat(cs.bottom) || 0;
+		var ciLeft = parseFloat(cs.left) || 0;
+		Helpers.insetElement(el, ciTop + ty, ciLeft + tx, ciRight - tx, ciBottom - ty);
+		this.transform.move(0, 0);
+		void el.offsetWidth;
+		el.style.transition = "";
+
+		if (dialog && this.hidden) {
+			this.element.classList.remove("animating", "animating-inset", "animating-transform");
+			this.moveToDialog(dialog, 0, undefined, true, false, true);
+			void this.element.offsetWidth;
+		}
+
+		this.hidden = false;
+		this.element.style.zIndex = dialog.z.toString();
+
+		el.classList.add("animating-inset");
+		Helpers.animateElement(this.element, function() {
+			switch(type) {
+				case "maximize": this.setInset(WindowSnap.margin); break;
+				case "left":
+				case "right": this.setHalfInset(type); break;
+				case "height": this.setHeightInset(dialog); break;
+			}
+		}, undefined, function() { el.style.transition = ""; }, this, 500);
+	};
+	/**
+	 * @param {Dialog} dialog
+	 * @param {boolean} [keepScale] Skip the scale reset, for a touch drag still in progress.
+	 */
+	WindowSnap.prototype.hideBehind = function(dialog, keepScale) {
+		if (!keepScale) dialog.setDragScale(1);
+		if (this.hidden) return;
+		this._snapped = "";
+		var el = this.element;
+		el.classList.remove("animating", "animating-inset", "animating-transform");
+
+		// Jump-prevention: fold a non-zero transform into the inset before retargeting.
+		var transform = this.transform._transform;
+		var tx = transform.x || 0;
+		var ty = transform.y || 0;
+		if (tx || ty) {
+			el.style.transition = "none";
+			var insetStr = el.style.inset;
+			var ciTop = 0, ciRight = 0, ciBottom = 0, ciLeft = 0;
+			if (insetStr) {
+				var parts = insetStr.trim().split(/\s+/).map(function (v) { return parseFloat(v) || 0; });
+				if (parts.length === 1) ciTop = ciRight = ciBottom = ciLeft = parts[0] || 0;
+				else if (parts.length === 2) { ciTop = ciBottom = parts[0] || 0; ciLeft = ciRight = parts[1] || 0; }
+				else if (parts.length === 3) { ciTop = parts[0] || 0; ciLeft = ciRight = parts[1] || 0; ciBottom = parts[2] || 0; }
+				else { ciTop = parts[0] || 0; ciRight = parts[1] || 0; ciBottom = parts[2] || 0; ciLeft = parts[3] || 0; }
+			} else {
+				var cs = getComputedStyle(el);
+				ciTop = parseFloat(cs.top) || 0;
+				ciRight = parseFloat(cs.right) || 0;
+				ciBottom = parseFloat(cs.bottom) || 0;
+				ciLeft = parseFloat(cs.left) || 0;
+			}
+			Helpers.insetElement(el, ciTop + ty, ciLeft + tx, ciRight - tx, ciBottom - ty);
+			this.transform.move(0, 0);
+			void el.offsetWidth;
+		}
+
+		el.classList.add("animating-inset");
+		Helpers.animateElement(el, function() {
+			Helpers.insetElement(el, dialog.top, dialog.left, dialog.right, dialog.bottom);
+		}, "top", function() {
+			Helpers.animateElement(el, function() {
+				el.classList.add("hidden");
+			});
+		});
+
+		// Record follow origin and enable following.
+		var origin = { left: dialog.left, top: dialog.top };
+		this.followOrigin = origin;
+		this.following = true;
+
+		// Zero the transform (already zero after a fold).
+		this.transform.move(0, 0);
+	};
+
+	WindowSnap.prototype.fadeOut = function() {
+		this._snapped = "";
+		this.following = false;
+		this.followOrigin = null;
+		var el = this.element;
+		el.classList.remove("animating", "animating-inset", "animating-transform");
+		el.style.transition = "";
+		this.hidden = true;
+	};
+
+	/** @type {WindowSnap | null} */
+	var instance = null;
+
+	function ensure() {
+		if (!instance) instance = new WindowSnap();
+		if (!instance.element.parentNode) instance.init();
+		api.instance = instance;
+		return instance;
+	}
+
+	/** @type {Extension} */
+	var api = {
+		id: "window-snap",
+		name: "Window Snap Indicator",
+		description: "Shows the snap preview overlay while dragging windows.",
+		enabled: true,
+		settings: {},
+		stylesheet: "./Scripts/Extensions/styles/WindowSnap.css",
+		instance: null,
+		onEnable: function() {
+			ensure();
+		},
+		onDisable: function() {
+			if (instance && instance.element && instance.element.parentNode)
+				instance.element.parentNode.removeChild(instance.element);
+			if (instance) {
+				instance._snapped = "";
+				instance.following = false;
+				instance.followOrigin = null;
+				instance.hidden = true;
+				if (instance.transform && typeof instance.transform.move === "function") instance.transform.move(0, 0);
+				instance.element.className = "hidden";
+				instance.element.style.cssText = "";
+			}
+		},
+		onWindowDragStart: function(dialog, direction, isTouch) {
+			var s = ensure();
+			s.moveToDialog(dialog, 0, direction, true, isTouch);
+			s.hidden = false;
+		},
+		onWindowResizeDragStart: function(dialog, direction, isTouch) {
+			var s = ensure();
+			s.moveToDialog(dialog, 20, direction, false, isTouch);
+		},
+		onWindowSnapZoneChange: function(dialog, snapZone, previousSnapZone, isTouch) {
+			var s = ensure();
+			if (snapZone) {
+				if (previousSnapZone) s.hideBehind(dialog, !!isTouch);
+				s.snap(snapZone, dialog);
+			} else {
+				s.hideBehind(dialog, !!isTouch);
+			}
+		},
+		onWindowDragMove: function(dialog, info) {
+			var s = ensure();
+			if (!info.snapZone && info.isTouch && !s.following)
+				s.moveToDialog(dialog, 20, info.direction, false, true);
+			if (s.following) {
+				var origin = s.followOrigin;
+				if (origin) s.transform.move(dialog.left - origin.left, dialog.top - origin.top);
+			}
+		},
+		onWindowDragEnd: function(dialog, info) {
+			var s = ensure();
+			if (info.releasedInSnapZone) s.fadeOut();
+			else if (info.isTouch || !dialog.maximized) s.hideBehind(dialog);
+		}
+	};
+
+	if (window.windowManager) wm.registerExtension(api);
+})();

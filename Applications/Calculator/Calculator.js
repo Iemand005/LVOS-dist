@@ -1,1 +1,81 @@
-"use strict";function Calculator(t){this.expression="",this.output=t}Calculator.prototype.updateDisplay=function(){this.output.value=this.expression||"0"},Calculator.prototype.calculate=function(){var safeExpr=this.expression.replace(/[^0-9+\-*/.]/g,"");if(!safeExpr){this.expression="0",this.updateDisplay();return}try{this.expression=String(eval(safeExpr))}catch(t){this.expression="Error"}this.updateDisplay()},Calculator.prototype.clearAll=function(){this.expression="",this.updateDisplay()},Calculator.prototype.press=function(t){if(t==="=")return this.calculate();if(t==="C")return this.clearAll();this.expression==="Error"&&(this.expression=""),this.expression+=t,this.updateDisplay()};var calculator=null;function hasValueProperty(t){return!!t&&"value"in t}function load(){var t=document.getElementById("display"),a=document.getElementsByTagName("button");if(hasValueProperty(t)){calculator=new Calculator(t);for(var e=0;e<a.length;e++)a[e].onclick=function(){calculator&&calculator.press(this.textContent||this.innerText)};calculator.updateDisplay()}}window.addEventListener("load",load,!1);
+'use strict';
+
+/** @param {HTMLInputElement} output */
+function Calculator(output) {
+    this.expression = "";
+    this.output = output;
+}
+
+Calculator.prototype.updateDisplay = function() {
+    this.output.value = this.expression || "0";
+};
+
+Calculator.prototype.calculate = function () {
+    var safeExpr = this.expression.replace(/[^0-9+\-*/.]/g, "");
+
+    if (!safeExpr) {
+        this.expression = "0";
+        this.updateDisplay();
+        return;
+    }
+
+    try {
+        this.expression = String(eval(safeExpr));
+    } catch (e) {
+        this.expression = "Error";
+    }
+
+    this.updateDisplay();
+};
+
+Calculator.prototype.clearAll = function () {
+    this.expression = "";
+    this.updateDisplay();
+};
+
+/** @param {string} value */
+Calculator.prototype.press = function (value) {
+    if (value === "=")
+       return this.calculate();
+
+    if (value === "C")
+        return this.clearAll();
+
+    if (this.expression === "Error")
+        this.expression = "";
+
+    this.expression += value;
+    this.updateDisplay();
+};
+
+/** @type {Calculator | null} */
+var calculator = null;
+
+/**
+ * @param {HTMLElement | null} element
+ * @returns {element is HTMLInputElement}
+ */
+function hasValueProperty(element) {
+    return !!element && "value" in element;
+}
+
+function load() {
+    var output = document.getElementById("display");
+    var cells = document.getElementsByTagName("button");
+
+    if (!hasValueProperty(output)) return;
+    calculator = new Calculator(output);
+
+    for (var i = 0; i < cells.length; i++) {
+        cells[i].onclick = function () {
+            if (!calculator) return;
+            calculator.press(this.textContent || this.innerText);
+        };
+    }
+
+    calculator.updateDisplay();
+}
+
+window.addEventListener("load", load, false);
+
+// LVMessenger.registerThemeChangeHandler();

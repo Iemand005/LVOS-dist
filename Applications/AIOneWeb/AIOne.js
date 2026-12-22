@@ -1,1 +1,223 @@
-export default class i{static async create(t={}){const e=new URL(t.workerUrl??"/aio1-worker.js",globalThis.location?.href??import.meta.url);t.threads&&e.searchParams.set("threads","1"),t.runtimeUrl&&e.searchParams.set("runtime",t.runtimeUrl),t.wasmUrl&&e.searchParams.set("wasm",t.wasmUrl);const r=t.threads?"dedicated":t.workerType??"shared";e.searchParams.set("workerType",r);const s=r==="shared"?new SharedWorker(e,{name:t.name??"AIOne",type:"classic"}):new Worker(e,{name:t.name??"AIOne",type:"classic"}),o=new i(r==="shared"?s.port:s);return s.onerror=n=>{console.error("AIOne worker error:",n),o.fail(new Error(n.message||"AIOne worker error"))},await o.ready(),o}constructor(t){this.port=t,this.nextId=0,this.pending=new Map,this.failure=null,this.readyPromise=new Promise((e,r)=>{this.resolveReady=e,this.rejectReady=r}),this.port.onmessage=({data:e})=>{if(e.type==="ready"){this.resolveReady();return}const r=this.pending.get(e.id);if(r){if(e.token!==void 0){r.onToken?.(e.token,e.thinking??!1),e.thinking&&r.onThinkingToken?.(e.token);return}if(e.thinkingChange!==void 0){r.onThinkingChange?.(e.thinkingChange);return}if(e.promptProgress!==void 0){r.onPromptProgress?.(e.promptProgress);return}if(e.generationStart!==void 0){r.onGenerationStart?.();return}if(e.progress!==void 0){r.onProgress?.(e.progress);return}if(e.ttsProgress!==void 0){r.onProgress?.(e.ttsProgress);return}this.pending.delete(e.id),e.error?r.reject(new Error(e.error)):r.resolve(e.result)}},this.port.onmessageerror=()=>{this.fail(new Error("AIOne worker message error"))},this.port.start?.()}ready(){return this.readyPromise}fail(t){if(!this.failure){this.failure=t,this.rejectReady(t);for(const e of this.pending.values())e.reject(t);this.pending.clear()}}call(t,e={},r=null){if(this.failure)return Promise.reject(this.failure);const s=++this.nextId;return new Promise((o,n)=>{this.pending.set(s,{resolve:o,reject:n,...r}),this.port.postMessage({id:s,method:t,args:e})})}loadModel(t,e=null){return this.call("loadModel",{file:t,progress:!!e},{onProgress:e})}generate(t,e=512,r=null){return typeof r=="function"&&(r={onToken:r}),this.call("generate",{prompt:t,maxTokens:e,stream:!!(r?.onToken||r?.onThinkingToken),thinkingState:!!r?.onThinkingChange,promptProgress:!!r?.onPromptProgress,generationStart:!!r?.onGenerationStart},r)}unloadModel(){return this.call("unloadModel")}ttsLoadModel(t,e,r={},s=null){return this.call("ttsLoadModel",{files:[t,e],options:r,progress:!!s},{onProgress:s})}ttsSynthesize(t,e={},r=null){return this.call("ttsSynthesize",{prompt:t,options:e,progress:!!r},{onProgress:r})}ttsUnloadModel(){return this.call("ttsUnloadModel")}async ttsVoices(){const t=await this.call("ttsVoices");return JSON.parse(t)}ttsIsLoaded(){return this.call("ttsIsLoaded")}close(){this.port.close();for(const t of this.pending.values())t.reject(new Error("AIOne connection closed"));this.pending.clear()}}
+export default class AIOne {
+	static async create(options = {}) {
+		const workerUrl = new URL(
+			options.workerUrl ?? "/aio1-worker.js",
+			globalThis.location?.href ?? import.meta.url
+		);
+
+		if (options.threads) {
+			workerUrl.searchParams.set("threads", "1");
+		}
+
+		if (options.runtimeUrl) {
+			workerUrl.searchParams.set("runtime", options.runtimeUrl);
+		}
+
+		if (options.wasmUrl) {
+			workerUrl.searchParams.set("wasm", options.wasmUrl);
+		}
+
+		const workerType = options.threads ? "dedicated" : (options.workerType ?? "shared");
+
+		workerUrl.searchParams.set("workerType", workerType);
+
+		const worker = workerType === "shared"
+			? new SharedWorker(workerUrl, {
+				name: options.name ?? "AIOne",
+				type: "classic"
+			})
+			: new Worker(workerUrl, {
+				name: options.name ?? "AIOne",
+				type: "classic"
+			});
+
+		const client = new AIOne(
+			workerType === "shared" ? worker.port : worker
+		);
+		worker.onerror = event => {
+			console.error("AIOne worker error:", event);
+			client.fail(new Error(event.message || "AIOne worker error"));
+		};
+
+		await client.ready();
+
+		return client;
+	}
+
+	constructor(port) {
+		this.port = port;
+		this.nextId = 0;
+		this.pending = new Map();
+		this.failure = null;
+
+		this.readyPromise = new Promise((resolve, reject) => {
+			this.resolveReady = resolve;
+			this.rejectReady = reject;
+		});
+
+		this.port.onmessage = ({ data }) => {
+			if (data.type === "ready") {
+				this.resolveReady();
+				return;
+			}
+
+			const pending = this.pending.get(data.id);
+			if (!pending) return;
+
+			if (data.token !== undefined) {
+				pending.onToken?.(data.token, data.thinking ?? false);
+
+				if (data.thinking) {
+					pending.onThinkingToken?.(data.token);
+				}
+
+				return;
+			}
+
+			if (data.thinkingChange !== undefined) {
+				pending.onThinkingChange?.(data.thinkingChange);
+				return;
+			}
+
+			if (data.promptProgress !== undefined) {
+				pending.onPromptProgress?.(data.promptProgress);
+				return;
+			}
+
+			if (data.generationStart !== undefined) {
+				pending.onGenerationStart?.();
+				return;
+			}
+
+			if (data.progress !== undefined) {
+				pending.onProgress?.(data.progress);
+				return;
+			}
+
+			if (data.ttsProgress !== undefined) {
+				pending.onProgress?.(data.ttsProgress);
+				return;
+			}
+
+			this.pending.delete(data.id);
+
+			if (data.error) {
+				pending.reject(new Error(data.error));
+			} else {
+				pending.resolve(data.result);
+			}
+		};
+
+		this.port.onmessageerror = () => {
+			this.fail(new Error("AIOne worker message error"));
+		};
+
+		this.port.start?.();
+	}
+
+	ready() {
+		return this.readyPromise;
+	}
+
+	fail(error) {
+		if (this.failure) return;
+		this.failure = error;
+		this.rejectReady(error);
+
+		for (const pending of this.pending.values()) {
+			pending.reject(error);
+		}
+
+		this.pending.clear();
+	}
+
+	call(method, args = {}, callbacks = null) {
+		if (this.failure) return Promise.reject(this.failure);
+
+		const id = ++this.nextId;
+
+		return new Promise((resolve, reject) => {
+			this.pending.set(id, { resolve, reject, ...callbacks });
+
+			this.port.postMessage({
+				id,
+				method,
+				args
+			});
+		});
+	}
+
+	loadModel(file, onProgress = null) {
+		return this.call(
+			"loadModel",
+			{ file, progress: Boolean(onProgress) },
+			{ onProgress }
+		);
+	}
+
+	generate(prompt, maxTokens = 512, callbacks = null) {
+		if (typeof callbacks === "function") {
+			callbacks = { onToken: callbacks };
+		}
+
+		return this.call(
+			"generate",
+			{
+				prompt,
+				maxTokens,
+				stream: Boolean(callbacks?.onToken || callbacks?.onThinkingToken),
+				thinkingState: Boolean(callbacks?.onThinkingChange),
+				promptProgress: Boolean(callbacks?.onPromptProgress),
+				generationStart: Boolean(callbacks?.onGenerationStart)
+			},
+			callbacks
+		);
+	}
+
+	unloadModel() {
+		return this.call("unloadModel");
+	}
+
+	ttsLoadModel(modelFile, mmprojFile, options = {}, onProgress = null) {
+		return this.call(
+			"ttsLoadModel",
+			{
+				files: [modelFile, mmprojFile],
+				options,
+				progress: Boolean(onProgress)
+			},
+			{ onProgress }
+		);
+	}
+
+	ttsSynthesize(prompt, options = {}, onProgress = null) {
+		return this.call(
+			"ttsSynthesize",
+			{ prompt, options, progress: Boolean(onProgress) },
+			{ onProgress }
+		);
+	}
+
+	ttsUnloadModel() {
+		return this.call("ttsUnloadModel");
+	}
+
+	async ttsVoices() {
+		const json = await this.call("ttsVoices");
+		return JSON.parse(json);
+	}
+
+	ttsIsLoaded() {
+		return this.call("ttsIsLoaded");
+	}
+
+	close() {
+		this.port.close();
+
+		for (const pending of this.pending.values()) {
+			pending.reject(new Error("AIOne connection closed"));
+		}
+
+		this.pending.clear();
+	}
+}

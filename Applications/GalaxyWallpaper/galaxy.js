@@ -1,1 +1,620 @@
-const GALAXY_CONFIG={countMultiplier:1.1,cloudMultiplier:1.2,dust:1900,gasClouds:2700,discStars:16e3,coreCluster:1500,magenta:450,blueGlow:230,puffyClouds:1300,splodges:23,splodgeDots:70,outerArms:4500,wisps:1200,skyStars:1400,brightStars:14,orbiters:30,fixedSparkles:1300,movers:325,glints:55,sharpStars:950,coreClouds:130,grainStreaks:260,grainDots:16};class Galaxy extends Graphics2D{constructor(){super(document.querySelector("canvas")),this.c=this.canvas,this.main=this.ctx,this.ctx=this.main,this.still=matchMedia("(prefers-reduced-motion: reduce)").matches,this.W=0,this.H=0,this.R=0,this.mx=0,this.my=0,this.px=0,this.py=0,this.lastTrailX=null,this.lastTrailY=null,this.last=0,this.audioData=null,this.auraColor=null,this.armColorMix=.65,this.audioSmooth=0,this.audioBass=0,this.audioHigh=0;const i=new Set(["gasClouds","puffyClouds","splodges","splodgeDots","coreClouds"]);this.C={};for(const t of Object.keys(GALAXY_CONFIG)){if(t==="countMultiplier"||t==="cloudMultiplier"){this.C[t]=GALAXY_CONFIG[t];continue}const s=GALAXY_CONFIG.countMultiplier*(i.has(t)?GALAXY_CONFIG.cloudMultiplier:1);this.C[t]=Math.max(1,Math.round(GALAXY_CONFIG[t]*s))}this.coreGold=this.dot("245,214,152"),this.corePeach=this.dot("228,180,128"),this.armViolet=this.dot("178,128,176"),this.armMagenta=this.dot("196,98,158"),this.armBlue=this.dot("92,152,226"),this.rimBlue=this.dot("48,96,178"),this.dustBrown=this.dot("48,26,24"),this.dustDeep=this.dot("10,16,32"),this.starWarm=this.dot("242,216,168"),this.starWhite=this.dot("222,232,248"),this.starBlue=this.dot("166,204,250"),this.starRed=this.dot("218,118,88"),this.solid=new Map([[this.corePeach,this.dot("192,138,112")],[this.armViolet,this.dot("146,96,156")],[this.armBlue,this.dot("62,110,186")],[this.rimBlue,this.dot("34,70,138")]]),this.stars=[];for(let t=0;t<this.C.gasClouds;t++){const s=.08+Math.random()*.88,h=s<.32?this.corePeach:s<.58?this.armViolet:t%2?this.armBlue:this.rimBlue,r=Math.max(.22,1-s*.72),d=s<.22?.58:1,e=this.star(s,this.solid.get(h),58+Math.random()*100,.09*r*d);e.dust=!0,e.ox*=2,e.oy*=2,this.stars.push(e)}this.addDust();for(let t=0;t<this.C.discStars;t++){const s=Math.pow(Math.random(),1.3),h=Math.max(.26,1-s*.75),r=s<.2?.65:1,d=s<.26?this.coreGold:s<.48?Math.random()<.6?this.starWarm:this.starWhite:Math.random()<.55?this.starBlue:this.starWhite;this.stars.push(this.star(s,d,1.1+Math.random()**4*3.4,.062*h*r))}for(let t=0;t<this.C.coreCluster;t++)this.stars.push(this.star(Math.abs(this.gauss())*.24,t%3?this.coreGold:this.corePeach,2,.012));this.magentaStars=[];for(let t=0;t<this.C.magenta;t++){const s=.24+Math.random()*.56,h=this.star(s,this.armMagenta,5+Math.random()*9.5,.07);h.magenta=!0,this.magentaStars.push(h),this.stars.push(h)}for(let t=0;t<this.C.blueGlow;t++)this.stars.push(this.star(.42+Math.random()*.52,this.armBlue,36,.026));for(let t=0;t<this.C.puffyClouds;t++){const s=this.star(.62+Math.random()*.4,this.solid.get(t%5===0?this.armViolet:t%2?this.armBlue:this.rimBlue),30+Math.random()*75,.11);s.ox*=4,s.oy*=4,s.speed=0,s.dust=!0,this.stars.push(s)}for(let t=0;t<this.C.splodges;t++){const s=.4+Math.random()*.55,h=Math.random()*Math.PI*2,r=this.gauss()*.12,d=this.gauss()*.12,e=this.solid.get([this.armViolet,this.armBlue,this.rimBlue][t%3]),l=.03+Math.random()*.07;for(let n=0;n<this.C.splodgeDots;n++){const p=n<25,o=this.star(s,p?e:t%2?this.starBlue:this.starWarm,p?16+Math.random()*46:1.2+Math.random()*3,p?.12:.3);o.t=h,o.speed=0,o.dust=p,o.ox=r+this.gauss()*l*2,o.oy=d+this.gauss()*l,this.stars.push(o)}}this.lightBlue=this.dot("80,165,240");for(let t=0;t<this.C.outerArms;t++){const s=t%10===0,h=this.star(.58+Math.random()*.38,this.lightBlue,s?30+Math.random()*50:1.2+Math.random()**4*4,s?.03:.12+Math.random()*.14);h.t=t%2*Math.PI+this.gauss()*1.6,h.speed=0,this.stars.push(h)}for(let t=0;t<this.C.wisps;t++){const s=t%2===0,h=this.star(.78+Math.random()*.36,s?this.dustDeep:this.armBlue,20+Math.random()*40,s?.06:.042);h.t=(t%4<2?0:Math.PI)+this.gauss()*1.4,h.speed=0,h.dust=s,this.stars.push(h)}this.sky=Array.from({length:this.C.skyStars},()=>[Math.random(),Math.random(),Math.random()]),this.bright=Array.from({length:this.C.brightStars},()=>[Math.random(),Math.random(),Math.random()]),this.orbiters=Array.from({length:this.C.orbiters},(t,s)=>({r:.35+Math.random()*.6,t:Math.random()*Math.PI*2,h:this.gauss()*.35,speed:.0025+Math.random()*.005,size:1.8+Math.random()**2*2.2,sprite:s%4===0?this.starBlue:s%5===0?this.starWarm:this.starWhite})),this.back=document.createElement("canvas"),this.disc=document.createElement("canvas"),this.sparksCore=["248,220,162","240,204,142","236,194,148"].map(t=>this.makeSpark(t)),this.sparksMid=["224,162,204","206,142,212","242,226,238"].map(t=>this.makeSpark(t)),this.sparksOuter=["162,204,255","132,182,248","220,236,255"].map(t=>this.makeSpark(t)),this.fixed=Array.from({length:this.C.fixedSparkles},()=>this.sparkle()),this.movers=Array.from({length:this.C.movers},()=>this.sparkle()),this.glints=Array.from({length:this.C.glints},()=>{const t=.14+Math.random()*.7,s=t<.32?this.sparksCore:t<.6?this.sparksMid:this.sparksOuter;return this.star(t,s[Math.floor(Math.random()*s.length)],7+Math.random()*7,.95)}),this.sharp=Array.from({length:this.C.sharpStars},(t,s)=>({a:Math.random(),b:Math.random(),z:Math.random()**1.8,r:s%90===0?1.45+Math.random()*.5:.35+Math.random()*.45})),this.farStars=this.sharp.filter(t=>t.z<.65),this.nearStars=this.sharp.filter(t=>t.z>=.65&&t.z<.9),this.frontStars=this.sharp.filter(t=>t.z>=.9),this.shade=document.createElement("canvas"),this.shade.width=this.shade.height=256;{const t=this.shade.getContext("2d"),s=t.createRadialGradient(128,128,45,128,128,181);s.addColorStop(0,"rgba(0,1,6,0)"),s.addColorStop(.5,"rgba(0,1,6,.3)"),s.addColorStop(1,"rgba(0,1,6,.7)"),t.fillStyle=s,t.fillRect(0,0,256,256)}let a=null;window.addEventListener("resize",()=>{a&&clearTimeout(a),a=setTimeout(()=>this.resize(),150)}),window.addEventListener("pointermove",t=>{this.mx=t.clientX/innerWidth-.5,this.my=t.clientY/innerHeight-.5,t.buttons?(this.lastTrailX===null||Math.hypot(t.clientX-this.lastTrailX,t.clientY-this.lastTrailY)>18)&&(this.spawnClickStar(t.clientX,t.clientY),this.lastTrailX=t.clientX,this.lastTrailY=t.clientY):(this.lastTrailX=null,this.lastTrailY=null)}),window.addEventListener("click",t=>{this.spawnClickStar(t.clientX,t.clientY)}),typeof wallpaperAPI<"u"&&(wallpaperAPI.on("mousemove",t=>{this.mx=t.x/innerWidth-.5,this.my=t.y/innerHeight-.5,t.buttons?(this.lastTrailX===null||Math.hypot(t.x-this.lastTrailX,t.y-this.lastTrailY)>18)&&(this.spawnClickStar(t.x,t.y),this.lastTrailX=t.x,this.lastTrailY=t.y):(this.lastTrailX=null,this.lastTrailY=null)}),wallpaperAPI.on("click",t=>{this.spawnClickStar(t.x,t.y)})),this.resize(),this.still||requestAnimationFrame(t=>this.draw(t))}dot(i){const a=document.createElement("canvas");a.width=a.height=32;const t=a.getContext("2d"),s=t.createRadialGradient(16,16,0,16,16,16);return s.addColorStop(0,`rgba(${i},1)`),s.addColorStop(.3,`rgba(${i},.4)`),s.addColorStop(1,`rgba(${i},0)`),t.fillStyle=s,t.fillRect(0,0,32,32),a}gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;wrap=(i,a)=>(i%a+a)%a;star(i,a,t,s){return{r:i,sprite:a,size:t,alpha:s,t:Math.random()*Math.PI*2,speed:.014/(i+.25),ox:this.gauss()*.025,oy:this.gauss()*.025}}addDust(){for(let i=0;i<this.C.dust;i++){const a=.15+Math.random()*.7,t=this.star(a,a<.5?this.dustBrown:this.dustDeep,3.5+Math.random()*8.5,a<.5?.22:.1);t.t=i%2*Math.PI+this.gauss()*1.5,t.speed=0,t.dust=!0,this.stars.push(t)}}drawOrbiters(i,a,t,s,h){for(const r of this.orbiters){const d=r.t+a*r.speed,e=r.r*Math.sin(d);if(e>0!==i)continue;const l=1.6/(1.6-e),n=r.size*Math.max(h,.8)*Math.min(l,1.5),p=t+r.r*Math.cos(d)*this.R*l-this.px*this.W*.02*l,o=s+(e*.3+r.h)*this.R*l-this.py*this.H*.02*l;this.ctx.globalAlpha=Math.min(.62,.18+l*.2),this.ctx.drawImage(r.sprite,p-n/2,o-n/2,n,n)}}makeSpark(i){const a=document.createElement("canvas");a.width=a.height=32;const t=a.getContext("2d"),s=t.createRadialGradient(16,16,0,16,16,16);return s.addColorStop(0,"rgba(255,252,245,.92)"),s.addColorStop(.12,`rgba(${i},.75)`),s.addColorStop(.38,`rgba(${i},.14)`),s.addColorStop(1,`rgba(${i},0)`),t.fillStyle=s,t.fillRect(0,0,32,32),t.fillStyle=`rgba(${i},.32)`,t.fillRect(4,15.6,24,.8),t.fillRect(15.6,4,.8,24),a}sparkle(){const i=.1+Math.random()*.82,a=i<.32?this.sparksCore:i<.6?this.sparksMid:this.sparksOuter,t=Math.max(.26,1-i*.72),s=i<.22?.65:1;return this.star(i,a[Math.floor(Math.random()*a.length)],2.6+Math.random()**3*8,(.24+Math.random()*.26)*t*s)}lump(i,a){const t=Math.atan2(a,i);return 1+Math.min(1,Math.hypot(i,a)*1.6)*(.07*Math.sin(2*t+.7)+.05*Math.sin(3*t+2.1)+.045*Math.sin(5*t+.4)+.03*Math.sin(11*t+4))}grain(i,a,t,s,h,r){const d=["#4a2033","#603045","#141c4a","#241440"];this.ctx.globalCompositeOperation="source-over";for(let e=0;e<this.C.grainStreaks;e++){const l=.3+Math.sqrt(Math.random())*.58,n=e%2*Math.PI+this.gauss()*1.9,p=l*7,o=l>.64,M=!o&&(l<.42||e%4<2);this.ctx.fillStyle=o?e%2?"#6fa8dc":"#4f86c4":d[l<.42?e%2:e%4];for(let u=0;u<this.C.grainDots;u++){const c=n+u*.018+this.gauss()*.02,g=l+this.gauss()*.014,x=g*Math.cos(c),H=g*.78*Math.sin(c),y=x*Math.cos(p)-H*Math.sin(p),w=(x*Math.sin(p)+H*Math.cos(p))*s,R=this.R*this.lump(y,w/s),C=(.7+Math.random()*1.7)*Math.max(t,.8)*(M?1.5:1);this.ctx.globalAlpha=(.12+Math.random()*.22)*(M?.65:1),this.ctx.fillRect(i+(y*h-w*r)*R,a+(y*r+w*h)*R,C,C)}}this.ctx.globalCompositeOperation="lighter"}place(i,a,t,s,h,r,d,e,l){const n=i.t+a*i.speed,p=i.r*7,o=i.r*Math.cos(n),M=i.r*.78*Math.sin(n),u=o*Math.cos(p)-M*Math.sin(p)+i.ox*2,c=(o*Math.sin(p)+M*Math.cos(p)+i.oy*2)*r,g=i.size*Math.max(h,.8)*1.6;this.ctx.globalAlpha=l;const x=this.lump(u,c/r);this.ctx.drawImage(i.sprite,t+(u*d-c*e)*this.R*x-g/2,s+(u*e+c*d)*this.R*x-g/2,g,g)}specks(i,a,t){a=a||0,t=t||0;for(const s of i){const h=.003+s.z*s.z*.045,r=this.wrap(s.a*this.W-this.px*this.W*h,this.W),d=this.wrap(s.b*this.H-this.py*this.H*h,this.H),e=(Math.sin(s.a*4242.4+s.b*9876.5+s.z*13.7)+1)/2,l=Math.max(0,Math.min(1,this.audioHigh*3-e*.5)),n=s.r*(.75+s.z*.6)*(1+l*1.6),p=.5+.5*Math.sin(t*3.6+s.a*97+s.b*53);s.r>1.4&&(this.ctx.globalAlpha=Math.min(1,.35+l*(.8+.2*p)),this.ctx.drawImage(this.starWhite,r-n*5,d-n*5,n*10,n*10)),this.ctx.globalAlpha=Math.min(1,.35+s.z*.35+l*(.75+.25*p)),this.ctx.fillStyle="#fff",this.ctx.fillRect(r-n,d-n,n*1.8,n*1.8)}}updateArmColors(){const i=this.armColorMix||0,a=this.auraColor,t=r=>{if(!a||i<=0)return r;const d=r.split(",").map(p=>parseInt(p,10)),e=Math.round(d[0]*(1-i)+a.r*i),l=Math.round(d[1]*(1-i)+a.g*i),n=Math.round(d[2]*(1-i)+a.b*i);return e+","+l+","+n},s=(r,d)=>{if(!r)return;const e=r.getContext("2d");e.clearRect(0,0,r.width,r.height);const l=e.createRadialGradient(r.width/2,r.height/2,0,r.width/2,r.height/2,r.width/2);l.addColorStop(0,"rgba("+d+",1)"),l.addColorStop(.3,"rgba("+d+",.4)"),l.addColorStop(1,"rgba("+d+",0)"),e.fillStyle=l,e.fillRect(0,0,r.width,r.height)};s(this.armViolet,t("178,128,176")),s(this.armMagenta,t("196,98,158"));const h=this.solid.get(this.armViolet);s(h,t("146,96,156"))}spawnClickStar(i,a){!this.W||!this.H||this.frontStars.push({a:i/this.W,b:a/this.H,z:.5,r:.5+Math.random()*1.5})}layer(i){i.width=this.W,i.height=this.H,this.ctx=i.getContext("2d")}build(){const i=this.R/900,a=this.W/2,t=this.H/2,s=.33,h=Math.cos(-.22),r=Math.sin(-.22);this.layer(this.back);const d=this.ctx.createRadialGradient(this.W/2,this.H/2,0,this.W/2,this.H/2,Math.hypot(this.W,this.H)/2);d.addColorStop(0,"#23509c"),d.addColorStop(.5,"#102a5a"),d.addColorStop(1,"#030816"),this.ctx.fillStyle=d,this.ctx.fillRect(0,0,this.W,this.H);for(const[o,M,u,c]of[[.12,.72,.38,.3],[.25,.85,.32,.25],[.82,.22,.3,.22],[.88,.55,.34,.24],[.52,.52,.55,.16],[.08,.35,.26,.18],[.68,.9,.26,.16],[.42,.12,.22,.14]]){const g=u*Math.max(this.W,this.H),x=this.ctx.createRadialGradient(o*this.W,M*this.H,0,o*this.W,M*this.H,g);x.addColorStop(0,`rgba(38,98,176,${c})`),x.addColorStop(.6,`rgba(22,64,126,${c*.45})`),x.addColorStop(1,"rgba(12,34,76,0)"),this.ctx.fillStyle=x,this.ctx.fillRect(0,0,this.W,this.H)}this.ctx.globalCompositeOperation="lighter";for(const[o,M,u]of this.sky){this.ctx.globalAlpha=.45+u*.55;const c=.02+u*.05,g=.8+u*u*1.8*i;this.ctx.drawImage(u>.7?this.starBlue:this.starWhite,this.wrap(o*this.W-this.px*this.W*c,this.W),this.wrap(M*this.H-this.py*this.H*c,this.H),g,g)}this.ctx.save(),this.ctx.translate(a,t),this.ctx.rotate(-.22),this.ctx.scale(1,.55),this.ctx.globalAlpha=1;const e=this.ctx.createRadialGradient(0,0,0,0,0,this.R*1.35);e.addColorStop(0,"rgba(120,95,165,.2)"),e.addColorStop(.45,"rgba(65,100,175,.17)"),e.addColorStop(1,"rgba(30,60,120,0)"),this.ctx.fillStyle=e,this.ctx.fillRect(-this.R*1.4,-this.R*1.4,this.R*2.8,this.R*2.8),this.ctx.restore(),this.layer(this.disc),this.ctx.save(),this.ctx.globalCompositeOperation="source-over",this.ctx.globalAlpha=1,this.ctx.translate(a,t),this.ctx.rotate(-.22),this.ctx.scale(1,s);const l=this.ctx.createRadialGradient(0,0,0,0,0,this.R*.68);l.addColorStop(0,"rgba(242,208,148,.55)"),l.addColorStop(.26,"rgba(212,162,136,.34)"),l.addColorStop(.52,"rgba(148,108,156,.18)"),l.addColorStop(.78,"rgba(68,118,188,.16)"),l.addColorStop(1,"rgba(16,32,68,0)"),this.ctx.fillStyle=l,this.ctx.fillRect(-this.R,-this.R,this.R*2,this.R*2),this.ctx.restore(),this.ctx.globalCompositeOperation="lighter";for(const o of this.stars){if(o.magenta)continue;const M=o.r,u=o.r*(o.r<.12?.95:.78),c=o.r*7,g=o.t+0*o.speed,x=M*Math.cos(g),H=u*Math.sin(g),y=x*Math.cos(c)-H*Math.sin(c)+o.ox,w=(x*Math.sin(c)+H*Math.cos(c)+o.oy)*s,R=o.size*i*1.6;this.ctx.globalCompositeOperation=o.dust?"source-over":"lighter",this.ctx.globalAlpha=o.alpha;const C=this.lump(y,w/s);this.ctx.drawImage(o.sprite,a+(y*h-w*r)*this.R*C-R/2,t+(y*r+w*h)*this.R*C-R/2,R,R)}this.ctx.globalCompositeOperation="lighter",this.ctx.globalAlpha=1;const n=this.ctx.createRadialGradient(a,t,0,a,t,this.R*.3);n.addColorStop(0,"rgba(248,224,174,.22)"),n.addColorStop(.18,"rgba(232,188,128,.11)"),n.addColorStop(.45,"rgba(182,126,124,.025)"),n.addColorStop(1,"rgba(110,92,140,0)"),this.ctx.fillStyle=n,this.ctx.fillRect(a-this.R,t-this.R,this.R*2,this.R*2);for(let o=0;o<this.C.coreClouds;o++){const M=(25+Math.random()*60)*i*1.6,u=this.gauss()*this.R*.2,c=this.gauss()*this.R*.08;this.ctx.globalAlpha=.06,this.ctx.drawImage(o%2?this.coreGold:this.corePeach,a+u*h-c*r-M/2,t+u*r+c*h-M/2,M,M)}this.ctx.save(),this.ctx.translate(a,t),this.ctx.rotate(-.22),this.ctx.scale(1,s),this.ctx.globalAlpha=1;const p=this.ctx.createRadialGradient(0,0,this.R*.45,0,0,this.R*1.05);p.addColorStop(0,"rgba(60,145,230,0)"),p.addColorStop(.55,"rgba(65,155,235,.11)"),p.addColorStop(1,"rgba(45,125,220,0)"),this.ctx.fillStyle=p,this.ctx.fillRect(-this.R*1.1,-this.R*1.1,this.R*2.2,this.R*2.2),this.ctx.restore(),this.grain(a,t,i,s,h,r);for(const o of this.fixed)this.place(o,0,a,t,i,s,h,r,o.alpha);this.ctx=this.main}resize(){const i=Graphics2D.prototype.resize.call(this,innerWidth,innerHeight);return this.W=innerWidth,this.H=innerHeight,this.R=Math.max(this.W,this.H)*.46,this.build(),this.still&&this.draw(0),i}draw(i){var a=0,t=0,s=0;if(this.audioData&&this.audioData.frequencyBins&&this.audioData.frequencyBins.length){for(var h=this.audioData.frequencyBins,r=0,d=0;d<h.length;d++)r+=h[d];a=Math.min(1,r/h.length/255*2.2);for(var e=Math.max(1,Math.floor(h.length/8)),l=0,n=0;n<e;n++)l+=h[n];t=Math.min(1,l/e/255*2.4);for(var p=Math.floor(h.length*.6),o=Math.max(1,h.length-p),M=0,u=p;u<h.length;u++)M+=h[u];s=Math.min(1,M/o/255*3.5)}if(this.audioSmooth+=(a-this.audioSmooth)*.18,this.audioBass+=(t-this.audioBass)*.22,this.audioHigh+=(s-this.audioHigh)*.24,this.audioSmooth<0&&(this.audioSmooth=0),this.audioSmooth>1&&(this.audioSmooth=1),this.audioBass<0&&(this.audioBass=0),this.audioBass>1&&(this.audioBass=1),this.audioHigh<0&&(this.audioHigh=0),this.audioHigh>1&&(this.audioHigh=1),this.auraColor&&typeof this.updateArmColors=="function"&&this.updateArmColors(),this.still||requestAnimationFrame(m=>this.draw(m)),i&&i-this.last<32)return;this.last=i;const c=i/1e3,g=this.R/900;this.px+=(this.mx-this.px)*.12,this.py+=(this.my-this.py)*.12;const x=this.W/2+this.px*12,H=this.H/2+this.py*12,y=.33,w=Math.cos(-.22),R=Math.sin(-.22);this.ctx.globalCompositeOperation="source-over",this.ctx.globalAlpha=1,this.ctx.drawImage(this.back,-this.W*.03-this.px*this.W*.015,-this.H*.03-this.py*this.H*.015,this.W*1.06,this.H*1.06),this.ctx.globalCompositeOperation="lighter";const C=this.audioSmooth,z=this.audioBass;if(C>.01){this.ctx.save(),this.ctx.globalAlpha=C*.45+z*.35;const m=this.ctx.createRadialGradient(this.W/2,this.H/2,0,this.W/2,this.H/2,Math.max(this.W,this.H)*.5);m.addColorStop(0,"rgba(255,255,255,0.95)"),m.addColorStop(.4,"rgba(180,220,255,0.6)"),m.addColorStop(1,"rgba(120,180,255,0)"),this.ctx.fillStyle=m,this.ctx.fillRect(0,0,this.W,this.H),this.ctx.restore()}this.bright.forEach(([m,k,b],S)=>{const G=(Math.sin(m*12345.67+k*8910.11+b*42)+1)/2,B=Math.max(0,Math.min(1,this.audioBass*2-G*.6)),D=1+B*1.2,W=(8+b*b*20)*Math.max(g,.6)*D;this.ctx.globalAlpha=Math.min(1,.6+.15*Math.sin(c*(.3+b*.5)+S)+B*.8);const v=this.wrap(m*this.W-this.px*this.W*(.012+b*.02),this.W),A=this.wrap(k*this.H-this.py*this.H*(.012+b*.02),this.H);this.ctx.drawImage(S%12===0?this.starRed:S%3===0?this.starBlue:this.starWhite,v-W/2,A-W/2,W,W),this.ctx.drawImage(this.starWhite,v-W/7,A-W/7,W/3.5,W/3.5)}),this.specks(this.farStars,C,c),this.drawOrbiters(!1,c,x,H,g),this.specks(this.nearStars,C,c),this.ctx.globalCompositeOperation="source-over",this.ctx.globalAlpha=1;const O=1+z*.06+C*.03;this.ctx.save(),this.ctx.translate(x,H),this.ctx.rotate(-.22),this.ctx.scale(O,O*(1+this.py*.06)),this.ctx.rotate(.22),this.ctx.translate(-this.W/2,-this.H/2),this.ctx.drawImage(this.disc,0,0),this.ctx.restore();{this.ctx.save(),this.ctx.translate(x,H),this.ctx.rotate(-.22),this.ctx.scale(O,O*(1+this.py*.06)),this.ctx.rotate(.22),this.ctx.translate(-this.W/2,-this.H/2),this.ctx.globalCompositeOperation="lighter";for(const m of this.magentaStars){const k=m.r,b=m.r*(m.r<.12?.95:.78),S=m.r*7,G=m.t+c*m.speed,B=k*Math.cos(G),D=b*Math.sin(G),W=B*Math.cos(S)-D*Math.sin(S)+m.ox,v=(B*Math.sin(S)+D*Math.cos(S)+m.oy)*y,A=m.size*g*1.6;this.ctx.globalAlpha=m.alpha;const I=this.lump(W,v/y);this.ctx.drawImage(m.sprite,x+(W*w-v*R)*this.R*I-A/2,H+(W*R+v*w)*this.R*I-A/2,A,A)}this.ctx.restore()}{const m=this.W/2,k=this.H/2;this.ctx.globalCompositeOperation="lighter",this.movers.forEach((b,S)=>this.place(b,c,m,k,g,y,w,R,Math.min(1,b.alpha*(.75+.15*Math.sin(c*.7+S)+C*.85+z*.4)))),this.glints.forEach((b,S)=>this.place(b,c,m,k,g,y,w,R,Math.min(1,b.alpha*(.65+.35*Math.sin(c*(.8+S%5*.25)+S)+C*.9+z*.5))))}this.ctx.restore(),this.drawOrbiters(!0,c,x,H,g),this.specks(this.frontStars,C,c),this.ctx.globalCompositeOperation="source-over",this.ctx.globalAlpha=1,this.ctx.drawImage(this.shade,0,0,this.W,this.H)}}const wallpaperAPI={_listeners:{},on(f,i){(this._listeners[f]=this._listeners[f]||[]).push(i)},_emit(f,i){(this._listeners[f]||[]).forEach(a=>a(i))}};typeof LVMessenger<"u"&&LVMessenger.receive((f,i)=>{f==="wallpaper-event"&&i&&i.event&&wallpaperAPI._emit(i.event,i.payload)});let galaxy;var galaxyOs=null;document.readyState==="loading"?document.addEventListener("DOMContentLoaded",()=>{galaxy=new Galaxy,typeof window<"u"&&(window.galaxy=galaxy)}):(galaxy=new Galaxy,typeof window<"u"&&(window.galaxy=galaxy));try{typeof Loader<"u"&&typeof Loader.onVulpOS=="function"&&Loader.onVulpOS(function(f){if(f){galaxyOs=f;try{typeof f.registerAudioVisualizer=="function"?f.registerAudioVisualizer(function(i){galaxy&&(galaxy.audioData=i,i&&i.color&&(galaxy.auraColor=i.color,galaxy.updateArmColors()))}):typeof f.onAudioVisualizerData=="function"&&f.onAudioVisualizerData(function(i){galaxy&&(galaxy.audioData=i,i&&i.color&&(galaxy.auraColor=i.color,galaxy.updateArmColors()))})}catch{}}})}catch{}
+// Tweak these numbers to change detail level and speed.
+// Master multipliers: countMultiplier scales every count; cloudMultiplier scales cloud counts on top.
+/** @type {any} */
+const GALAXY_CONFIG = {
+	countMultiplier: 1.1,
+	cloudMultiplier: 1.2,
+	dust: 1900,
+	gasClouds: 2700,
+	discStars: 16000,
+	coreCluster: 1500,
+	magenta: 450,
+	blueGlow: 230,
+	puffyClouds: 1300,
+	splodges: 23,
+	splodgeDots: 70,
+	outerArms: 4500,
+	wisps: 1200,
+	skyStars: 1400,
+	brightStars: 14,
+	orbiters: 30,
+	fixedSparkles: 1300,
+	movers: 325,
+	glints: 55,
+	sharpStars: 950,
+	coreClouds: 130,
+	grainStreaks: 260,
+	grainDots: 16,
+};
+
+class Galaxy extends Graphics2D {
+	constructor() {
+		super(/** @type {any} */ (document.querySelector('canvas')));
+		this.c = this.canvas;
+		this.main = this.ctx;
+		this.ctx = this.main;
+		this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		this.W = 0; this.H = 0; this.R = 0; this.mx = 0; this.my = 0; this.px = 0; this.py = 0; this.lastTrailX = null; this.lastTrailY = null;
+		this.last = 0;
+				this.audioData = null;
+		this.auraColor = null;
+		this.armColorMix = 0.65;
+		this.audioSmooth = 0;
+		this.audioBass = 0;
+		this.audioHigh = 0;
+
+		// cloud-related counts get the extra cloudMultiplier on top of countMultiplier
+		const cloudKeys = new Set(['gasClouds', 'puffyClouds', 'splodges', 'splodgeDots', 'coreClouds']);
+		/** @type {any} */ this.C = {};
+		for (const key of Object.keys(GALAXY_CONFIG)) {
+			if (key === 'countMultiplier' || key === 'cloudMultiplier') { this.C[key] = GALAXY_CONFIG[key]; continue; }
+			const mult = GALAXY_CONFIG.countMultiplier * (cloudKeys.has(key) ? GALAXY_CONFIG.cloudMultiplier : 1);
+			this.C[key] = Math.max(1, Math.round(GALAXY_CONFIG[key] * mult));
+		}
+
+		// round soft dot, drawn once and reused
+		// Natural Andromeda-inspired palette
+		this.coreGold = this.dot('245,214,152'); // softer warm yellow-cream core
+		this.corePeach = this.dot('228,180,128'); // soft pale gold inner disc
+		this.armViolet = this.dot('178,128,176'); // dusty lavender-pink arm haze
+		this.armMagenta = this.dot('196,98,158');  // subtle H-II pink-magenta knots
+		this.armBlue = this.dot('92,152,226');  // bright cool outer spiral arms
+		this.rimBlue = this.dot('48,96,178');   // deep outer wispy blue
+		this.dustBrown = this.dot('48,26,24');    // natural dark reddish-brown dust lanes
+		this.dustDeep = this.dot('10,16,32');    // deep outer silhouette dust
+		this.starWarm = this.dot('242,216,168'); // warm white-gold star
+		this.starWhite = this.dot('222,232,248'); // crisp cool starlight
+		this.starBlue = this.dot('166,204,250'); // blue giant star
+		this.starRed = this.dot('218,118,88');  // rare distant warm star
+
+		// muted, solid cloud colours: painted over the sky instead of added as light
+		this.solid = new Map([
+			[this.corePeach, this.dot('192,138,112')],
+			[this.armViolet, this.dot('146,96,156')],
+			[this.armBlue, this.dot('62,110,186')],
+			[this.rimBlue, this.dot('34,70,138')]
+		]);
+		this.auraTintDots = {};
+
+		this.stars = [];
+		// soft gas clouds transitioning naturally from warm gold -> lavender -> blue
+		for (let i = 0; i < this.C.gasClouds; i++) {
+			const r = .08 + Math.random() * .88;
+			const sprite = r < .32 ? this.corePeach : r < .58 ? this.armViolet : (i % 2 ? this.armBlue : this.rimBlue);
+			const fade = Math.max(.22, 1 - r * .72);
+			const coreDim = r < .22 ? .58 : 1;
+			const s = this.star(r, this.solid.get(sprite), 58 + Math.random() * 100, .09 * fade * coreDim);
+			s.dust = true;
+			s.auraTint = sprite === this.armViolet;
+			s.ox *= 2; s.oy *= 2; this.stars.push(s);
+		}
+		this.addDust();
+		// main disc stars following the color gradient
+		for (let i = 0; i < this.C.discStars; i++) {
+			const r = Math.pow(Math.random(), 1.3);
+			const fade = Math.max(.26, 1 - r * .75);
+			const coreDim = r < .2 ? .65 : 1;
+			const sprite = r < .26 ? this.coreGold : r < .48 ? (Math.random() < .6 ? this.starWarm : this.starWhite) : (Math.random() < .55 ? this.starBlue : this.starWhite);
+			this.stars.push(this.star(r, sprite, 1.1 + Math.random() ** 4 * 3.4, .062 * fade * coreDim));
+		}
+		// toned-down soft yellow-cream core cluster
+		for (let i = 0; i < this.C.coreCluster; i++) {
+			this.stars.push(this.star(Math.abs(this.gauss()) * .24, i % 3 ? this.coreGold : this.corePeach, 2.0, .012));
+		}
+		// delicate pink/magenta star-forming regions in the middle arms
+		this.magentaStars = [];
+		for (let i = 0; i < this.C.magenta; i++) {
+			const r = .24 + Math.random() * .56;
+			const s = this.star(r, this.armMagenta, 5 + Math.random() * 9.5, .07);
+			s.magenta = true;
+			this.magentaStars.push(s);
+			this.stars.push(s);
+		}
+		// subtle blue glow patches along outer arms
+		for (let i = 0; i < this.C.blueGlow; i++) {
+			this.stars.push(this.star(.42 + Math.random() * .52, this.armBlue, 36, .026));
+		}
+		// puffy clouds that break up the outer edge
+		for (let i = 0; i < this.C.puffyClouds; i++) {
+			const tintSprite = i % 5 === 0 ? this.armViolet : i % 2 ? this.armBlue : this.rimBlue;
+			const s = this.star(.62 + Math.random() * .4, this.solid.get(tintSprite), 30 + Math.random() * 75, .11);
+			s.ox *= 4; s.oy *= 4; s.speed = 0; s.dust = true; s.auraTint = tintSprite === this.armViolet; this.stars.push(s);
+		}
+		// irregular splodges of cloud and star dust
+		for (let n = 0; n < this.C.splodges; n++) {
+			const r = .4 + Math.random() * .55, t = Math.random() * Math.PI * 2, ox = this.gauss() * .12, oy = this.gauss() * .12;
+			const tintSprite = [this.armViolet, this.armBlue, this.rimBlue][n % 3];
+			const colour = this.solid.get(tintSprite), spread = .03 + Math.random() * .07;
+			for (let i = 0; i < this.C.splodgeDots; i++) {
+				const cloud = i < 25;
+				const s = this.star(r, cloud ? colour : n % 2 ? this.starBlue : this.starWarm, cloud ? 16 + Math.random() * 46 : 1.2 + Math.random() * 3, cloud ? .12 : .3);
+				s.t = t; s.speed = 0; s.dust = cloud; s.auraTint = cloud && tintSprite === this.armViolet; s.ox = ox + this.gauss() * spread * 2; s.oy = oy + this.gauss() * spread; this.stars.push(s);
+			}
+		}
+		// denser outer arms with a light blue glow
+		this.lightBlue = this.dot('80,165,240');
+		for (let i = 0; i < this.C.outerArms; i++) {
+			const glow = i % 10 === 0;
+			const s = this.star(.58 + Math.random() * .38, this.lightBlue,
+				glow ? 30 + Math.random() * 50 : 1.2 + Math.random() ** 4 * 4, glow ? .03 : .12 + Math.random() * .14);
+			s.t = (i % 2) * Math.PI + this.gauss() * 1.6; s.speed = 0; this.stars.push(s);
+		}
+		// cool blue wisps around the outer rim
+		for (let i = 0; i < this.C.wisps; i++) {
+			const dark = i % 2 === 0;
+			const s = this.star(.78 + Math.random() * .36, dark ? this.dustDeep : this.armBlue, 20 + Math.random() * 40, dark ? .06 : .042);
+			s.t = (i % 4 < 2 ? 0 : Math.PI) + this.gauss() * 1.4; s.speed = 0; s.dust = dark; this.stars.push(s);
+		}
+
+		this.sky = Array.from({ length: this.C.skyStars }, () => [Math.random(), Math.random(), Math.random()]);
+		this.bright = Array.from({ length: this.C.brightStars }, () => [Math.random(), Math.random(), Math.random()]);
+
+		// stars circling the galaxy in 3D
+		this.orbiters = Array.from({ length: this.C.orbiters }, (_, i) => ({
+			r: .35 + Math.random() * .6, t: Math.random() * Math.PI * 2, h: this.gauss() * .35,
+			speed: .0025 + Math.random() * .005, size: 1.8 + Math.random() ** 2 * 2.2,
+			sprite: i % 4 === 0 ? this.starBlue : i % 5 === 0 ? this.starWarm : this.starWhite
+		}));
+
+		this.back = document.createElement('canvas');
+		this.disc = document.createElement('canvas');
+
+		// crisp natural starlight sparkles matched to the galaxy's color zones
+		this.sparksCore = ['248,220,162', '240,204,142', '236,194,148'].map((rgb) => this.makeSpark(rgb));
+		this.sparksMid = ['224,162,204', '206,142,212', '242,226,238'].map((rgb) => this.makeSpark(rgb));
+		this.sparksOuter = ['162,204,255', '132,182,248', '220,236,255'].map((rgb) => this.makeSpark(rgb));
+
+		this.fixed = Array.from({ length: this.C.fixedSparkles }, () => this.sparkle());
+		this.movers = Array.from({ length: this.C.movers }, () => this.sparkle());
+
+		// bright sparklers scattered through the disc, a few twinkling at a time
+		this.glints = Array.from({ length: this.C.glints }, () => {
+			const r = .14 + Math.random() * .7, pool = r < .32 ? this.sparksCore : r < .6 ? this.sparksMid : this.sparksOuter;
+			return this.star(r, pool[Math.floor(Math.random() * pool.length)], 7 + Math.random() * 7, .95);
+		});
+
+		this.sharp = Array.from({ length: this.C.sharpStars }, (_, i) => ({
+			a: Math.random(), b: Math.random(),
+			z: Math.random() ** 1.8, r: i % 90 === 0 ? 1.45 + Math.random() * .5 : .35 + Math.random() * .45
+		}));
+		this.farStars = this.sharp.filter((s) => s.z < .65);
+		this.nearStars = this.sharp.filter((s) => s.z >= .65 && s.z < .9);
+		this.frontStars = this.sharp.filter((s) => s.z >= .9);
+
+		this.shade = document.createElement('canvas');
+		this.shade.width = this.shade.height = 256;
+		{
+			const g = /** @type {any} */ (this.shade.getContext('2d')), v = g.createRadialGradient(128, 128, 45, 128, 128, 181);
+			v.addColorStop(0, 'rgba(0,1,6,0)'); v.addColorStop(.5, 'rgba(0,1,6,.3)'); v.addColorStop(1, 'rgba(0,1,6,.7)');
+			g.fillStyle = v; g.fillRect(0, 0, 256, 256);
+		}
+
+		this.updateArmColors();
+
+		/** @type {any} */ let resizeTimer = null;
+		window.addEventListener('resize', () => {
+			if (resizeTimer) clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(() => this.resize(), 150);
+		});
+		window.addEventListener('pointermove', (e) => {
+			this.mx = e.clientX / innerWidth - .5; this.my = e.clientY / innerHeight - .5;
+			if (e.buttons) {
+				if (this.lastTrailX === null || Math.hypot(e.clientX - this.lastTrailX, e.clientY - this.lastTrailY) > 18) {
+					this.spawnClickStar(e.clientX, e.clientY);
+					this.lastTrailX = e.clientX; this.lastTrailY = e.clientY;
+				}
+			} else { this.lastTrailX = null; this.lastTrailY = null; }
+		});
+		window.addEventListener('click', (e) => { this.spawnClickStar(e.clientX, e.clientY); });
+		if (typeof wallpaperAPI !== 'undefined') {
+			wallpaperAPI.on('mousemove', (p) => {
+				this.mx = p.x / innerWidth - .5; this.my = p.y / innerHeight - .5;
+				if (p.buttons) {
+					if (this.lastTrailX === null || Math.hypot(p.x - this.lastTrailX, p.y - this.lastTrailY) > 18) {
+						this.spawnClickStar(p.x, p.y);
+						this.lastTrailX = p.x; this.lastTrailY = p.y;
+					}
+				} else { this.lastTrailX = null; this.lastTrailY = null; }
+			});
+			wallpaperAPI.on('click', (p) => { this.spawnClickStar(p.x, p.y); });
+		}
+
+		this.resize();
+		if (!this.still) requestAnimationFrame((m) => this.draw(m));
+	}
+
+	dot(rgb) {
+		const s = document.createElement('canvas'); s.width = s.height = 32;
+		const g = /** @type {any} */ (s.getContext('2d')), f = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+		f.addColorStop(0, `rgba(${rgb},1)`); f.addColorStop(.3, `rgba(${rgb},.4)`); f.addColorStop(1, `rgba(${rgb},0)`);
+		g.fillStyle = f; g.fillRect(0, 0, 32, 32); return s;
+	}
+	
+	gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+	wrap = (v, max) => ((v % max) + max) % max;
+
+	/** @returns {any} */
+	star(r, sprite, size, alpha) {
+		return {
+			r, sprite, size, alpha, t: Math.random() * Math.PI * 2,
+			speed: .014 / (r + .25), ox: this.gauss() * .025, oy: this.gauss() * .025
+		};
+	}
+
+	addDust() {
+		for (let i = 0; i < this.C.dust; i++) {
+			const r = .15 + Math.random() * .7;
+			const s = this.star(r, r < .5 ? this.dustBrown : this.dustDeep, 3.5 + Math.random() * 8.5, r < .5 ? .22 : .10);
+			s.t = (i % 2) * Math.PI + this.gauss() * 1.5; s.speed = 0; s.dust = true; this.stars.push(s);
+		}
+	}
+
+	drawOrbiters(front, time, cx, cy, u) {
+		for (const o of this.orbiters) {
+			const t = o.t + time * o.speed, z = o.r * Math.sin(t);
+			if ((z > 0) !== front) continue;
+			const f = 1.6 / (1.6 - z);
+			const size = o.size * Math.max(u, .8) * Math.min(f, 1.5);
+			const sx = cx + o.r * Math.cos(t) * this.R * f - this.px * this.W * .02 * f;
+			const sy = cy + (z * .3 + o.h) * this.R * f - this.py * this.H * .02 * f;
+			this.ctx.globalAlpha = Math.min(.62, .18 + f * .2);
+			this.ctx.drawImage(o.sprite, sx - size / 2, sy - size / 2, size, size);
+		}
+	}
+
+	makeSpark(rgb) {
+		const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+		const g = /** @type {any} */ (cv.getContext('2d')), f = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+		f.addColorStop(0, 'rgba(255,252,245,.92)'); f.addColorStop(.12, `rgba(${rgb},.75)`); f.addColorStop(.38, `rgba(${rgb},.14)`); f.addColorStop(1, `rgba(${rgb},0)`);
+		g.fillStyle = f; g.fillRect(0, 0, 32, 32);
+		g.fillStyle = `rgba(${rgb},.32)`; g.fillRect(4, 15.6, 24, .8); g.fillRect(15.6, 4, .8, 24);
+		return cv;
+	}
+
+	sparkle() {
+		const r = .1 + Math.random() * .82;
+		const pool = r < .32 ? this.sparksCore : r < .6 ? this.sparksMid : this.sparksOuter;
+		const fade = Math.max(.26, 1 - r * .72);
+		const coreDim = r < .22 ? .65 : 1;
+		return this.star(r, pool[Math.floor(Math.random() * pool.length)], 2.6 + Math.random() ** 3 * 8, (.24 + Math.random() * .26) * fade * coreDim);
+	}
+
+	lump(gx, gy) {
+		const a = Math.atan2(gy, gx), d = Math.min(1, Math.hypot(gx, gy) * 1.6);
+		return 1 + d * (.07 * Math.sin(2 * a + .7) + .05 * Math.sin(3 * a + 2.1) + .045 * Math.sin(5 * a + .4) + .03 * Math.sin(11 * a + 4));
+	}
+
+	grain(cx, cy, u, tilt, ca, sa) {
+		const hues = ['#4a2033', '#603045', '#141c4a', '#241440'];
+		this.ctx.globalCompositeOperation = 'source-over';
+		for (let n = 0; n < this.C.grainStreaks; n++) {
+			const r = .3 + Math.sqrt(Math.random()) * .58, t0 = (n % 2) * Math.PI + this.gauss() * 1.9, w = r * 7;
+			const outer = r > .64, red = !outer && (r < .42 || n % 4 < 2);
+			this.ctx.fillStyle = outer ? (n % 2 ? '#6fa8dc' : '#4f86c4') : hues[r < .42 ? n % 2 : n % 4];
+			for (let i = 0; i < this.C.grainDots; i++) {
+				const t = t0 + i * .018 + this.gauss() * .02, rr = r + this.gauss() * .014;
+				const ex = rr * Math.cos(t), ey = rr * .78 * Math.sin(t);
+				const gx = ex * Math.cos(w) - ey * Math.sin(w), gy = (ex * Math.sin(w) + ey * Math.cos(w)) * tilt;
+				const k = this.R * this.lump(gx, gy / tilt), d = (.7 + Math.random() * 1.7) * Math.max(u, .8) * (red ? 1.5 : 1);
+				this.ctx.globalAlpha = (.12 + Math.random() * .22) * (red ? .65 : 1);
+				this.ctx.fillRect(cx + (gx * ca - gy * sa) * k, cy + (gx * sa + gy * ca) * k, d, d);
+			}
+		}
+		this.ctx.globalCompositeOperation = 'lighter';
+	}
+
+	place(s, time, cx, cy, u, tilt, ca, sa, alpha) {
+		const t = s.t + time * s.speed, w = s.r * 7;
+		const ex = s.r * Math.cos(t), ey = s.r * .78 * Math.sin(t);
+		const gx = ex * Math.cos(w) - ey * Math.sin(w) + s.ox * 2, gy = (ex * Math.sin(w) + ey * Math.cos(w) + s.oy * 2) * tilt;
+		const size = s.size * Math.max(u, .8) * 1.6;
+		this.ctx.globalAlpha = alpha;
+		const k = this.lump(gx, gy / tilt);
+		this.ctx.drawImage(s.sprite, cx + (gx * ca - gy * sa) * this.R * k - size / 2, cy + (gx * sa + gy * ca) * this.R * k - size / 2, size, size);
+	}
+
+		specks(list, audioBoost, time) {
+		audioBoost = audioBoost || 0;
+		time = time || 0;
+		for (const s of list) {
+			const k = .003 + s.z * s.z * .045; // nearer stars shift further
+			const sx = this.wrap(s.a * this.W - this.px * this.W * k, this.W), sy = this.wrap(s.b * this.H - this.py * this.H * k, this.H);
+			const dice = (Math.sin(s.a * 4242.4 + s.b * 9876.5 + s.z * 13.7) + 1) / 2;
+			const starLit = Math.max(0, Math.min(1, (this.audioHigh * 3.0) - dice * 0.5));
+			const r = s.r * (.75 + s.z * .6) * (1 + starLit * 1.6);
+			const twinkle = .5 + .5 * Math.sin(time * 3.6 + s.a * 97 + s.b * 53);
+			if (s.r > 1.4) { this.ctx.globalAlpha = Math.min(1, .35 + starLit * (0.8 + 0.2 * twinkle)); this.ctx.drawImage(this.starWhite, sx - r * 5, sy - r * 5, r * 10, r * 10); }
+			this.ctx.globalAlpha = Math.min(1, .35 + s.z * .35 + starLit * (0.75 + 0.25 * twinkle));
+			this.ctx.fillStyle = '#fff';
+			this.ctx.fillRect(sx - r, sy - r, r * 1.8, r * 1.8);
+		}
+	}
+
+	updateArmColors() {
+		const mix = this.armColorMix || 0;
+		const aura = this.auraColor;
+		const blend = (baseStr) => {
+			if (!aura || mix <= 0) return baseStr;
+			const base = baseStr.split(',').map((n) => parseInt(n, 10));
+			const r = Math.round(base[0] * (1 - mix) + aura.r * mix);
+			const g = Math.round(base[1] * (1 - mix) + aura.g * mix);
+			const b = Math.round(base[2] * (1 - mix) + aura.b * mix);
+			return r + ',' + g + ',' + b;
+		};
+		const key = (aura && mix > 0) ? (blend('178,128,176') + '|' + blend('196,98,158') + '|' + blend('146,96,156')) : 'default';
+		if (this._auraColorKey === key) return;
+		this._auraColorKey = key;
+		const repaint = (canvas, rgbStr) => {
+			if (!canvas) return;
+			const g = canvas.getContext('2d');
+			g.clearRect(0, 0, canvas.width, canvas.height);
+			const f = g.createRadialGradient(canvas.width/2, canvas.height/2, 0, canvas.width/2, canvas.height/2, canvas.width/2);
+			f.addColorStop(0, 'rgba(' + rgbStr + ',1)');
+			f.addColorStop(.3, 'rgba(' + rgbStr + ',.4)');
+			f.addColorStop(1, 'rgba(' + rgbStr + ',0)');
+			g.fillStyle = f; g.fillRect(0, 0, canvas.width, canvas.height);
+		};
+		repaint(this.armViolet, blend('178,128,176'));
+		repaint(this.armMagenta, blend('196,98,158'));
+		const solidViolet = this.solid.get(this.armViolet);
+		repaint(solidViolet, blend('146,96,156'));
+	}
+
+	spawnClickStar(x, y) {
+		if (!this.W || !this.H) return;
+		this.frontStars.push({ a: x / this.W, b: y / this.H, z: 0.5, r: 0.5 + Math.random() * 1.5 });
+	}
+
+	layer(cv) { cv.width = this.W; cv.height = this.H; this.ctx = /** @type {any} */ (cv.getContext('2d')); }
+
+	build() {
+		const time = 0, u = this.R / 900, cx = this.W / 2, cy = this.H / 2, tilt = .33, ca = Math.cos(-.22), sa = Math.sin(-.22);
+		this.layer(this.back);
+		// deep natural blue space gradient
+		const bg = this.ctx.createRadialGradient(this.W / 2, this.H / 2, 0, this.W / 2, this.H / 2, Math.hypot(this.W, this.H) / 2);
+		bg.addColorStop(0, '#23509c'); bg.addColorStop(.5, '#102a5a'); bg.addColorStop(1, '#030816');
+		this.ctx.fillStyle = bg; this.ctx.fillRect(0, 0, this.W, this.H);
+		// soft blue nebula wisps in the background
+		for (const [bx, by, br, al] of [[.12, .72, .38, .3], [.25, .85, .32, .25], [.82, .22, .3, .22], [.88, .55, .34, .24], [.52, .52, .55, .16], [.08, .35, .26, .18], [.68, .9, .26, .16], [.42, .12, .22, .14]]) {
+			const r = br * Math.max(this.W, this.H), sp = this.ctx.createRadialGradient(bx * this.W, by * this.H, 0, bx * this.W, by * this.H, r);
+			sp.addColorStop(0, `rgba(38,98,176,${al})`); sp.addColorStop(.6, `rgba(22,64,126,${al * .45})`); sp.addColorStop(1, 'rgba(12,34,76,0)');
+			this.ctx.fillStyle = sp; this.ctx.fillRect(0, 0, this.W, this.H);
+		}
+		this.ctx.globalCompositeOperation = 'lighter';
+		// background starfield
+		for (const [a, b, m] of this.sky) {
+			this.ctx.globalAlpha = .45 + m * .55;
+			const k = .02 + m * .05;
+			const sz = .8 + m * m * 1.8 * u;
+			this.ctx.drawImage(m > .7 ? this.starBlue : this.starWhite, this.wrap(a * this.W - this.px * this.W * k, this.W), this.wrap(b * this.H - this.py * this.H * k, this.H), sz, sz);
+		}
+		// wide faint halo so the galaxy fades into the sky
+		this.ctx.save(); this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(1, .55); this.ctx.globalAlpha = 1;
+		const halo = this.ctx.createRadialGradient(0, 0, 0, 0, 0, this.R * 1.35);
+		halo.addColorStop(0, 'rgba(120,95,165,.2)'); halo.addColorStop(.45, 'rgba(65,100,175,.17)'); halo.addColorStop(1, 'rgba(30,60,120,0)');
+		this.ctx.fillStyle = halo; this.ctx.fillRect(-this.R * 1.4, -this.R * 1.4, this.R * 2.8, this.R * 2.8); this.ctx.restore();
+		this.layer(this.disc);
+		// natural disc haze: softer yellow-cream core -> lavender mid -> soft blue rim
+		this.ctx.save(); this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
+		this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(1, tilt);
+		const haze = this.ctx.createRadialGradient(0, 0, 0, 0, 0, this.R * .68);
+		haze.addColorStop(0, 'rgba(242,208,148,.55)');
+		haze.addColorStop(.26, 'rgba(212,162,136,.34)');
+		haze.addColorStop(.52, 'rgba(148,108,156,.18)');
+		haze.addColorStop(.78, 'rgba(68,118,188,.16)');
+		haze.addColorStop(1, 'rgba(16,32,68,0)');
+		this.ctx.fillStyle = haze; this.ctx.fillRect(-this.R, -this.R, this.R * 2, this.R * 2); this.ctx.restore();
+		this.ctx.globalCompositeOperation = 'lighter';
+		this.auraTintStars = [];
+		for (const s of this.stars) {
+			if (s.magenta) continue;
+			if (s.auraTint) { this.auraTintStars.push(s); continue; }
+			const a = s.r, b = s.r * (s.r < .12 ? .95 : .78), w = s.r * 7;
+			const t = s.t + time * s.speed;
+			const ex = a * Math.cos(t), ey = b * Math.sin(t);
+			const gx = ex * Math.cos(w) - ey * Math.sin(w) + s.ox;
+			const gy = (ex * Math.sin(w) + ey * Math.cos(w) + s.oy) * tilt;
+			const size = s.size * u * 1.6;
+			this.ctx.globalCompositeOperation = s.dust ? 'source-over' : 'lighter';
+			this.ctx.globalAlpha = s.alpha;
+			const k = this.lump(gx, gy / tilt);
+			this.ctx.drawImage(s.sprite, cx + (gx * ca - gy * sa) * this.R * k - size / 2, cy + (gx * sa + gy * ca) * this.R * k - size / 2, size, size);
+		}
+		// gentle yellow-cream galactic core glow
+		this.ctx.globalCompositeOperation = 'lighter';
+		this.ctx.globalAlpha = 1;
+		const g = this.ctx.createRadialGradient(cx, cy, 0, cx, cy, this.R * .3);
+		g.addColorStop(0, 'rgba(248,224,174,.22)');
+		g.addColorStop(.18, 'rgba(232,188,128,.11)');
+		g.addColorStop(.45, 'rgba(182,126,124,.025)');
+		g.addColorStop(1, 'rgba(110,92,140,0)');
+		this.ctx.fillStyle = g; this.ctx.fillRect(cx - this.R, cy - this.R, this.R * 2, this.R * 2);
+		// denser cloud in the centre, then streaks over it
+		for (let i = 0; i < this.C.coreClouds; i++) {
+			const size = (25 + Math.random() * 60) * u * 1.6, ox = this.gauss() * this.R * .2, oy = this.gauss() * this.R * .08;
+			this.ctx.globalAlpha = .06;
+			this.ctx.drawImage(i % 2 ? this.coreGold : this.corePeach, cx + ox * ca - oy * sa - size / 2, cy + ox * sa + oy * ca - size / 2, size, size);
+		}
+		// light blue ring of glow around the outside
+		this.ctx.save(); this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(1, tilt); this.ctx.globalAlpha = 1;
+		const ring = this.ctx.createRadialGradient(0, 0, this.R * .45, 0, 0, this.R * 1.05);
+		ring.addColorStop(0, 'rgba(60,145,230,0)'); ring.addColorStop(.55, 'rgba(65,155,235,.11)'); ring.addColorStop(1, 'rgba(45,125,220,0)');
+		this.ctx.fillStyle = ring; this.ctx.fillRect(-this.R * 1.1, -this.R * 1.1, this.R * 2.2, this.R * 2.2); this.ctx.restore();
+		this.grain(cx, cy, u, tilt, ca, sa);
+		for (const f of this.fixed) this.place(f, 0, cx, cy, u, tilt, ca, sa, f.alpha);
+		this.ctx = this.main;
+	}
+
+	resize() {
+		const dpr = Graphics2D.prototype.resize.call(this, innerWidth, innerHeight);
+		this.W = innerWidth; this.H = innerHeight;
+		this.R = Math.max(this.W, this.H) * .46;
+		this.build();
+		if (this.still) this.draw(0);
+		return dpr;
+	}
+
+	draw(ms) {
+		// Smooth the audio level even on skipped frames so motion stays gentle.
+				var audioTarget = 0;
+		var bassTarget = 0;
+		var highTarget = 0;
+		if (this.audioData && this.audioData.frequencyBins && this.audioData.frequencyBins.length) {
+			var bins = this.audioData.frequencyBins;
+			var sum = 0;
+			for (var i = 0; i < bins.length; i++) sum += bins[i];
+			audioTarget = Math.min(1, ((sum / bins.length) / 255) * 2.2);
+			var bassCount = Math.max(1, Math.floor(bins.length / 8));
+			var bsum = 0;
+			for (var bi = 0; bi < bassCount; bi++) bsum += bins[bi];
+			bassTarget = Math.min(1, ((bsum / bassCount) / 255) * 2.4);
+			var highStart = Math.floor(bins.length * 0.6);
+			var highCount = Math.max(1, bins.length - highStart);
+			var hsum = 0;
+			for (var hi = highStart; hi < bins.length; hi++) hsum += bins[hi];
+			highTarget = Math.min(1, ((hsum / highCount) / 255) * 3.5);
+		}
+				this.audioSmooth += (audioTarget - this.audioSmooth) * 0.18;
+		this.audioBass += (bassTarget - this.audioBass) * 0.22;
+		this.audioHigh += (highTarget - this.audioHigh) * 0.24;
+		if (this.audioSmooth < 0) this.audioSmooth = 0;
+		if (this.audioSmooth > 1) this.audioSmooth = 1;
+		if (this.audioBass < 0) this.audioBass = 0;
+		if (this.audioBass > 1) this.audioBass = 1;
+		if (this.audioHigh < 0) this.audioHigh = 0;
+		if (this.audioHigh > 1) this.audioHigh = 1;
+
+		if (this.auraColor && typeof this.updateArmColors === 'function') this.updateArmColors();
+
+		if (!this.still) requestAnimationFrame((m) => this.draw(m));
+		if (ms && ms - this.last < 32) return; // about 30 frames a second
+		this.last = ms;
+		const time = ms / 1000, u = this.R / 900;
+		this.px += (this.mx - this.px) * .12; this.py += (this.my - this.py) * .12;
+		const cx = this.W / 2 + this.px * 12, cy = this.H / 2 + this.py * 12, tilt = .33, ca = Math.cos(-.22), sa = Math.sin(-.22);
+		this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
+		this.ctx.drawImage(this.back, -this.W * .03 - this.px * this.W * .015, -this.H * .03 - this.py * this.H * .015, this.W * 1.06, this.H * 1.06);
+		this.ctx.globalCompositeOperation = 'lighter';
+		const audioBoost = this.audioSmooth;
+		const bassBoost = this.audioBass;
+		// pronounced audio-driven glow at the centre
+		if (audioBoost > 0.01) {
+			this.ctx.save();
+			this.ctx.globalAlpha = audioBoost * 0.45 + bassBoost * 0.35;
+			const ag = this.ctx.createRadialGradient(this.W / 2, this.H / 2, 0, this.W / 2, this.H / 2, Math.max(this.W, this.H) * 0.5);
+			ag.addColorStop(0, 'rgba(255,255,255,0.95)');
+			ag.addColorStop(0.4, 'rgba(180,220,255,0.6)');
+			ag.addColorStop(1, 'rgba(120,180,255,0)');
+			this.ctx.fillStyle = ag;
+			this.ctx.fillRect(0, 0, this.W, this.H);
+			this.ctx.restore();
+		}
+		// larger twinkling stars with a soft, natural halo
+				this.bright.forEach(([a, b, m], i) => {
+			const dice = (Math.sin(a * 12345.67 + b * 8910.11 + m * 42) + 1) / 2;
+			const starLit = Math.max(0, Math.min(1, (this.audioBass * 2.0) - dice * 0.6));
+			const sizeBoost = 1 + starLit * 1.2;
+			const size = (8 + m * m * 20) * Math.max(u, .6) * sizeBoost;
+			this.ctx.globalAlpha = Math.min(1, .6 + .15 * Math.sin(time * (.3 + m * .5) + i) + starLit * 0.8);
+			const sx = this.wrap(a * this.W - this.px * this.W * (.012 + m * .02), this.W), sy = this.wrap(b * this.H - this.py * this.H * (.012 + m * .02), this.H);
+			this.ctx.drawImage(i % 12 === 0 ? this.starRed : i % 3 === 0 ? this.starBlue : this.starWhite, sx - size / 2, sy - size / 2, size, size);
+			this.ctx.drawImage(this.starWhite, sx - size / 7, sy - size / 7, size / 3.5, size / 3.5);
+		});
+		this.specks(this.farStars, audioBoost, time);
+		this.drawOrbiters(false, time, cx, cy, u);
+		this.specks(this.nearStars, audioBoost, time);
+		this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
+		// a gentle shift and a very slight tip with the mouse, no spinning
+		const discScale = 1 + bassBoost * 0.06 + audioBoost * 0.03;
+		this.ctx.save();
+		this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(discScale, discScale * (1 + this.py * .06));
+		this.ctx.rotate(.22); this.ctx.translate(-this.W / 2, -this.H / 2);
+		this.ctx.drawImage(this.disc, 0, 0);
+		this.ctx.restore();
+		// magenta/violet star-forming regions and clouds, drawn live so their colour can follow the music
+		{
+			this.ctx.save();
+			this.ctx.translate(cx, cy); this.ctx.rotate(-.22); this.ctx.scale(discScale, discScale * (1 + this.py * .06));
+			this.ctx.rotate(.22); this.ctx.translate(-this.W / 2, -this.H / 2);
+			this.ctx.globalCompositeOperation = 'lighter';
+			for (const s of this.magentaStars) {
+				const a = s.r, b = s.r * (s.r < .12 ? .95 : .78), w = s.r * 7;
+				const t = s.t + time * s.speed;
+				const ex = a * Math.cos(t), ey = b * Math.sin(t);
+				const gx = ex * Math.cos(w) - ey * Math.sin(w) + s.ox;
+				const gy = (ex * Math.sin(w) + ey * Math.cos(w) + s.oy) * tilt;
+				const size = s.size * u * 1.6;
+				this.ctx.globalAlpha = s.alpha;
+				const k = this.lump(gx, gy / tilt);
+				this.ctx.drawImage(s.sprite, cx + (gx * ca - gy * sa) * this.R * k - size / 2, cy + (gx * sa + gy * ca) * this.R * k - size / 2, size, size);
+			}
+			if (this.auraTintStars) {
+				for (const s of this.auraTintStars) {
+					const a = s.r, b = s.r * (s.r < .12 ? .95 : .78), w = s.r * 7;
+					const t = s.t + time * s.speed;
+					const ex = a * Math.cos(t), ey = b * Math.sin(t);
+					const gx = ex * Math.cos(w) - ey * Math.sin(w) + s.ox;
+					const gy = (ex * Math.sin(w) + ey * Math.cos(w) + s.oy) * tilt;
+					const size = s.size * u * 1.6;
+					this.ctx.globalCompositeOperation = s.dust ? 'source-over' : 'lighter';
+					this.ctx.globalAlpha = s.alpha;
+					const k = this.lump(gx, gy / tilt);
+					this.ctx.drawImage(s.sprite, cx + (gx * ca - gy * sa) * this.R * k - size / 2, cy + (gx * sa + gy * ca) * this.R * k - size / 2, size, size);
+				}
+			}
+			this.ctx.restore();
+		}
+		{
+			const cx = this.W / 2, cy = this.H / 2;
+			this.ctx.globalCompositeOperation = 'lighter';
+			this.movers.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, Math.min(1, s.alpha * (.75 + .15 * Math.sin(time * .7 + i) + audioBoost * 0.85 + bassBoost * 0.4))));
+			this.glints.forEach((s, i) => this.place(s, time, cx, cy, u, tilt, ca, sa, Math.min(1, s.alpha * (.65 + .35 * Math.sin(time * (.8 + i % 5 * .25) + i) + audioBoost * 0.9 + bassBoost * 0.5))));
+
+		}
+		this.ctx.restore();
+		this.drawOrbiters(true, time, cx, cy, u);
+		this.specks(this.frontStars, audioBoost, time);
+		this.ctx.globalCompositeOperation = 'source-over'; this.ctx.globalAlpha = 1;
+		this.ctx.drawImage(this.shade, 0, 0, this.W, this.H);
+	}
+}
+
+const wallpaperAPI = {
+	_listeners: {},
+	on(type, cb) { (this._listeners[type] = this._listeners[type] || []).push(cb); },
+	_emit(type, payload) { (this._listeners[type] || []).forEach((cb) => cb(payload)); }
+};
+if (typeof LVMessenger !== 'undefined') {
+	LVMessenger.receive((type, data) => {
+		if (type === 'wallpaper-event' && data && data.event) wallpaperAPI._emit(data.event, data.payload);
+	});
+}
+let galaxy;
+var galaxyOs = null;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { galaxy = new Galaxy(); if (typeof window !== 'undefined') window.galaxy = galaxy; });
+else { galaxy = new Galaxy(); if (typeof window !== 'undefined') window.galaxy = galaxy; }
+
+// Best-effort OS integration: only available when this wallpaper runs inside VulpOS.
+// Outside of that context these calls simply fail and the wallpaper keeps working.
+try {
+	if (typeof Loader !== 'undefined' && typeof Loader.onVulpOS === 'function') {
+		Loader.onVulpOS(function (os) {
+			if (!os) return;
+			galaxyOs = os;
+			try {
+				if (typeof os.registerAudioVisualizer === 'function') {
+					os.registerAudioVisualizer(function (data) {
+						if (galaxy) { galaxy.audioData = data; if (data && data.color) { galaxy.auraColor = data.color; galaxy.updateArmColors(); } }
+					});
+				} else if (typeof os.onAudioVisualizerData === 'function') {
+					os.onAudioVisualizerData(function (data) {
+						if (galaxy) { galaxy.audioData = data; if (data && data.color) { galaxy.auraColor = data.color; galaxy.updateArmColors(); } }
+					});
+				}
+			} catch (ex) {
+			}
+		});
+	}
+} catch (ex) {
+}
+// galaxy

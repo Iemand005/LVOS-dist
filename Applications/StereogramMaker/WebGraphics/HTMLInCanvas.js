@@ -1,4 +1,65 @@
-class CanvasMaker extends Graphics3D{element=null;onDraw=null;constructor(e,a){super(e||document.createElement("canvas"),a),this.canvas.setAttribute("layoutsubtree","")}createCanvas(e){e.setAttribute("drawable",""),this.canvas.appendChild(e),this.element=e,document.body.appendChild(this.canvas)}insertElement(e){e.setAttribute("drawable",""),this.canvas.moveBefore(e),this.element=e}putMainInCanvas(){const e=document.querySelector("main");e&&(this.createCanvas(e),this.startDrawing())}startDrawing(){const e=this.gl;this.canvas.width=innerWidth,this.canvas.height=innerHeight;const a=this.canvas.width,i=this.canvas.height;e.viewport(0,0,a,i);const R="precision mediump float; uniform sampler2D s; varying vec2 v; void main() { gl_FragColor = texture2D(s, v); }",c=this.initShaderProgram("attribute vec2 p; varying vec2 v; void main() { v = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }",R),l=e.createBuffer();e.bindBuffer(e.ARRAY_BUFFER,l),e.bufferData(e.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),e.STATIC_DRAW);const r=this.initShaderProgram(`
+
+
+class CanvasMaker extends Graphics3D {
+
+	// canvas ;;
+
+	/** @type {Element | null} */
+	element = null;
+
+	/** @type {((this: CanvasMaker, t: number)=>void) | null} */
+	onDraw = null;
+
+	/**
+	 * @param {CanvasLike} [element]
+	 * @param {CanvasContext} [context]
+	 */
+	constructor(element, context) {
+		super(element || document.createElement("canvas"), context);
+		this.canvas.setAttribute("layoutsubtree", '');
+	}
+	
+	/** @param {HTMLElement} element */
+	createCanvas(element) {
+		element.setAttribute("drawable", '');
+
+		this.canvas.appendChild(element);
+		this.element = element;
+		document.body.appendChild(this.canvas);
+	}
+
+	/** @param {Element} element */
+	insertElement(element ) {
+		element.setAttribute("drawable", '');
+
+		// this.canvas.appendChild(element);
+		this.canvas.moveBefore(element);
+		this.element = element;
+	}
+
+	putMainInCanvas() {
+		const main = document.querySelector("main");
+		if (!main) return;
+		this.createCanvas(main);
+		this.startDrawing();
+	}
+
+	startDrawing() {
+		const gl = this.gl;
+		this.canvas.width = innerWidth; this.canvas.height = innerHeight;
+		const W = this.canvas.width, H = this.canvas.height;
+		gl.viewport(0, 0, W, H);
+
+		const FRAG = /* GLSL */`precision mediump float; uniform sampler2D s; varying vec2 v; void main() { gl_FragColor = texture2D(s, v); }`;
+
+		// ---------- background: one big triangle covering the screen ----------
+		const bgProg = this.initShaderProgram(/* GLSL */`attribute vec2 p; varying vec2 v; void main() { v = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`, FRAG);
+		const bgBuf = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+		// ---------- cube ----------
+		const cubeProg = this.initShaderProgram(/* GLSL */`
 	attribute vec3 p; attribute vec2 t; uniform float a, asp; varying vec2 v;
 	void main() {
 		vec3 q = p;
@@ -7,4 +68,98 @@ class CanvasMaker extends Graphics3D{element=null;onDraw=null;constructor(e,a){s
 		q.z -= 5.;
 		v = t;
 		gl_Position = vec4(q.x * 2.4 / asp, q.y * 2.4, -1.105 * q.z - 2.105, -q.z);
-	}`,R);if(!r||!c)return;const T=[],A=[];for(let t=0;t<6;t++){const s=t%3,h=t<3?1:-1,g=(s+1)%3,B=(s+2)%3;for(const[b,_]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const o=[0,0,0];o[s]=h,o[g]=b,o[B]=_,T.push(...o,(b*h+1)/2,(1-_)/2)}A.push(t*4,t*4+1,t*4+2,t*4,t*4+2,t*4+3)}const m=e.createBuffer();e.bindBuffer(e.ARRAY_BUFFER,m),e.bufferData(e.ARRAY_BUFFER,new Float32Array(T),e.STATIC_DRAW);const f=e.createBuffer();e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,f),e.bufferData(e.ELEMENT_ARRAY_BUFFER,new Uint16Array(A),e.STATIC_DRAW);const E=e.getAttribLocation(c,"p"),u=e.getAttribLocation(r,"p"),v=e.getAttribLocation(r,"t"),d=e.getUniformLocation(r,"a"),D=e.getUniformLocation(r,"asp");e.bindTexture(e.TEXTURE_2D,e.createTexture()),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,a,i,0,e.RGBA,e.UNSIGNED_BYTE,null),this.canvas.onpaint=()=>{const t=this.element;t&&(e.texElementSubImage2D?e.texElementSubImage2D(e.TEXTURE_2D,0,0,0,t,{width:a,height:i}):e.texElementImage2D&&e.texElementImage2D(e.TEXTURE_2D,0,e.RGBA,a,i,0,e.RGBA,e.UNSIGNED_BYTE,t),this.canvas.updateElementGeometry&&this.canvas.updateElementGeometry(t,{canvasTransform:new DOMMatrix}))},this.canvas.requestPaint();var p=this;this.hasDepthBuffer=!0,(function t(s){p.clear(),e.disable(e.DEPTH_TEST),e.useProgram(c),e.bindBuffer(e.ARRAY_BUFFER,l),e.enableVertexAttribArray(E),e.vertexAttribPointer(E,2,e.FLOAT,!1,0,0),e.drawArrays(e.TRIANGLES,0,3),e.disableVertexAttribArray(E),e.enable(e.DEPTH_TEST),e.useProgram(r),e.bindBuffer(e.ARRAY_BUFFER,m),e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,f),e.enableVertexAttribArray(u),e.vertexAttribPointer(u,3,e.FLOAT,!1,20,0),e.enableVertexAttribArray(v),e.vertexAttribPointer(v,2,e.FLOAT,!1,20,12),e.uniform1f(D,a/i),e.uniform1f(d,s/1e3),e.drawElements(e.TRIANGLES,A.length,e.UNSIGNED_SHORT,0),e.disableVertexAttribArray(u),e.disableVertexAttribArray(v),requestAnimationFrame(t)})(0)}draw(e){this.onDraw&&this.onDraw(e)}}(function(){var n=window.os&&window.os.graphics;n&&(n.CanvasMaker=CanvasMaker,typeof n._resolveCanvas=="function"&&n._resolveCanvas())})();
+	}`, FRAG);
+
+		if (!cubeProg || !bgProg) return;
+
+		const V = [], I = [];
+		for (let f = 0; f < 6; f++) {
+			const a = f % 3, s = f < 3 ? 1 : -1, u = (a + 1) % 3, w = (a + 2) % 3;
+			for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+				const p = [0, 0, 0]; p[a] = s; p[u] = x; p[w] = y;
+				V.push(...p, (x * s + 1) / 2, (1 - y) / 2);
+			}
+			I.push(f * 4, f * 4 + 1, f * 4 + 2, f * 4, f * 4 + 2, f * 4 + 3);
+		}
+		const cubeBuf = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW);
+		const idxBuf = gl.createBuffer();
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+
+		const bgP = gl.getAttribLocation(bgProg, 'p');
+		const cubeP = gl.getAttribLocation(cubeProg, 'p');
+		const cubeT = gl.getAttribLocation(cubeProg, 't');
+		const uAngle = gl.getUniformLocation(cubeProg, 'a');
+		const uAsp = gl.getUniformLocation(cubeProg, 'asp');
+
+		// ---------- one texture, shared by background + cube (viewport sized) ----------
+		gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+		this.canvas.onpaint = () => {
+			const panel = this.element;
+			if (!panel) return;
+			if (gl.texElementSubImage2D) gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, panel, { width: W, height: H });
+			else if (gl.texElementImage2D) gl.texElementImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, panel);
+
+			// WebGL doesn't sync hit-testing automatically. The background triangle shows the
+			// page 1:1 with the canvas, so the element's drawn position is the identity transform.
+			// (The cube is not registered, so only the fullscreen background is interactive.)
+			if (this.canvas.updateElementGeometry) this.canvas.updateElementGeometry(panel, { canvasTransform: new DOMMatrix() });
+		};
+		this.canvas.requestPaint();
+
+		var self = this;
+
+		this.hasDepthBuffer = true;
+
+		// ---------- draw ----------
+		(function draw(t) {
+			self.clear();
+			// gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+			// 1) background triangle (no depth, so the cube always lands on top)
+			gl.disable(gl.DEPTH_TEST);
+			gl.useProgram(bgProg);
+			gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf);
+			gl.enableVertexAttribArray(bgP);
+			gl.vertexAttribPointer(bgP, 2, gl.FLOAT, false, 0, 0);
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+			gl.disableVertexAttribArray(bgP);
+
+			// 2) spinning cube
+			gl.enable(gl.DEPTH_TEST);
+			gl.useProgram(cubeProg);
+			gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf);
+			gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+			gl.enableVertexAttribArray(cubeP);
+			gl.vertexAttribPointer(cubeP, 3, gl.FLOAT, false, 20, 0);
+			gl.enableVertexAttribArray(cubeT);
+			gl.vertexAttribPointer(cubeT, 2, gl.FLOAT, false, 20, 12);
+			gl.uniform1f(uAsp, W / H);
+			gl.uniform1f(uAngle, t / 1000);
+			gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
+			gl.disableVertexAttribArray(cubeP);
+			gl.disableVertexAttribArray(cubeT);
+
+			requestAnimationFrame(draw);
+		})(0);
+	}
+
+	/** @param {number} t */
+	draw(t) {
+		if (this.onDraw) this.onDraw(t);
+	}
+}
+
+(function () {
+	var api = window.os && window.os.graphics;
+	if (!api) return;
+	api.CanvasMaker = CanvasMaker;
+	if (typeof api._resolveCanvas === "function") api._resolveCanvas();
+})();

@@ -1,1 +1,267 @@
-Loader.onVulpOS(function(g){!g||!g.graphics||g.graphics.whenReady(function(_){var J=_.Graphics2D;if(typeof J!="function")return;var b=new J,a=b.canvas;if(a.id="paint-canvas",!a)return;a.style.display="block",a.style.width="100%",a.style.height="100%",a.style.touchAction="none",document.body.appendChild(a);var n=b.ctx,A="#ffff00",i="pencil",s="#000000",M=4,m=!0,I=!1,y=null,k=null,L=null;function V(){return window.devicePixelRatio||1}function z(){return{w:a.clientWidth||300,h:a.clientHeight||150}}function C(){try{var t=z();if(t.w<1||t.h<1)return;var e=a.width,r=a.height,o=null;e>0&&r>0&&(o=document.createElement("canvas"),o.width=e,o.height=r,o.getContext("2d").drawImage(a,0,0)),b.resize(t.w,t.h),n=b.ctx,n.imageSmoothingEnabled=!1,n.fillStyle=A,n.fillRect(0,0,t.w,t.h),o&&(n.imageSmoothingEnabled=!1,n.drawImage(o,0,0,e,r,0,0,t.w,t.h))}catch(l){console.error("resetSurface error",l&&l.message)}}function R(t){var e=a.getBoundingClientRect(),r=typeof t.pressure=="number"&&t.pressure>0?t.pressure:.5;return{x:t.clientX-e.left,y:t.clientY-e.top,pressure:r,pointerType:t.pointerType||"mouse"}}function X(t,e){e=e||1;var r=M*e*(i==="brush"?1.6:1);return t&&t.pointerType==="pen"&&(r*=.5+t.pressure),m&&(r=Math.max(1,Math.round(r))),Math.max(1,r)}function Y(t,e){var r=X(t);n.fillStyle=e?A:s;var o=m?Math.floor(t.x):t.x-r/2,l=m?Math.floor(t.y):t.y-r/2;n.fillRect(o,l,r,r)}function $(t,e){if(!y){Y(t,e),y=t;return}n.strokeStyle=e?A:s,n.lineWidth=X(t),n.lineCap=m?"butt":"round",n.lineJoin=m?"miter":"round",n.beginPath(),n.moveTo(y.x,y.y),n.lineTo(t.x,t.y),n.stroke(),y=t}function q(t,e,r){var o=z(),l=V(),f=Math.floor(t*l),d=Math.floor(e*l),u=a.width,x=a.height;if(!(f<0||d<0||f>=u||d>=x)){var S=n.getImageData(0,0,u,x),c=S.data,T=(d*u+f)*4,v=[c[T],c[T+1],c[T+2],c[T+3]],j=document.createElement("canvas");j.width=j.height=1;var G=j.getContext("2d");G.fillStyle=r,G.fillRect(0,0,1,1);var h=G.getImageData(0,0,1,1).data;if(!(v[0]===h[0]&&v[1]===h[1]&&v[2]===h[2]&&v[3]===h[3])){for(var H=[[f,d]];H.length;){var Z=H.pop(),E=Z[0],w=Z[1];if(!(E<0||w<0||E>=u||w>=x)){var p=(w*u+E)*4;c[p]!==v[0]||c[p+1]!==v[1]||c[p+2]!==v[2]||c[p+3]!==v[3]||(c[p]=h[0],c[p+1]=h[1],c[p+2]=h[2],c[p+3]=h[3],H.push([E+1,w],[E-1,w],[E,w+1],[E,w-1]))}}n.putImageData(S,0,0)}}}function N(t){var e=z(),r=V(),o=Math.floor(t.x*r),l=Math.floor(t.y*r),f=a.width,d=a.height;if(!(o<0||l<0||o>=f||l>=d)){var u=n.getImageData(o,l,1,1).data;s="rgb("+u[0]+","+u[1]+","+u[2]+")";var x=document.getElementById("paint-color");if(x){var S="#"+[u[0],u[1],u[2]].map(function(c){return c.toString(16).padStart(2,"0")}).join("");x.value=S,s=S}}}function O(t){if(L){n.putImageData(L,0,0),n.strokeStyle=s,n.fillStyle=s,n.lineWidth=M,n.lineCap="round";var e=k.x,r=k.y;if(i==="line")n.beginPath(),n.moveTo(e,r),n.lineTo(t.x,t.y),n.stroke();else if(i==="rect")n.strokeRect(Math.min(e,t.x),Math.min(r,t.y),Math.abs(t.x-e),Math.abs(t.y-r));else if(i==="circle"){var o=(t.x-e)/2,l=(t.y-r)/2,f=e+o,d=r+l;n.beginPath(),n.ellipse(f,d,Math.abs(o),Math.abs(l),0,0,Math.PI*2),n.stroke()}}}function K(t){if(!(t.button!==void 0&&t.button!==0)){a.setPointerCapture&&a.setPointerCapture(t.pointerId);var e=R(t);if(i==="fill"){q(e.x,e.y,s);return}if(i==="eyedropper"){N(e);return}if(i==="clear"){C();return}if(i==="line"||i==="rect"||i==="circle"){I=!0,k=e;try{L=n.getImageData(0,0,a.width,a.height)}catch{L=null}return}I=!0,y=e,Y(e,i==="eraser")}}function U(t){if(I){var e=R(t);if(i==="line"||i==="rect"||i==="circle"){O(e);return}$(e,i==="eraser")}}function F(t){if(I){if(I=!1,i==="line"||i==="rect"||i==="circle"){var e=R(t);O(e),k=null,L=null}y=null}}a.addEventListener("pointerdown",K),a.addEventListener("pointermove",U),a.addEventListener("pointerup",F),a.addEventListener("pointercancel",F),a.addEventListener("pointerleave",function(t){I&&(i==="pencil"||i==="brush"||i==="eraser")&&F(t)});var W=document.getElementById("paint-toolbar");W&&W.addEventListener("click",function(t){var e=t.target&&t.target.closest?t.target.closest("button[data-tool]"):null;if(e){i=e.getAttribute("data-tool");for(var r=W.querySelectorAll("button[data-tool]"),o=0;o<r.length;o++)r[o].classList.toggle("active",r[o]===e)}});var D=document.getElementById("paint-color");D&&(D.addEventListener("input",function(){s=D.value}),s=D.value||s);var P=document.getElementById("paint-size");P&&(P.addEventListener("input",function(){M=parseInt(P.value,10)||1}),M=parseInt(P.value,10)||M);var B=document.getElementById("paint-pixel");B&&(B.addEventListener("change",function(){m=!!B.checked}),m=!!B.checked);var Q=document.getElementById("paint-save");if(Q&&Q.addEventListener("click",function(){try{b.downloadCanvas("paint.png")}catch{}if(g&&g.fs&&typeof g.fs.write=="function")try{var t=b.getDataUrl("png");g.fs.write("/home/Paint.png",t,{},function(){})}catch{}}),window.addEventListener("resize",C),console.log("about to rAF"),requestAnimationFrame(function(){console.log("rAF fired"),C()}),window.ResizeObserver){var tt=new ResizeObserver(C);tt.observe(a)}})});
+// Paint: pixel-friendly drawing canvas with pen input support.
+Loader.onVulpOS(function (os) {
+	if (!os || !os.graphics) return;
+
+	os.graphics.whenReady(function (graphics) {
+		var Graphics2D = graphics.Graphics2D;
+		if (typeof Graphics2D !== "function") return;
+
+		var paint = new Graphics2D();
+		var canvas = paint.canvas;
+		canvas.id = "paint-canvas";
+		if (!canvas) return;
+		canvas.style.display = "block";
+		canvas.style.width = "100%";
+		canvas.style.height = "100%";
+		canvas.style.touchAction = "none";
+		document.body.appendChild(canvas);
+
+		var ctx = paint.ctx;
+		var BG = "#ffff00";
+
+		var tool = "pencil";
+		var color = "#000000";
+		var size = 4;
+		var pixelMode = true;
+		var drawing = false;
+		var last = null;
+		var shapeStart = null;
+		var shapeSnapshot = null;
+
+		function dpr() { return window.devicePixelRatio || 1; }
+
+		function cssSize() {
+			return { w: canvas.clientWidth || 300, h: canvas.clientHeight || 150 };
+		}
+
+		function resetSurface() {
+			try {
+			var s = cssSize();
+				if (s.w < 1 || s.h < 1) return;
+			var oldW = canvas.width;
+			var oldH = canvas.height;
+			var tmp = null;
+			if (oldW > 0 && oldH > 0) {
+				tmp = document.createElement("canvas");
+				tmp.width = oldW;
+				tmp.height = oldH;
+				tmp.getContext("2d").drawImage(canvas, 0, 0);
+			}
+			paint.resize(s.w, s.h);
+			ctx = paint.ctx;
+			ctx.imageSmoothingEnabled = false;
+			ctx.fillStyle = BG;
+			ctx.fillRect(0, 0, s.w, s.h);
+			if (tmp) {
+				ctx.imageSmoothingEnabled = false;
+				ctx.drawImage(tmp, 0, 0, oldW, oldH, 0, 0, s.w, s.h);
+			}
+			} catch (e) { console.error('resetSurface error', e && e.message); }
+		}
+
+		function posFromEvent(e) {
+			var rect = canvas.getBoundingClientRect();
+			var pressure = (typeof e.pressure === "number" && e.pressure > 0) ? e.pressure : 0.5;
+			return { x: e.clientX - rect.left, y: e.clientY - rect.top, pressure: pressure, pointerType: e.pointerType || "mouse" };
+		}
+
+		function brushWidth(p, multiplier) {
+			multiplier = multiplier || 1;
+			var w = size * multiplier * (tool === "brush" ? 1.6 : 1);
+			if (p && p.pointerType === "pen") w *= (0.5 + p.pressure);
+			if (pixelMode) w = Math.max(1, Math.round(w));
+			return Math.max(1, w);
+		}
+
+		function drawDot(p, erase) {
+			var w = brushWidth(p);
+			ctx.fillStyle = erase ? BG : color;
+			var x = pixelMode ? Math.floor(p.x) : p.x - w / 2;
+			var y = pixelMode ? Math.floor(p.y) : p.y - w / 2;
+			ctx.fillRect(x, y, w, w);
+		}
+
+		function strokeTo(p, erase) {
+			if (!last) { drawDot(p, erase); last = p; return; }
+			ctx.strokeStyle = erase ? BG : color;
+			ctx.lineWidth = brushWidth(p);
+			ctx.lineCap = pixelMode ? "butt" : "round";
+			ctx.lineJoin = pixelMode ? "miter" : "round";
+			ctx.beginPath();
+			ctx.moveTo(last.x, last.y);
+			ctx.lineTo(p.x, p.y);
+			ctx.stroke();
+			last = p;
+		}
+
+		function floodFill(sx, sy, fillColor) {
+			var s = cssSize();
+			var r = dpr();
+			var bx = Math.floor(sx * r);
+			var by = Math.floor(sy * r);
+			var w = canvas.width;
+			var h = canvas.height;
+			if (bx < 0 || by < 0 || bx >= w || by >= h) return;
+			var img = ctx.getImageData(0, 0, w, h);
+			var data = img.data;
+			var i0 = (by * w + bx) * 4;
+			var target = [data[i0], data[i0 + 1], data[i0 + 2], data[i0 + 3]];
+			// parse fill color
+			var tmp = document.createElement("canvas");
+			tmp.width = tmp.height = 1;
+			var tctx = tmp.getContext("2d");
+			tctx.fillStyle = fillColor;
+			tctx.fillRect(0, 0, 1, 1);
+			var fc = tctx.getImageData(0, 0, 1, 1).data;
+			if (target[0] === fc[0] && target[1] === fc[1] && target[2] === fc[2] && target[3] === fc[3]) return;
+
+			var stack = [[bx, by]];
+			while (stack.length) {
+				var pt = stack.pop();
+				var x = pt[0], y = pt[1];
+				if (x < 0 || y < 0 || x >= w || y >= h) continue;
+				var idx = (y * w + x) * 4;
+				if (data[idx] !== target[0] || data[idx + 1] !== target[1] || data[idx + 2] !== target[2] || data[idx + 3] !== target[3]) continue;
+				data[idx] = fc[0]; data[idx + 1] = fc[1]; data[idx + 2] = fc[2]; data[idx + 3] = fc[3];
+				stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+			}
+			ctx.putImageData(img, 0, 0);
+		}
+
+		function pickColor(p) {
+			var s = cssSize();
+			var r = dpr();
+			var bx = Math.floor(p.x * r);
+			var by = Math.floor(p.y * r);
+			var w = canvas.width, h = canvas.height;
+			if (bx < 0 || by < 0 || bx >= w || by >= h) return;
+			var img = ctx.getImageData(bx, by, 1, 1).data;
+			color = "rgb(" + img[0] + "," + img[1] + "," + img[2] + ")";
+			var input = document.getElementById("paint-color");
+			if (input) {
+				// convert to hex
+				var hex = "#" + [img[0], img[1], img[2]].map(function (v) { return v.toString(16).padStart(2, "0"); }).join("");
+				input.value = hex;
+				color = hex;
+			}
+		}
+
+		function drawShapePreview(p) {
+			if (!shapeSnapshot) return;
+			ctx.putImageData(shapeSnapshot, 0, 0);
+			ctx.strokeStyle = color;
+			ctx.fillStyle = color;
+			ctx.lineWidth = size;
+			ctx.lineCap = "round";
+			var x0 = shapeStart.x, y0 = shapeStart.y;
+			if (tool === "line") {
+				ctx.beginPath();
+				ctx.moveTo(x0, y0);
+				ctx.lineTo(p.x, p.y);
+				ctx.stroke();
+			} else if (tool === "rect") {
+				ctx.strokeRect(Math.min(x0, p.x), Math.min(y0, p.y), Math.abs(p.x - x0), Math.abs(p.y - y0));
+			} else if (tool === "circle") {
+				var rx = (p.x - x0) / 2, ry = (p.y - y0) / 2;
+				var cx = x0 + rx, cy = y0 + ry;
+				ctx.beginPath();
+				ctx.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2);
+				ctx.stroke();
+			}
+		}
+
+		function onPointerDown(e) {
+			if (e.button !== undefined && e.button !== 0) return;
+			canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+			var p = posFromEvent(e);
+			if (tool === "fill") { floodFill(p.x, p.y, color); return; }
+			if (tool === "eyedropper") { pickColor(p); return; }
+			if (tool === "clear") { resetSurface(); return; }
+			if (tool === "line" || tool === "rect" || tool === "circle") {
+				drawing = true;
+				shapeStart = p;
+				try { shapeSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch (err) { shapeSnapshot = null; }
+				return;
+			}
+			drawing = true;
+			last = p;
+			drawDot(p, tool === "eraser");
+		}
+
+		function onPointerMove(e) {
+			if (!drawing) return;
+			var p = posFromEvent(e);
+			if (tool === "line" || tool === "rect" || tool === "circle") {
+				drawShapePreview(p);
+				return;
+			}
+			strokeTo(p, tool === "eraser");
+		}
+
+		function onPointerUp(e) {
+			if (!drawing) return;
+			drawing = false;
+			if (tool === "line" || tool === "rect" || tool === "circle") {
+				var p = posFromEvent(e);
+				drawShapePreview(p);
+				shapeStart = null;
+				shapeSnapshot = null;
+			}
+			last = null;
+		}
+
+		canvas.addEventListener("pointerdown", onPointerDown);
+		canvas.addEventListener("pointermove", onPointerMove);
+		canvas.addEventListener("pointerup", onPointerUp);
+		canvas.addEventListener("pointercancel", onPointerUp);
+		canvas.addEventListener("pointerleave", function (e) { if (drawing && (tool === "pencil" || tool === "brush" || tool === "eraser")) onPointerUp(e); });
+
+		// Toolbar wiring
+		var toolbar = document.getElementById("paint-toolbar");
+		if (toolbar) {
+			toolbar.addEventListener("click", function (e) {
+				var btn = e.target && e.target.closest ? e.target.closest("button[data-tool]") : null;
+				if (btn) {
+					tool = btn.getAttribute("data-tool");
+					var buttons = toolbar.querySelectorAll("button[data-tool]");
+					for (var i = 0; i < buttons.length; i++) buttons[i].classList.toggle("active", buttons[i] === btn);
+				}
+			});
+		}
+		var colorInput = document.getElementById("paint-color");
+		if (colorInput) {
+			colorInput.addEventListener("input", function () { color = colorInput.value; });
+			color = colorInput.value || color;
+		}
+		var sizeInput = document.getElementById("paint-size");
+		if (sizeInput) {
+			sizeInput.addEventListener("input", function () { size = parseInt(sizeInput.value, 10) || 1; });
+			size = parseInt(sizeInput.value, 10) || size;
+		}
+		var pixelInput = document.getElementById("paint-pixel");
+		if (pixelInput) {
+			pixelInput.addEventListener("change", function () { pixelMode = !!pixelInput.checked; });
+			pixelMode = !!pixelInput.checked;
+		}
+		var saveBtn = document.getElementById("paint-save");
+		if (saveBtn) {
+			saveBtn.addEventListener("click", function () {
+				try { paint.downloadCanvas("paint.png"); } catch (err) {}
+				if (os && os.fs && typeof os.fs.write === "function") {
+					try {
+						var dataUrl = paint.getDataUrl("png");
+						os.fs.write("/home/Paint.png", dataUrl, {}, function () {});
+					} catch (err) {}
+				}
+			});
+		}
+
+		window.addEventListener("resize", resetSurface);
+		console.log('about to rAF');
+		requestAnimationFrame(function(){ console.log('rAF fired'); resetSurface(); });
+		if (window.ResizeObserver) {
+			var ro = new ResizeObserver(resetSurface);
+			ro.observe(canvas);
+		}
+	});
+});

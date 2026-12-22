@@ -1,1 +1,18 @@
-"use strict";window.addEventListener("message",function(r){var e=JSON.parse(r.data).data;if(e){document.querySelector("output").innerText="x: "+e.difference.x+" y:"+e.difference.y;var d=document.querySelector("canvas"),n=d.getContext("2d"),t=window.innerWidth,i=100;n.clearRect(0,0,t,i),n.beginPath(),n.moveTo(t/2,i/2),n.lineTo(t/2-3*e.difference.x,i/2-3*e.difference.y),n.stroke()}});
+// Velocity API demo!
+
+'use strict';
+
+window.addEventListener('message', function (event) {
+    /*const*/var stats = JSON.parse(event.data).data;
+    if(!stats) return;
+    document.querySelector("output").innerText = "x: "+stats.difference.x + " y:" +stats.difference.y;
+    /*const*/var canvas = document.querySelector("canvas");
+    /*const*/var ctx = canvas.getContext("2d");
+    /*const*/var width = window.innerWidth, height = 100;
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.beginPath();
+    ctx.moveTo(width/2, height/2);
+    ctx.lineTo(width/2 - 3*stats.difference.x, height/2 - 3*stats.difference.y);
+    ctx.stroke();
+});

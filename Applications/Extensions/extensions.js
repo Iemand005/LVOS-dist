@@ -1,1 +1,9 @@
-Loader.onVulpOS(function(n){var t=document.querySelector("main");t&&n.to(t).addList(n.wm.extensions.map(function(e){return{label:e.name,state:e.enabled||!1,onInput:function(o){n.wm.toggleExtensionEnabled(e,o)}}}))});
+
+Loader.onVulpOS(function(os) {
+	var main = document.querySelector("main");
+	if (main) os.to(main).addList(os.wm.extensions.map(function (extension) {
+		return { label: extension.name, state: extension.enabled || false, onInput: function (enabled) {
+			os.wm.toggleExtensionEnabled(extension, enabled);
+		}};
+	}));
+});
