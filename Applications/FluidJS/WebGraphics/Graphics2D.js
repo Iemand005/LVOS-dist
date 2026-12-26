@@ -1,0 +1,1 @@
+function Graphics2D(r,e){GraphicsBase.call(this,r,e);var t=this.canvas.getContext("2d");if(!t)throw new Error("No 2d graphics??");this.ctx=t}Graphics2D.prototype=Object.create(GraphicsBase.prototype),Graphics2D.prototype.constructor=Graphics2D,Graphics2D.prototype.resize=function(r,e){var t=GraphicsBase.prototype.resize.call(this,r,e);return this.ctx.scale(t,t),t};

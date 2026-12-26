@@ -1,0 +1,26 @@
+{
+	"presets": [
+		[
+			"@babel/preset-env",
+			{
+				"targets": {
+					"ie": "11"
+				},
+				"modules": false,
+				"exclude": [
+					"transform-typeof-symbol"
+				]
+			}
+		]
+	],
+	"assumptions": {
+		"arrayLikeIsIterable": true,
+		"skipForOfIteratorClosing": true,
+		"noClassCalls": true,
+		"setClassMethods": true,
+		"setPublicClassFields": true,
+		"superIsCallableConstructor": true,
+		"noDocumentAll": true,
+		"ignoreToPrimitiveHint": true
+	}
+}

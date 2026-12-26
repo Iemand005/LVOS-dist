@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta http-equiv="X-UA-Compatible" content="IE=11">
+	<title>Fluids</title>
+
+
+	<style>
+		html, body {
+			margin: 0;
+		}
+		canvas {
+
+		}
+	</style>
+</head>
+<body>
+	
+	<script>// ---- profiler rAF hook ----
+window.__profilerRafQueue = [];
+window.requestAnimationFrame = function (cb) {
+  window.__profilerRafQueue.push(cb);
+  return window.__profilerRafQueue.length;
+};
+window.cancelAnimationFrame = function () {};
+// ---- IE11 polyfills ----
+if (typeof Math.hypot !== 'function') {
+  Math.hypot = function () {
+    var sum = 0;
+    var i = 0;
+    for (i = 0; i < arguments.length; i++) {
+      var n = Number(arguments[i]);
+      if (n === Infinity || n === -Infinity) return Infinity;
+      sum += n * n;
+    }
+    return Math.sqrt(sum);
+  };
+}
+if (typeof Array.from !== 'function') {
+  Array.from = function (arrayLike, mapFn, thisArg) {
+    if (arrayLike == null) throw new TypeError('Array.from requires an array-like object');
+    var list = Object(arrayLike);
+    var len = Number(list.length) || 0;
+    var result = new Array(len);
+    var i = 0;
+    for (i = 0; i < len; i++) {
+      var value = list[i];
+      result[i] = mapFn ? mapFn.call(thisArg, value, i) : value;
+    }
+    return result;
+  };
+}
+if (typeof Float32Array === "undefined") {
+  window.Float32Array = function(size) {
+    var array = new Array(size);
+    for (var i = 0; i < size; i++) array[i] = 0;
+    return array;
+  };
+}
+if (!window.performance) window.performance = {};
+if (!window.performance.now) {
+  window.performance.now = function() {
+    return new Date().getTime();
+  };
+}
+(function() {
+  var last = 0;
+  var vendors = ['ms', 'moz', 'webkit', 'o'];
+  for (var x = 0; x < vendors.length && !window.requestAnimationFrame; ++x) {
+    window.requestAnimationFrame = window[vendors[x] + 'RequestAnimationFrame'];
+    window.cancelAnimationFrame = window[vendors[x] + 'CancelAnimationFrame'] || window[vendors[x] + 'CancelRequestAnimationFrame'];
+  }
+  if (!window.requestAnimationFrame) {
+    window.requestAnimationFrame = function(callback) {
+      var curr = new Date().getTime();
+      var timeToCall = Math.max(0, 16 - (curr - last));
+      var id = window.setTimeout(function() { callback(curr + timeToCall); }, timeToCall);
+      last = curr + timeToCall;
+      return id;
+    };
+  }
+  if (!window.cancelAnimationFrame) {
+    window.cancelAnimationFrame = function(id) { clearTimeout(id); };
+  }
+}());
+
+function _maybeArrayLike(e, a, t) { if (a && !Array.isArray(a) && "number" == typeof a.length) { var i = a.length; return _arrayLikeToArray(a, void 0 !== t && t < i ? t : i); } return e(a, t); }
+function _slicedToArray(e, i) { return _iterableToArrayLimit(e, i) || _unsupportedIterableToArray(e, i) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(t, e) { if (t) { if ("string" == typeof t) return _arrayLikeToArray(t, e); var o = {}.toString.call(t).slice(8, -1); return "Object" === o && t.constructor && (o = t.constructor.name), "Map" === o || "Set" === o ? Array.from(t) : "Arguments" === o || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(o) ? _arrayLikeToArray(t, e) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (Array.isArray(r) && (null == t || t === ("undefined" != typeof Symbol && [][Symbol.iterator]) || t === []["@@iterator"])) return r; if (null != t) { var e, n, i, a, o = [], u = !0, f = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; u = !1; } else for (; !(u = (e = i.call(t)).done) && (o.push(e.value), o.length !== l); u = !0); } catch (r) { f = !0, n = r; } finally { try { if (!u && null != (a = t.return) && (a = a.call(t), Object(a) !== a)) return; } finally { if (f) throw n; } } return o; } }
+function _inherits(t, r) { if ("function" != typeof r && null !== r) throw new TypeError("Super expression must either be null or a function"); t.prototype = Object.create(r && r.prototype, { constructor: { value: t, writable: !0, configurable: !0 } }), Object.defineProperty(t, "prototype", { writable: !1 }), r && _setPrototypeOf(t, r); }
+function _setPrototypeOf(t, e) { return _setPrototypeOf = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function (t, e) { return t.__proto__ = e, t; }, _setPrototypeOf(t, e); }
+function _superPropGet(r, e, p, f) { var n = _get(_getPrototypeOf(1 & f ? r.prototype : r), e, p); return 2 & f && "function" == typeof n ? function (t) { return n.apply(p, t); } : n; }
+function _get() { return _get = "undefined" != typeof Reflect && Reflect.get ? Reflect.get.bind() : function (t, r, n) { var l = _superPropBase(t, r); if (l) { var f = Object.getOwnPropertyDescriptor(l, r); return f.get ? f.get.call(arguments.length < 3 ? t : n) : f.value; } }, _get.apply(null, arguments); }
+function _superPropBase(o, t) { for (; !{}.hasOwnProperty.call(o, t) && null !== (o = _getPrototypeOf(o));); return o; }
+function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function (t) { return t.__proto__ || Object.getPrototypeOf(t); }, _getPrototypeOf(t); }
+function _defineProperties(r, t) { for (var o = 0; o < t.length; o++) { var i = t[o]; i.enumerable = i.enumerable || !1, i.configurable = !0, "value" in i && (i.writable = !0), Object.defineProperty(r, _toPropertyKey(i.key), i); } }
+function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), t && _defineProperties(e, t), Object.defineProperty(e, "prototype", { writable: !1 }), e; }
+function _toPropertyKey(r) { var o = _toPrimitive(r, "string"); return "symbol" == typeof o ? o : o + ""; }
+function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t || !t) return t; for (var i, o, r = _toPrimitive.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--;) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o; throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value"); }
+var USE_GAUSS_SEIDEL = true;
+var lerp = function lerp(a, b, s) {
+  return a + (b - a) * s;
+};
+var Fluid = function () {
+  function Fluid(w, h) {
+    var _this = this;
+    this.makeArray = function () {
+      return new Float32Array(_this.W * _this.H);
+    };
+    this.isInBounds = function (x, y) {
+      return x >= 0 && x < _this.W && y >= 0 && y < _this.H;
+    };
+    this.viscosity = 0;
+    this.W = w;
+    this.H = h;
+    this.u = this.makeArray();
+    this.v = this.makeArray();
+    this.nextU = this.makeArray();
+    this.nextV = this.makeArray();
+    this.divergence = this.makeArray();
+    this.pressure = this.makeArray();
+    this.nextPressure = this.makeArray();
+  }
+  var _proto = Fluid.prototype;
+  _proto.resize = function resize(w, h) {
+    this.W = w;
+    this.H = h;
+    this.u = this.makeArray();
+    this.nextU = this.makeArray();
+    this.v = this.makeArray();
+    this.nextV = this.makeArray();
+    this.divergence = this.makeArray();
+    this.pressure = this.makeArray();
+    this.nextPressure = this.makeArray();
+  };
+  _proto.get = function get(a, x, y) {
+    if (!this.isInBounds(x, y)) return 0;
+    return a[y * this.W + x];
+  };
+  _proto.sample = function sample(a, x, y) {
+    var W = this.W,
+      H = this.H;
+    var x0 = Math.floor(x);
+    var y0 = Math.floor(y);
+    var s = x - x0;
+    var t = y - y0;
+    var g00 = x0 >= 0 && x0 < W && y0 >= 0 && y0 < H ? a[y0 * W + x0] : 0;
+    var g10 = x0 + 1 >= 0 && x0 + 1 < W && y0 >= 0 && y0 < H ? a[y0 * W + (x0 + 1)] : 0;
+    var g01 = x0 >= 0 && x0 < W && y0 + 1 >= 0 && y0 + 1 < H ? a[(y0 + 1) * W + x0] : 0;
+    var g11 = x0 + 1 >= 0 && x0 + 1 < W && y0 + 1 >= 0 && y0 + 1 < H ? a[(y0 + 1) * W + (x0 + 1)] : 0;
+    var top = g00 + (g10 - g00) * s;
+    var bottom = g01 + (g11 - g01) * s;
+    return top + (bottom - top) * t;
+  };
+  _proto.forEach = function forEach(callback) {
+    for (var y = 0, i = 0; y < this.H; y++) for (var x = 0; x < this.W; x++, i++) callback(x, y, i);
+  };
+  _proto.diffuseVelocity = function diffuseVelocity() {
+    var u = this.u,
+      v = this.v,
+      nextU = this.nextU,
+      nextV = this.nextV;
+    var W = this.W,
+      H = this.H,
+      viscosity = this.viscosity;
+    if (viscosity > 0) {
+      for (var y = 0, i = 0; y < H; y++) {
+        for (var x = 0; x < W; x++, i++) {
+          if (x === 0 || x === W - 1 || y === 0 || y === H - 1) {
+            nextU[i] = u[i];
+            nextV[i] = v[i];
+          } else {
+            var ua = (u[i - 1] + u[i + 1] + u[i - W] + u[i + W]) * 0.25;
+            var va = (v[i - 1] + v[i + 1] + v[i - W] + v[i + W]) * 0.25;
+            nextU[i] = u[i] + (ua - u[i]) * viscosity;
+            nextV[i] = v[i] + (va - v[i]) * viscosity;
+          }
+        }
+      }
+      this.u = nextU;
+      this.nextU = u;
+      this.v = nextV;
+      this.nextV = v;
+    }
+    var uu = this.u,
+      vv = this.v;
+    for (var _y = 0, _i = 0; _y < H; _y++) {
+      for (var _x = 0; _x < W; _x++, _i++) {
+        if (_x === 0 || _x === W - 1) uu[_i] = 0;
+        if (_y === 0 || _y === H - 1) vv[_i] = 0;
+      }
+    }
+  };
+  _proto.calculateDivergence = function calculateDivergence() {
+    var u = this.u,
+      v = this.v,
+      div = this.divergence;
+    var W = this.W,
+      H = this.H;
+    for (var y = 0, i = 0; y < H; y++) {
+      for (var x = 0; x < W; x++, i++) {
+        var uleft = x === 0 ? u[i] : u[i - 1];
+        var uright = x === W - 1 ? u[i] : u[i + 1];
+        var vtop = y === 0 ? v[i] : v[i - W];
+        var vbottom = y === H - 1 ? v[i] : v[i + W];
+        div[i] = (uright - uleft) * 0.5 + (vbottom - vtop) * 0.5;
+      }
+    }
+  };
+  _proto.jacobiStep = function jacobiStep() {
+    var pressure = this.pressure;
+    var W = this.W,
+      H = this.H;
+    var div = this.divergence;
+    var next = this.nextPressure;
+    for (var y = 0, i = 0; y < H; y++) {
+      for (var x = 0; x < W; x++, i++) {
+        var pLeft = x === 0 ? pressure[i] : pressure[i - 1];
+        var pRight = x === W - 1 ? pressure[i] : pressure[i + 1];
+        var pTop = y === 0 ? pressure[i] : pressure[i - W];
+        var pBottom = y === H - 1 ? pressure[i] : pressure[i + W];
+        next[i] = (pLeft + pRight + pBottom + pTop - div[i]) * 0.25;
+      }
+    }
+    var tmp = this.pressure;
+    this.pressure = this.nextPressure;
+    this.nextPressure = tmp;
+  };
+  _proto.solvePressure = function solvePressure() {
+    var iterations = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 24;
+    var W = this.W,
+      H = this.H;
+    var p = this.pressure,
+      q = this.nextPressure;
+    var div = this.divergence;
+    for (var i = 0; i < p.length; i++) p[i] *= 0.8;
+    for (var n = 0; n < iterations; n++) {
+      for (var y = 0, _i2 = 0; y < H; y++) {
+        var up = y > 0 ? -W : 0,
+          down = y < H - 1 ? W : 0;
+        for (var x = 0; x < W; x++, _i2++) {
+          q[_i2] = (p[x > 0 ? _i2 - 1 : _i2] + p[x < W - 1 ? _i2 + 1 : _i2] + p[_i2 + up] + p[_i2 + down] - div[_i2]) * 0.25;
+        }
+      }
+      var tmp = p;
+      p = q;
+      q = tmp;
+    }
+    this.pressure = p;
+    this.nextPressure = q;
+  };
+  _proto.solvePressureGaussSeidel = function solvePressureGaussSeidel() {
+    var iterations = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 10;
+    var p = this.pressure;
+    var div = this.divergence;
+    var W = this.W,
+      H = this.H;
+    for (var i = 0; i < p.length; i++) p[i] *= 0.8;
+    for (var n = 0; n < iterations; n++) {
+      for (var y = 0, _i3 = 0; y < H; y++) {
+        for (var x = 0; x < W; x++, _i3++) {
+          var pLeft = x === 0 ? p[_i3] : p[_i3 - 1];
+          var pRight = x === W - 1 ? p[_i3] : p[_i3 + 1];
+          var pTop = y === 0 ? p[_i3] : p[_i3 - W];
+          var pBottom = y === H - 1 ? p[_i3] : p[_i3 + W];
+          p[_i3] = (pLeft + pRight + pTop + pBottom - div[_i3]) * 0.25;
+        }
+      }
+    }
+  };
+  _proto.projectVelocity = function projectVelocity() {
+    var pressure = this.pressure,
+      u = this.u,
+      v = this.v,
+      nextU = this.nextU,
+      nextV = this.nextV;
+    var W = this.W,
+      H = this.H;
+    for (var y = 0, i = 0; y < H; y++) {
+      for (var x = 0; x < W; x++, i++) {
+        var pLeft = x === 0 ? pressure[i] : pressure[i - 1];
+        var pRight = x === W - 1 ? pressure[i] : pressure[i + 1];
+        var pTop = y === 0 ? pressure[i] : pressure[i - W];
+        var pBottom = y === H - 1 ? pressure[i] : pressure[i + W];
+        nextU[i] = u[i] - (pRight - pLeft) * 0.5;
+        nextV[i] = v[i] - (pBottom - pTop) * 0.5;
+      }
+    }
+    this.u = nextU;
+    this.nextU = u;
+    this.v = nextV;
+    this.nextV = v;
+  };
+  _proto.step = function step() {
+    var u = this.u,
+      v = this.v,
+      nextU = this.nextU,
+      nextV = this.nextV;
+    var W = this.W,
+      H = this.H;
+    for (var y = 0, i = 0; y < H; y++) {
+      for (var x = 0; x < W; x++, i++) {
+        var mx = x - u[i] * 0.5;
+        var my = y - v[i] * 0.5;
+        var ux0 = Math.floor(mx),
+          uy0 = Math.floor(my);
+        var us = mx - ux0,
+          ut = my - uy0;
+        var u00 = ux0 >= 0 && ux0 < W && uy0 >= 0 && uy0 < H ? u[uy0 * W + ux0] : 0;
+        var u10 = ux0 + 1 >= 0 && ux0 + 1 < W && uy0 >= 0 && uy0 < H ? u[uy0 * W + (ux0 + 1)] : 0;
+        var u01 = ux0 >= 0 && ux0 < W && uy0 + 1 >= 0 && uy0 + 1 < H ? u[(uy0 + 1) * W + ux0] : 0;
+        var u11 = ux0 + 1 >= 0 && ux0 + 1 < W && uy0 + 1 >= 0 && uy0 + 1 < H ? u[(uy0 + 1) * W + (ux0 + 1)] : 0;
+        var topU = u00 + (u10 - u00) * us;
+        var botU = u01 + (u11 - u01) * us;
+        var midU = topU + (botU - topU) * ut;
+        var v00 = ux0 >= 0 && ux0 < W && uy0 >= 0 && uy0 < H ? v[uy0 * W + ux0] : 0;
+        var v10 = ux0 + 1 >= 0 && ux0 + 1 < W && uy0 >= 0 && uy0 < H ? v[uy0 * W + (ux0 + 1)] : 0;
+        var v01 = ux0 >= 0 && ux0 < W && uy0 + 1 >= 0 && uy0 + 1 < H ? v[(uy0 + 1) * W + ux0] : 0;
+        var v11 = ux0 + 1 >= 0 && ux0 + 1 < W && uy0 + 1 >= 0 && uy0 + 1 < H ? v[(uy0 + 1) * W + (ux0 + 1)] : 0;
+        var topV = v00 + (v10 - v00) * us;
+        var botV = v01 + (v11 - v01) * us;
+        var midV = topV + (botV - topV) * ut;
+        var fromX = x - midU;
+        var fromY = y - midV;
+        var fx0 = Math.floor(fromX),
+          fy0 = Math.floor(fromY);
+        var fs = fromX - fx0,
+          ft = fromY - fy0;
+        var fu00 = fx0 >= 0 && fx0 < W && fy0 >= 0 && fy0 < H ? u[fy0 * W + fx0] : 0;
+        var fu10 = fx0 + 1 >= 0 && fx0 + 1 < W && fy0 >= 0 && fy0 < H ? u[fy0 * W + (fx0 + 1)] : 0;
+        var fu01 = fx0 >= 0 && fx0 < W && fy0 + 1 >= 0 && fy0 + 1 < H ? u[(fy0 + 1) * W + fx0] : 0;
+        var fu11 = fx0 + 1 >= 0 && fx0 + 1 < W && fy0 + 1 >= 0 && fy0 + 1 < H ? u[(fy0 + 1) * W + (fx0 + 1)] : 0;
+        var topFU = fu00 + (fu10 - fu00) * fs;
+        var botFU = fu01 + (fu11 - fu01) * fs;
+        nextU[i] = (topFU + (botFU - topFU) * ft) * 0.999;
+        var fv00 = fx0 >= 0 && fx0 < W && fy0 >= 0 && fy0 < H ? v[fy0 * W + fx0] : 0;
+        var fv10 = fx0 + 1 >= 0 && fx0 + 1 < W && fy0 >= 0 && fy0 < H ? v[fy0 * W + (fx0 + 1)] : 0;
+        var fv01 = fx0 >= 0 && fx0 < W && fy0 + 1 >= 0 && fy0 + 1 < H ? v[(fy0 + 1) * W + fx0] : 0;
+        var fv11 = fx0 + 1 >= 0 && fx0 + 1 < W && fy0 + 1 >= 0 && fy0 + 1 < H ? v[(fy0 + 1) * W + (fx0 + 1)] : 0;
+        var topFV = fv00 + (fv10 - fv00) * fs;
+        var botFV = fv01 + (fv11 - fv01) * fs;
+        nextV[i] = (topFV + (botFV - topFV) * ft) * 0.999;
+      }
+    }
+    this.u = nextU;
+    this.nextU = u;
+    this.v = nextV;
+    this.nextV = v;
+    this.diffuseVelocity();
+    this.calculateDivergence();
+    if (USE_GAUSS_SEIDEL) this.solvePressureGaussSeidel(10);else this.solvePressure(20);
+    this.projectVelocity();
+  };
+  _proto.maxDivergence = function maxDivergence() {
+    this.calculateDivergence();
+    var max = 0;
+    var d = this.divergence;
+    for (var i = 0; i < d.length; i++) {
+      var a = d[i] < 0 ? -d[i] : d[i];
+      if (a > max) max = a;
+    }
+    return max;
+  };
+  return _createClass(Fluid);
+}();
+var DyedFluid = function (_Fluid2) {
+  function DyedFluid(width, height) {
+    var _this2;
+    var channels = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : 3;
+    var scale = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 2;
+    var fade = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : 0.99;
+    _this2 = _Fluid2.call(this, width, height) || this;
+    _this2.scale = scale;
+    _this2.fade = fade;
+    var make = function make() {
+      return new Float32Array(width * scale * height * scale);
+    };
+    _this2.dye = Array.from({
+      length: channels
+    }, make);
+    _this2.spare = Array.from({
+      length: channels
+    }, make);
+    _this2.curl = _this2.makeArray();
+    return _this2;
+  }
+  _inherits(DyedFluid, _Fluid2);
+  var _proto2 = DyedFluid.prototype;
+  _proto2.resize = function resize(w, h) {
+    var _this3 = this;
+    _superPropGet(DyedFluid, "resize", this, 3)([w, h]);
+    var make = function make() {
+      return new Float32Array(w * _this3.scale * h * _this3.scale);
+    };
+    this.dye = this.dye.map(make);
+    this.spare = this.spare.map(make);
+  };
+  _proto2.step = function step() {
+    _superPropGet(DyedFluid, "step", this, 3)([]);
+    this.moveDye();
+  };
+  _proto2.swirl = function swirl() {
+    var u = this.u,
+      v = this.v,
+      c = this.curl,
+      W = this.W,
+      H = this.H;
+    for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
+      var i = y * W + x;
+      c[i] = (v[i + 1] - v[i - 1] - u[i + W] + u[i - W]) * 0.5;
+    }
+    for (var _y2 = 2; _y2 < H - 2; _y2++) for (var _x2 = 2; _x2 < W - 2; _x2++) {
+      var _i4 = _y2 * W + _x2;
+      var gx = (Math.abs(c[_i4 + 1]) - Math.abs(c[_i4 - 1])) * 0.5;
+      var gy = (Math.abs(c[_i4 + W]) - Math.abs(c[_i4 - W])) * 0.5;
+      var k = 0.15 * c[_i4] / (Math.hypot(gx, gy) + 1e-5);
+      u[_i4] += gy * k;
+      v[_i4] -= gx * k;
+    }
+  };
+  _proto2.splat = function splat(x, y, dx, dy, color) {
+    var radius = arguments.length > 5 && arguments[5] !== undefined ? arguments[5] : 6;
+    var W = this.W,
+      H = this.H,
+      scale = this.scale;
+    var r = radius * 2;
+    {
+      var w = W,
+        h = H;
+      var cx0 = Math.max(0, Math.floor(x - r));
+      var cx1 = Math.min(w - 1, Math.floor(x + r));
+      var cy0 = Math.max(0, Math.floor(y - r));
+      var cy1 = Math.min(h - 1, Math.floor(y + r));
+      var wX = new Float32Array(cx1 - cx0 + 1);
+      var wY = new Float32Array(cy1 - cy0 + 1);
+      for (var i = 0; i < wX.length; i++) {
+        var d = cx0 + i - x;
+        wX[i] = Math.exp(-(d * d) / (radius * radius));
+      }
+      for (var _i5 = 0; _i5 < wY.length; _i5++) {
+        var _d = cy0 + _i5 - y;
+        wY[_i5] = Math.exp(-(_d * _d) / (radius * radius));
+      }
+      for (var j = 0; j < wY.length; j++) {
+        var wy = wY[j];
+        var cy = cy0 + j;
+        for (var _i6 = 0; _i6 < wX.length; _i6++) {
+          var k = wX[_i6] * wy;
+          var cx = cx0 + _i6;
+          var idx = cy * w + cx;
+          this.u[idx] += dx * k;
+          this.v[idx] += dy * k;
+        }
+      }
+    }
+    {
+      var _w = W * scale,
+        _h = H * scale;
+      var _cx = x * scale,
+        _cy = y * scale;
+      var rr = radius * scale;
+      var r2 = rr * 2;
+      var _cx2 = Math.max(0, Math.floor(_cx - r2));
+      var _cx3 = Math.min(_w - 1, Math.floor(_cx + r2));
+      var _cy2 = Math.max(0, Math.floor(_cy - r2));
+      var _cy3 = Math.min(_h - 1, Math.floor(_cy + r2));
+      var _wX = new Float32Array(_cx3 - _cx2 + 1);
+      var _wY = new Float32Array(_cy3 - _cy2 + 1);
+      for (var _i7 = 0; _i7 < _wX.length; _i7++) {
+        var _d2 = _cx2 + _i7 - _cx;
+        _wX[_i7] = Math.exp(-(_d2 * _d2) / (rr * rr));
+      }
+      for (var _i8 = 0; _i8 < _wY.length; _i8++) {
+        var _d3 = _cy2 + _i8 - _cy;
+        _wY[_i8] = Math.exp(-(_d3 * _d3) / (rr * rr));
+      }
+      for (var _j = 0; _j < _wY.length; _j++) {
+        var _wy = _wY[_j];
+        var yy = _cy2 + _j;
+        for (var _i9 = 0; _i9 < _wX.length; _i9++) {
+          var _k = _wX[_i9] * _wy;
+          var xx = _cx2 + _i9;
+          var _idx = yy * _w + xx;
+          for (var n = 0; n < this.dye.length; n++) this.dye[n][_idx] = Math.min(2, this.dye[n][_idx] + color[n] * _k);
+        }
+      }
+    }
+  };
+  _proto2.moveDye = function moveDye() {
+    var u = this.u,
+      v = this.v,
+      W = this.W,
+      H = this.H,
+      dye = this.dye,
+      spare = this.spare,
+      scale = this.scale,
+      fade = this.fade;
+    var nChannels = dye.length;
+    if (scale === 1) {
+      for (var y = 0, i = 0; y < H; y++) {
+        for (var x = 0; x < W; x++, i++) {
+          var fx = x - u[i];
+          var fy = y - v[i];
+          fx = fx < 0 ? 0 : fx > W - 1.001 ? W - 1.001 : fx;
+          fy = fy < 0 ? 0 : fy > H - 1.001 ? H - 1.001 : fy;
+          var x0 = fx | 0,
+            y0 = fy | 0;
+          var s = fx - x0,
+            t = fy - y0;
+          var p = y0 * W + x0;
+          var a = (1 - s) * (1 - t) * fade;
+          var b = s * (1 - t) * fade;
+          var c = (1 - s) * t * fade;
+          var d = s * t * fade;
+          for (var n = 0; n < nChannels; n++) {
+            var from = dye[n];
+            spare[n][i] = from[p] * a + from[p + 1] * b + from[p + W] * c + from[p + W + 1] * d;
+          }
+        }
+      }
+      this.dye = spare;
+      this.spare = dye;
+      return;
+    }
+    var w = W * scale,
+      h = H * scale;
+    var maxX = w - 1.001,
+      maxY = h - 1.001;
+    for (var _y3 = 0, _i0 = 0; _y3 < h; _y3++) {
+      var vy = Math.max(0, Math.min(H - 1.001, (_y3 + 0.5) / scale - 0.5));
+      var j = vy | 0,
+        tv = vy - j,
+        row = j * W;
+      for (var _x3 = 0; _x3 < w; _x3++, _i0++) {
+        var vx = Math.max(0, Math.min(W - 1.001, (_x3 + 0.5) / scale - 0.5));
+        var k = vx | 0,
+          sv = vx - k,
+          q = row + k;
+        var wa = (1 - sv) * (1 - tv),
+          wb = sv * (1 - tv);
+        var wc = (1 - sv) * tv,
+          wd = sv * tv;
+        var _fx = _x3 - (u[q] * wa + u[q + 1] * wb + u[q + W] * wc + u[q + W + 1] * wd) * scale;
+        var _fy = _y3 - (v[q] * wa + v[q + 1] * wb + v[q + W] * wc + v[q + W + 1] * wd) * scale;
+        _fx = _fx < 0 ? 0 : _fx > maxX ? maxX : _fx;
+        _fy = _fy < 0 ? 0 : _fy > maxY ? maxY : _fy;
+        var _x4 = _fx | 0,
+          _y4 = _fy | 0,
+          _s = _fx - _x4,
+          _t = _fy - _y4;
+        var _p = _y4 * w + _x4;
+        var _a = (1 - _s) * (1 - _t) * fade,
+          _b = _s * (1 - _t) * fade;
+        var _c = (1 - _s) * _t * fade,
+          _d4 = _s * _t * fade;
+        for (var _n = 0; _n < nChannels; _n++) {
+          var _from = dye[_n];
+          spare[_n][_i0] = _from[_p] * _a + _from[_p + 1] * _b + _from[_p + w] * _c + _from[_p + w + 1] * _d4;
+        }
+      }
+    }
+    this.dye = spare;
+    this.spare = dye;
+  };
+  return _createClass(DyedFluid);
+}(Fluid);
+if (typeof module !== 'undefined') {
+  module.exports = DyedFluid;
+}
+function GraphicsBase(element, context) {
+  var canvas = null;
+  if (element instanceof HTMLCanvasElement) canvas = element;else if (typeof element === "string") {
+    var c = document.getElementById(element);
+    if (c instanceof HTMLCanvasElement) canvas = c;
+  } else canvas = document.createElement("canvas");
+  if (!canvas) throw new Error("Object does not resolve to a canvas!");
+  this.canvas = canvas;
+  var self = this;
+  this.canvas.onresize = function () {
+    self.resize();
+  };
+  this.ctx = context ? canvas.getContext(context) : null;
+}
+Object.defineProperty(GraphicsBase.prototype, "width", {
+  get: function get() {
+    return this.canvas.width;
+  },
+  set: function set(width) {
+    if (typeof width === "number") this.canvas.width = width;
+  }
+});
+Object.defineProperty(GraphicsBase.prototype, "height", {
+  get: function get() {
+    return this.canvas.height;
+  },
+  set: function set(height) {
+    if (typeof height === "number") this.canvas.height = height;
+  }
+});
+GraphicsBase.prototype.resize = function (width, height) {
+  if (typeof width === "undefined" || typeof height === "undefined") {
+    var rect = this.canvas.getBoundingClientRect();
+    width = rect.width;
+    height = rect.height;
+  }
+  var dpr = window.devicePixelRatio || 1;
+  this.width = width * dpr;
+  this.height = height * dpr;
+  return dpr;
+};
+GraphicsBase.prototype.downloadImage = function (data, filename) {
+  var a = document.createElement("a");
+  a.href = data;
+  a.download = filename || "untitled.jpeg";
+  document.body.appendChild(a);
+  a.click();
+};
+GraphicsBase.prototype.getDataUrl = function (type, quality) {
+  return this.canvas.toDataURL("image/" + (type || "png"), quality || 1);
+};
+GraphicsBase.prototype.downloadCanvas = function (filename) {
+  this.downloadImage(this.getDataUrl(), filename);
+};
+function Graphics2D(element, context) {
+  GraphicsBase.call(this, element, context);
+  var ctx = this.canvas.getContext("2d");
+  if (!ctx) throw new Error("No 2d graphics??");
+  this.ctx = ctx;
+}
+Graphics2D.prototype = Object.create(GraphicsBase.prototype);
+Graphics2D.prototype.constructor = Graphics2D;
+Graphics2D.prototype.resize = function (width, height) {
+  var dpr = GraphicsBase.prototype.resize.call(this, width, height);
+  this.ctx.scale(dpr, dpr);
+  return dpr;
+};
+var GRID = 96,
+  PASSES = 24,
+  SWIRL = 0.15,
+  FADE = 0.99;
+var IE = typeof document !== "undefined" && !!document.documentMode;
+var DYE = IE ? 1 : 2;
+var GLOW = 0.15;
+var ColorFluid = function (_DyedFluid) {
+  function ColorFluid() {
+    return _DyedFluid.apply(this, arguments) || this;
+  }
+  _inherits(ColorFluid, _DyedFluid);
+  return _createClass(ColorFluid);
+}(DyedFluid);
+var FluidRenderer = function (_Graphics2D) {
+  function FluidRenderer() {
+    var _this4;
+    _this4 = _Graphics2D.call(this) || this;
+    _this4.small = document.createElement("canvas");
+    _this4.smallCtx = _this4.small.getContext("2d");
+    var style = _this4.canvas.style;
+    style.position = "fixed";
+    style.left = "0";
+    style.top = "0";
+    style.width = "100%";
+    style.height = "100%";
+    style.msTouchAction = "none";
+    style.touchAction = "none";
+    style.background = "#000";
+    _this4.fluid = new ColorFluid(1, 1, 3, DYE);
+    _this4.lumBuffer = new Float32Array(1);
+    var LUT_SIZE = 1024,
+      LUT_MAX = 8;
+    _this4.expLUT = new Float32Array(LUT_SIZE + 1);
+    for (var i = 0; i <= LUT_SIZE; i++) _this4.expLUT[i] = Math.exp(-(i * LUT_MAX / LUT_SIZE));
+    _this4.expLUTScale = LUT_SIZE / LUT_MAX;
+    _this4.expLUTMax = LUT_MAX;
+    _this4.resize();
+    return _this4;
+  }
+  _inherits(FluidRenderer, _Graphics2D);
+  var _proto3 = FluidRenderer.prototype;
+  _proto3.resize = function resize(width, height) {
+    var sw = Math.max(1, window.innerWidth),
+      sh = Math.max(1, window.innerHeight);
+    this.canvas.width = sw;
+    this.canvas.height = sh;
+    var short = Math.min(sw, sh);
+    var w = Math.round(GRID * Math.min(sw / short, 2.5));
+    var h = Math.round(GRID * Math.min(sh / short, 2.5));
+    if (this.fluid && this.fluid.W === w && this.fluid.H === h) return 1;
+    this.fluid = new ColorFluid(w, h, 3, DYE);
+    this.small.width = w * DYE;
+    this.small.height = h * DYE;
+    this.imageData = this.smallCtx.createImageData(w * DYE, h * DYE);
+    this.lumBuffer = new Float32Array(w * DYE * h * DYE);
+    return 1;
+  };
+  _proto3.draw = function draw() {
+    var dye = this.fluid.dye;
+    var W = this.fluid.W * DYE,
+      H = this.fluid.H * DYE;
+    var _dye = _maybeArrayLike(_slicedToArray, dye, 3),
+      r = _dye[0],
+      g = _dye[1],
+      b = _dye[2];
+    var px = this.imageData.data;
+    var lumArr = this.lumBuffer;
+    for (var i = 0; i < W * H; i++) lumArr[i] = r[i] + g[i] + b[i];
+    var lut = this.expLUT,
+      lutScale = this.expLUTScale,
+      lutMax = this.expLUTMax;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var _i1 = y * W + x;
+      var slope = (x > 0 ? lumArr[_i1 - 1] : 0) - (x < W - 1 ? lumArr[_i1 + 1] : 0) + (y > 0 ? lumArr[_i1 - W] : 0) - (y < H - 1 ? lumArr[_i1 + W] : 0);
+      var light = Math.max(0.6, Math.min(1.4, 1 + slope * 0.25));
+      for (var c = 0; c < 3; c++) {
+        var xin = dye[c][_i1] * light * 1.6;
+        var e = void 0;
+        if (xin <= 0) e = 1;else if (xin >= lutMax) e = lut[lut.length - 1];else e = lut[xin * lutScale | 0];
+        px[_i1 * 4 + c] = 255 * (1 - e);
+      }
+      px[_i1 * 4 + 3] = 255;
+    }
+    this.smallCtx.putImageData(this.imageData, 0, 0);
+    var ctx = this.ctx,
+      canvas = this.canvas;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.filter = "none";
+    ctx.drawImage(this.small, 0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = GLOW;
+    ctx.drawImage(this.small, 0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
+  };
+  return _createClass(FluidRenderer);
+}(Graphics2D);
+var renderer = new FluidRenderer();
+var canvas = renderer.canvas;
+document.body.style.margin = "0";
+document.body.appendChild(canvas);
+var resizeTimer;
+window.addEventListener("resize", function () {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function () {
+    return renderer.resize();
+  }, 200);
+});
+var pointers = Object.create(null);
+var hue = 0;
+var toGrid = function toGrid(ev) {
+  var box = canvas.getBoundingClientRect();
+  return [(ev.clientX - box.left) / box.width * renderer.fluid.W, (ev.clientY - box.top) / box.height * renderer.fluid.H];
+};
+var colour = function colour(h) {
+  return [0, 2, 4].map(function (k) {
+    return Math.pow(0.5 + 0.5 * Math.cos(h + k), 2);
+  });
+};
+function pointerId(ev) {
+  return ev && ev.pointerId != null ? ev.pointerId : "mouse";
+}
+function onPointerDown(ev) {
+  var id = pointerId(ev);
+  if (typeof canvas.setPointerCapture === "function" && ev.pointerId != null) {
+    try {
+      canvas.setPointerCapture(ev.pointerId);
+    } catch (e) {}
+  }
+  hue += 1.7;
+  var _toGrid = toGrid(ev),
+    _toGrid2 = _maybeArrayLike(_slicedToArray, _toGrid, 2),
+    x = _toGrid2[0],
+    y = _toGrid2[1];
+  pointers[id] = {
+    x: x,
+    y: y,
+    hue: hue
+  };
+  renderer.fluid.splat(x, y, 0, 0, colour(hue));
+}
+function onPointerMove(ev) {
+  var id = pointerId(ev);
+  var p = pointers[id];
+  if (!p) return;
+  var _toGrid3 = toGrid(ev),
+    _toGrid4 = _maybeArrayLike(_slicedToArray, _toGrid3, 2),
+    x = _toGrid4[0],
+    y = _toGrid4[1];
+  var dx = x - p.x,
+    dy = y - p.y;
+  var steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
+  var color = colour(p.hue += 0.03).map(function (c) {
+    return c * 0.25;
+  });
+  for (var s = 1; s <= steps; s++) renderer.fluid.splat(p.x + dx * s / steps, p.y + dy * s / steps, dx * 0.5 / steps, dy * 0.5 / steps, color);
+  p.x = x;
+  p.y = y;
+}
+function onPointerUp(ev) {
+  delete pointers[pointerId(ev)];
+}
+canvas.addEventListener("pointerdown", onPointerDown);
+canvas.addEventListener("pointermove", onPointerMove);
+canvas.addEventListener("pointerup", onPointerUp);
+canvas.addEventListener("pointercancel", onPointerUp);
+window.fluidPointerDown = onPointerDown;
+window.fluidPointerMove = onPointerMove;
+window.fluidPointerUp = onPointerUp;
+var dt = 1 / 60;
+var accumulator = 0;
+var lastTime = performance.now();
+var changed = false;
+function render(now) {
+  accumulator = Math.min(accumulator + (now - lastTime) / 1000, dt * 3);
+  lastTime = now;
+  while (accumulator >= dt) {
+    renderer.fluid.step();
+    accumulator -= dt;
+    changed = true;
+  }
+  if (changed) renderer.draw();
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+(function () {
+  "use strict";
+
+  var now = function now() {
+    return window.performance && window.performance.now ? window.performance.now() : new Date().getTime();
+  };
+  var stats = {};
+  var stack = [];
+  var enabled = true;
+  var calibrationMsPerCall = 0;
+  function getStat(key) {
+    if (!stats[key]) {
+      stats[key] = {
+        key: key,
+        calls: 0,
+        total: 0,
+        self: 0,
+        max: 0
+      };
+    }
+    return stats[key];
+  }
+  function wrap(proto, name, label) {
+    if (!proto || typeof proto[name] !== "function") return false;
+    var original = proto[name];
+    var key = label || name;
+    proto[name] = function () {
+      if (!enabled) return original.apply(this, arguments);
+      var t0 = now();
+      var frame = {
+        key: key,
+        child: 0
+      };
+      stack.push(frame);
+      var result;
+      try {
+        result = original.apply(this, arguments);
+      } finally {
+        var elapsed = now() - t0;
+        stack.pop();
+        var s = getStat(key);
+        s.calls++;
+        s.total += elapsed;
+        s.self += Math.max(0, elapsed - frame.child);
+        if (elapsed > s.max) s.max = elapsed;
+        if (stack.length) stack[stack.length - 1].child += elapsed;
+      }
+      return result;
+    };
+    return true;
+  }
+  function wrapFunction(holder, name, label) {
+    if (!holder || typeof holder[name] !== "function") return false;
+    var original = holder[name];
+    var key = label || name;
+    holder[name] = function () {
+      if (!enabled) return original.apply(this, arguments);
+      var t0 = now();
+      var frame = {
+        key: key,
+        child: 0
+      };
+      stack.push(frame);
+      var result;
+      try {
+        result = original.apply(this, arguments);
+      } finally {
+        var elapsed = now() - t0;
+        stack.pop();
+        var s = getStat(key);
+        s.calls++;
+        s.total += elapsed;
+        s.self += Math.max(0, elapsed - frame.child);
+        if (elapsed > s.max) s.max = elapsed;
+        if (stack.length) stack[stack.length - 1].child += elapsed;
+      }
+      return result;
+    };
+    return true;
+  }
+  function calibrate() {
+    var dummy = {
+      fn: function fn() {
+        return 1;
+      }
+    };
+    wrap(dummy, "fn", "__calibration");
+    var n = 2000;
+    var t0 = now();
+    for (var i = 0; i < n; i++) dummy.fn();
+    var cost = (now() - t0) / n;
+    delete stats.__calibration;
+    calibrationMsPerCall = cost;
+  }
+  function instrument() {
+    if (window.__fluidInstrumented) return;
+    window.__fluidInstrumented = true;
+    calibrate();
+    wrap(typeof Fluid !== "undefined" ? Fluid.prototype : null, "resize", "Fluid.resize");
+    wrap(typeof Fluid !== "undefined" ? Fluid.prototype : null, "diffuseVelocity", "Fluid.diffuseVelocity");
+    wrap(typeof Fluid !== "undefined" ? Fluid.prototype : null, "calculateDivergence", "Fluid.calculateDivergence");
+    wrap(typeof Fluid !== "undefined" ? Fluid.prototype : null, "jacobiStep", "Fluid.jacobiStep");
+    wrap(typeof Fluid !== "undefined" ? Fluid.prototype : null, "solvePressure", "Fluid.solvePressure");
+    wrap(typeof Fluid !== "undefined" ? Fluid.prototype : null, "projectVelocity", "Fluid.projectVelocity");
+    wrap(typeof Fluid !== "undefined" ? Fluid.prototype : null, "step", "Fluid.step");
+    wrap(typeof DyedFluid !== "undefined" ? DyedFluid.prototype : null, "resize", "DyedFluid.resize");
+    wrap(typeof DyedFluid !== "undefined" ? DyedFluid.prototype : null, "step", "DyedFluid.step");
+    wrap(typeof DyedFluid !== "undefined" ? DyedFluid.prototype : null, "swirl", "DyedFluid.swirl");
+    wrap(typeof DyedFluid !== "undefined" ? DyedFluid.prototype : null, "splat", "DyedFluid.splat");
+    wrap(typeof DyedFluid !== "undefined" ? DyedFluid.prototype : null, "brush", "DyedFluid.brush");
+    wrap(typeof DyedFluid !== "undefined" ? DyedFluid.prototype : null, "moveDye", "DyedFluid.moveDye");
+    wrap(typeof GraphicsBase !== "undefined" ? GraphicsBase.prototype : null, "resize", "GraphicsBase.resize");
+    wrap(typeof GraphicsBase !== "undefined" ? GraphicsBase.prototype : null, "downloadImage", "GraphicsBase.downloadImage");
+    wrap(typeof GraphicsBase !== "undefined" ? GraphicsBase.prototype : null, "getDataUrl", "GraphicsBase.getDataUrl");
+    wrap(typeof GraphicsBase !== "undefined" ? GraphicsBase.prototype : null, "downloadCanvas", "GraphicsBase.downloadCanvas");
+    wrap(typeof Graphics2D !== "undefined" ? Graphics2D.prototype : null, "resize", "Graphics2D.resize");
+    wrap(typeof FluidRenderer !== "undefined" ? FluidRenderer.prototype : null, "resize", "FluidRenderer.resize");
+    wrap(typeof FluidRenderer !== "undefined" ? FluidRenderer.prototype : null, "draw", "FluidRenderer.draw");
+    if (typeof CanvasRenderingContext2D !== "undefined") {
+      wrap(CanvasRenderingContext2D.prototype, "drawImage", "ctx.drawImage");
+      wrap(CanvasRenderingContext2D.prototype, "putImageData", "ctx.putImageData");
+      wrap(CanvasRenderingContext2D.prototype, "createImageData", "ctx.createImageData");
+      wrap(CanvasRenderingContext2D.prototype, "getImageData", "ctx.getImageData");
+      wrap(CanvasRenderingContext2D.prototype, "fillRect", "ctx.fillRect");
+      wrap(CanvasRenderingContext2D.prototype, "clearRect", "ctx.clearRect");
+    }
+    wrapFunction(window, "fluidPointerDown", "window.fluidPointerDown");
+    wrapFunction(window, "fluidPointerMove", "window.fluidPointerMove");
+    wrapFunction(window, "fluidPointerUp", "window.fluidPointerUp");
+  }
+  function clearStats() {
+    stats = {};
+    stack.length = 0;
+  }
+  function percentile(values, p) {
+    if (!values.length) return 0;
+    var sorted = values.slice().sort(function (a, b) {
+      return a - b;
+    });
+    var idx = Math.min(sorted.length - 1, Math.max(0, Math.round(p / 100 * (sorted.length - 1))));
+    return sorted[idx];
+  }
+  function configureCanvas(width, height) {
+    var sw = Math.max(1, width | 0);
+    var sh = Math.max(1, height | 0);
+    var dye = typeof DYE !== "undefined" ? DYE : 2;
+    var grid = typeof GRID !== "undefined" ? GRID : 96;
+    var short = Math.min(sw, sh);
+    var w = Math.round(grid * Math.min(sw / short, 2.5));
+    var h = Math.round(grid * Math.min(sh / short, 2.5));
+    canvas.width = sw;
+    canvas.height = sh;
+    renderer.fluid = new ColorFluid(w, h, 3, dye);
+    renderer.small.width = w * dye;
+    renderer.small.height = h * dye;
+    renderer.imageData = renderer.smallCtx.createImageData(w * dye, h * dye);
+    return {
+      sw: sw,
+      sh: sh,
+      w: w,
+      h: h,
+      dyeW: w * dye,
+      dyeH: h * dye
+    };
+  }
+  function run(options) {
+    options = options || {};
+    var frames = Math.max(1, options.frames || 90);
+    var warmup = Math.max(0, options.warmup == null ? 10 : options.warmup);
+    var width = options.width || 1366;
+    var height = options.height || 768;
+    var splatsPerFrame = options.splatsPerFrame == null ? 3 : options.splatsPerFrame;
+    var queue = window.__profilerRafQueue || [];
+    var renderFn = queue.length ? queue[0] : null;
+    if (!renderFn) throw new Error("Profiler: render loop was not captured from requestAnimationFrame");
+    instrument();
+    clearStats();
+    window.__profilerRender = renderFn;
+    wrapFunction(window, "__profilerRender", "render(frame)");
+    var size = configureCanvas(width, height);
+    var dtMs = 1000 / 60;
+    var base = now();
+    window.lastTime = base;
+    window.accumulator = 0;
+    window.changed = false;
+    function doFrame(i) {
+      for (var s = 0; s < splatsPerFrame; s++) {
+        var angle = (i * splatsPerFrame + s) * 0.13;
+        var x = size.w * (0.5 + 0.35 * Math.cos(angle));
+        var y = size.h * (0.5 + 0.35 * Math.sin(angle));
+        var color = [0.12, 0.2, 0.3];
+        renderer.fluid.splat(x, y, Math.cos(angle) * 0.6, Math.sin(angle) * 0.6, color);
+      }
+      window.__profilerRender(base + (i + 1) * dtMs);
+      enabled = false;
+      renderer.ctx.getImageData(0, 0, 1, 1);
+      enabled = true;
+    }
+    enabled = false;
+    for (var w = 0; w < warmup; w++) doFrame(w);
+    enabled = true;
+    clearStats();
+    var tStart = now();
+    var frameWall = [];
+    for (var i = 0; i < frames; i++) {
+      var t0 = now();
+      doFrame(warmup + i);
+      frameWall.push(now() - t0);
+    }
+    var wallTotal = now() - tStart;
+    var fnList = [];
+    for (var key in stats) {
+      if (!Object.prototype.hasOwnProperty.call(stats, key)) continue;
+      var s = stats[key];
+      var selfCorrection = s.calls * calibrationMsPerCall;
+      fnList.push({
+        name: key,
+        calls: s.calls,
+        callsPerFrame: +(s.calls / frames).toFixed(2),
+        totalMs: +s.total.toFixed(3),
+        selfMs: +Math.max(0, s.self - selfCorrection).toFixed(3),
+        avgMs: +(s.total / Math.max(1, s.calls)).toFixed(4),
+        maxMs: +s.max.toFixed(3)
+      });
+    }
+    fnList.sort(function (a, b) {
+      return b.totalMs - a.totalMs;
+    });
+    for (var f = 0; f < fnList.length; f++) {
+      fnList[f].pctOfFrame = +(fnList[f].totalMs / wallTotal * 100).toFixed(2);
+    }
+    var get = function get(name) {
+      return stats[name] ? +stats[name].total.toFixed(3) : 0;
+    };
+    var bySelf = fnList.slice().sort(function (a, b) {
+      return b.selfMs - a.selfMs;
+    });
+    var report = {
+      env: {
+        ua: navigator.userAgent,
+        pointerEnabled: navigator.pointerEnabled,
+        docMode: document.documentMode,
+        canvas: size.sw + "x" + size.sh,
+        grid: size.w + "x" + size.h,
+        dyeGrid: size.dyeW + "x" + size.dyeH,
+        frames: frames,
+        warmup: warmup,
+        splatsPerFrame: splatsPerFrame,
+        wrapperOverheadMsPerCall: +calibrationMsPerCall.toFixed(5)
+      },
+      framesSummary: {
+        wallTotalMs: +wallTotal.toFixed(2),
+        avgMsPerFrame: +(wallTotal / frames).toFixed(3),
+        p50MsPerFrame: +percentile(frameWall, 50).toFixed(3),
+        p95MsPerFrame: +percentile(frameWall, 95).toFixed(3),
+        maxMsPerFrame: +percentile(frameWall, 100).toFixed(3),
+        estFps: +(1000 / (wallTotal / frames)).toFixed(1),
+        renderLoopMs: get("render(frame)"),
+        dyedStepMs: get("DyedFluid.step"),
+        fluidStepMs: get("Fluid.step"),
+        drawMs: get("FluidRenderer.draw"),
+        drawImageMs: get("ctx.drawImage"),
+        putImageDataMs: get("ctx.putImageData"),
+        javaScriptTotalMs: +fnList.reduce(function (a, b) {
+          return a + b.totalMs;
+        }, 0).toFixed(2)
+      },
+      functionsByTotal: fnList,
+      topSelfTime: bySelf.slice(0, 10)
+    };
+    document.title = JSON.stringify(report);
+    return report;
+  }
+  window.FluidProfiler = {
+    run: run,
+    instrument: instrument,
+    clearStats: clearStats,
+    getStats: function getStats() {
+      return stats;
+    }
+  };
+  instrument();
+})();</script>
+</body>
+</html>
