@@ -1,2 +1,212 @@
-const DyedFluid=require("./Fluid.js"),SHADES=" .:-=+*#%@",FORCE=1,DRAG=1,FADE=.999,FPS=60;class TerminalFluid{constructor(t,s){this.channels=t,this.solid=s,this.fluid=this.resize(),this.lastMousePos=null,process.stdin.setRawMode(!0),process.stdout.write("\x1B[?1002h\x1B[?1006h\x1B[?25l\x1B[?7l\x1B[2J"),process.stdout.on("resize",this.resize),process.stdin.on("data",this.onData),setInterval(()=>this.tick(),1e3/FPS),this.lastColor=""}tick(){const{u:t,v:s}=this.fluid;for(let o=0;o<t.length;o++)t[o]*=DRAG,s[o]*=DRAG;this.fluid.step(),this.render()}resize(){const t=process.stdout.columns,s=process.stdout.rows,o=new DyedFluid(t,s,this.channels,1,FADE);return this.lastMousePos=null,process.stdout.write("\x1B[2J"),this.fluid=o,o}onData=t=>{const s=t.toString();s===""&&this.quit();for(const o of s.matchAll(/\x1b\[<(\d+);(\d+);(\d+)([Mm])/g)){const e=Number(o[1]),n=Number(o[2])-1,i=Number(o[3])-1;o[4]==="m"?this.lastMousePos=null:(e===0||e===32)&&(e===0&&this.newStroke(),this.paint(n,i,e===32),this.lastMousePos={x:n,y:i})}};paint(t,s,o){const{fluid:e,lastMousePos:n}=this,{W:i,u:r,v:a,dye:d}=e,m=this.ink(),b=o&&n,x=b?t-n.x:0,p=b?s-n.y:0;for(let l=s-2;l<=s+2;l++)for(let c=t-2;c<=t+2;c++){if(!e.isInBounds(c,l))continue;const u=l*i+c,w=1/(1+Math.abs(c-t)+Math.abs(l-s));for(let h=0;h<d.length;h++)d[h][u]=Math.max(d[h][u],m[h]*w);r[u]+=x*FORCE,a[u]+=p*FORCE}}render(){const{W:t,H:s}=this.fluid;let o="\x1B[H";this.lastColor="";for(let e=0;e<s;e++){for(let n=0;n<t;n++)o+=this.cell(e*t+n);e<s-1&&(o+=`
-`)}process.stdout.write(o+"\x1B[0m")}shade(t){return SHADES[Math.round(Math.min(1,t)*(SHADES.length-1))]}block(t,s,o){const e=a=>Math.round(Math.min(1,a)*31)*8,n=e(t),i=e(s),r=e(o);return n+i+r===0?" ":this.color(n,i,r)+"\u2588"}color(t,s,o){const e=`\x1B[38;2;${t};${s};${o}m`;return e===this.lastColor?"":(this.lastColor=e,e)}newStroke(){}ink(){throw new Error("ink() not implemented")}cell(t){throw new Error("cell() not implemented")}quit(){process.stdout.write("\x1B[0m\x1B[?1002l\x1B[?1006l\x1B[?7h\x1B[?25h"),process.exit()}}class MonoTerminalFluid extends TerminalFluid{constructor(t=!1){super(1,t)}ink(){return[1]}cell(t){const s=this.fluid.dye[0][t];return this.solid?this.block(s,s,s):this.shade(s)}}class ColorTerminalFluid extends TerminalFluid{constructor(t=!1){super(3,t),this.hue=0}newStroke(){this.hue+=1.7}ink(){return[0,2,4].map(t=>(.5+.5*Math.cos(this.hue+t))**2)}cell(t){const[s,o,e]=this.fluid.dye;if(this.solid)return this.block(s[t],o[t],e[t]);const n=Math.max(s[t],o[t],e[t]),i=this.shade(n);if(i===" ")return i;const r=255/n;return this.color(s[t]*r|0,o[t]*r|0,e[t]*r|0)+i}}const solid=process.argv.includes("solid");process.argv.includes("color")?new ColorTerminalFluid(solid):new MonoTerminalFluid(solid);
+const DyedFluid = require("./Fluid.js")
+
+const SHADES = ' .:-=+*#%@'
+
+// tweak these to change the feel
+const FORCE = 1       // how hard the mouse pushes
+const DRAG = 1        // velocity kept each step: lower = settles sooner
+const FADE = 0.999    // dye kept each step
+const FPS = 60
+
+class TerminalFluid {
+
+	/**
+	 * @param {number} channels
+	 * @param {boolean} solid blocks instead of characters
+	 */
+	constructor(channels, solid) {
+		this.channels = channels
+		this.solid = solid
+		this.fluid = this.resize();
+		
+		/**  @type {{ x: number; y: number } | null} */
+		this.lastMousePos = null;
+
+		process.stdin.setRawMode(true)
+		// mouse drag reporting on, cursor hidden, screen cleared
+		process.stdout.write('\x1b[?1002h\x1b[?1006h\x1b[?25l\x1b[?7l\x1b[2J')
+
+		process.stdout.on('resize', this.resize)
+		process.stdin.on('data', this.onData)
+
+		setInterval(() => this.tick(), 1000 / FPS)
+		
+		this.lastColor = ''
+	}
+
+	tick() {
+		const { u, v } = this.fluid
+		for (let i = 0; i < u.length; i++) {
+			u[i] *= DRAG
+			v[i] *= DRAG
+		}
+		this.fluid.step()
+		this.render()
+	}
+
+	// a new fluid gets every array the right size
+	resize() {
+		const w = process.stdout.columns, h = process.stdout.rows
+		// 1 dye cell per character
+		const fluid = new DyedFluid(w, h, this.channels, 1, FADE)
+		this.lastMousePos = null
+		process.stdout.write('\x1b[2J');
+		this.fluid = fluid;
+		return fluid;
+	}
+
+	/** @param {Buffer} data */
+	onData = (data) => {
+		const s = data.toString()
+		if (s === '\x03') this.quit()
+
+		// one chunk can hold several mouse events
+		for (const m of s.matchAll(/\x1b\[<(\d+);(\d+);(\d+)([Mm])/g)) {
+			const button = Number(m[1])
+			const x = Number(m[2]) - 1
+			const y = Number(m[3]) - 1
+
+			if (m[4] === 'm') this.lastMousePos = null           // released
+			else if (button === 0 || button === 32) {    // left press or drag
+				if (button === 0) this.newStroke()
+				this.paint(x, y, button === 32)
+				this.lastMousePos = { x, y }
+			}
+		}
+	}
+
+	/**
+	 * @param {number} x
+	 * @param {number} y
+	 * @param {boolean} dragging
+	 */
+	paint(x, y, dragging) {
+		const { fluid, lastMousePos: last } = this
+		const { W, u, v, dye } = fluid
+		const ink = this.ink()
+		const moving = dragging && last
+		const dx = moving ? x - last.x : 0
+		const dy = moving ? y - last.y : 0
+
+		for (let cy = y - 2; cy <= y + 2; cy++)
+			for (let cx = x - 2; cx <= x + 2; cx++) {
+				if (!fluid.isInBounds(cx, cy)) continue
+				const i = cy * W + cx
+				// 1 at the pointer, fading outwards
+				const k = 1 / (1 + Math.abs(cx - x) + Math.abs(cy - y))
+				for (let n = 0; n < dye.length; n++)
+					dye[n][i] = Math.max(dye[n][i], ink[n] * k)
+				u[i] += dx * FORCE
+				v[i] += dy * FORCE
+			}
+	}
+
+	render() {
+		const { W, H } = this.fluid
+		let frame = '\x1b[H'
+		this.lastColor = ''
+		for (let y = 0; y < H; y++) {
+			for (let x = 0; x < W; x++)
+				frame += this.cell(y * W + x)
+			if (y < H - 1) frame += '\n'
+		}
+		process.stdout.write(frame + '\x1b[0m')
+	}
+
+	/** @param {number} value */
+	shade(value) {
+		return SHADES[Math.round(Math.min(1, value) * (SHADES.length - 1))]
+	}
+
+	/**
+	 * a solid block in the given colour, each value 0 to 1
+	 * @param {number} r
+	 * @param {number} g
+	 * @param {number} b
+	 */
+	block(r, g, b) {
+		// rounded to steps of 8 so neighbours share colours and frames stay small
+		/** @param {number} value */
+		const byte = value => Math.round(Math.min(1, value) * 31) * 8
+		const R = byte(r), G = byte(g), B = byte(b)
+		if (R + G + B === 0) return ' '
+		return this.color(R, G, B) + '█'
+	}
+
+	/**
+	 * escape code, only when the colour changes (needs truecolor)
+	 * @param {number} r
+	 * @param {number} g
+	 * @param {number} b
+	 */
+	color(r, g, b) {
+		const code = `\x1b[38;2;${r};${g};${b}m`
+		if (code === this.lastColor) return ''
+		this.lastColor = code
+		return code
+	}
+
+	// subclasses decide what gets painted and how it looks
+	newStroke() {}
+
+	/** @returns {number[]} one value per channel */
+	ink() { throw new Error('ink() not implemented') }
+
+	/** @param {number} i @returns {string} */
+	cell(i) { throw new Error('cell() not implemented') }
+
+	quit() {
+		process.stdout.write('\x1b[0m\x1b[?1002l\x1b[?1006l\x1b[?7h\x1b[?25h')
+		process.exit()
+	}
+}
+
+class MonoTerminalFluid extends TerminalFluid {
+	constructor(solid = false) {
+		super(1, solid)
+	}
+
+	ink() {
+		return [1]
+	}
+
+	/** @param {number} i */
+	cell(i) {
+		const value = this.fluid.dye[0][i]
+		return this.solid ? this.block(value, value, value) : this.shade(value)
+	}
+}
+
+class ColorTerminalFluid extends TerminalFluid {
+	constructor(solid = false) {
+		super(3, solid)
+		this.hue = 0
+	}
+
+	// each new click gets a new colour
+	newStroke() {
+		this.hue += 1.7
+	}
+
+	ink() {
+		return [0, 2, 4].map((k) => (0.5 + 0.5 * Math.cos(this.hue + k)) ** 2)
+	}
+
+	/** @param {number} i */
+	cell(i) {
+		const [r, g, b] = this.fluid.dye
+		if (this.solid) return this.block(r[i], g[i], b[i])
+
+		const max = Math.max(r[i], g[i], b[i])
+		const char = this.shade(max)
+		if (char === ' ') return char
+		// character shows brightness, escape code shows hue (needs truecolor)
+		const k = 255 / max
+		return this.color(r[i] * k | 0, g[i] * k | 0, b[i] * k | 0) + char
+	}
+}
+
+// node TerminalFluid.js [color] [solid]
+const solid = process.argv.includes('solid')
+if (process.argv.includes('color')) new ColorTerminalFluid(solid)
+else new MonoTerminalFluid(solid)

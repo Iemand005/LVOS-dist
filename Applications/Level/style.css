@@ -1,1 +1,12 @@
-html,body,#horizon{width:100%;height:100%;margin:0;background-color:#add8e6}canvas{display:block}
+
+html, body,
+#horizon {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background-color: lightblue;
+}
+
+canvas {
+  display: block;
+}

@@ -1,1 +1,60 @@
-"use strict";var horizon=document.getElementById("horizon"),ctx=horizon.getContext("2d"),graphics=new Graphics2D("horizon");function drawHorizon(o,i){var e=horizon.width,n=horizon.height,t=graphics.ctx;const r=i*5;t.clearRect(0,0,e,n),t.save(),t.translate(e/2,n/2),t.rotate(o*Math.PI/180),t.fillStyle="green",t.fillRect(-e*2,-n*2-r,e*4,n*2),t.restore(),t.stroke()}function handleMotion(o){var i=o.accelerationIncludingGravity;if(!i||i.x==null)return;var e=i.x,n=i.y,t=i.z;const r=Math.atan2(t,Math.sqrt(e*e+n*n))*(180/Math.PI),a=Math.atan2(e,n)*(180/Math.PI);drawHorizon(a,r)}function startLevel(){typeof DeviceMotionEvent.requestPermission=="function"?DeviceMotionEvent.requestPermission().then(function(o){o=="granted"&&window.addEventListener("devicemotion",handleMotion)}):window.addEventListener("devicemotion",handleMotion)}function resize(){graphics.resize()}onresize=function(){requestAnimationFrame(resize)},resize(),startLevel();
+ // Sensors
+//  Lasse Lauwerys (c) 2026
+
+
+'use strict';
+
+/** @type {HTMLCanvasElement} */
+var horizon = document.getElementById("horizon");
+var ctx = horizon.getContext('2d');
+
+var graphics = new Graphics2D("horizon");
+
+function drawHorizon(roll, pitch) {
+  var w = horizon.width, h = horizon.height;
+  var ctx = graphics.ctx;
+
+  const pixelOffset = pitch * 5;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(roll * Math.PI / 180);
+
+  ctx.fillStyle = "green";
+  ctx.fillRect(-w * 2, -h * 2 - pixelOffset, w * 4, h * 2);
+
+  ctx.restore();
+
+  ctx.stroke();
+}
+
+function handleMotion(e) {
+  var g = e.accelerationIncludingGravity;
+  if (!g || g.x == null) return;
+  var x = g.x, y = g.y, z = g.z;
+
+  const pitch = Math.atan2(z, Math.sqrt(x * x + y * y)) * (180 / Math.PI);
+  const roll = Math.atan2(x, y) * (180 / Math.PI);
+
+  drawHorizon(roll, pitch);
+}
+
+function startLevel() {
+  if (typeof DeviceMotionEvent.requestPermission == 'function')
+    DeviceMotionEvent.requestPermission().then(function (permission) {
+      if (permission == 'granted')
+        window.addEventListener('devicemotion', handleMotion);
+    });
+  else window.addEventListener('devicemotion', handleMotion);
+}
+
+function resize() {
+  graphics.resize();
+}
+
+onresize = function() { requestAnimationFrame(resize); };
+resize();
+
+startLevel();

@@ -1,1 +1,1031 @@
-"use strict";typeof HTMLElement!="undefined"&&(HTMLElement.prototype.createAttribute||(HTMLElement.prototype.createAttribute=function(e){this.setAttribute(e,null)}),HTMLElement.prototype.toggleAttribute||(HTMLElement.prototype.toggleAttribute=function(e,n){return(typeof n=="undefined"?n=!this.hasAttribute(e):n)?this.createAttribute(e):this.removeAttribute(e),!n})),Array.prototype.fill||(Array.prototype.fill=function(e,n,r){for(var t=typeof n!="undefined"?Number(n):0;t<Number(typeof r!="undefined"?r:this.length);t++)this[t]=e;return this}),typeof MutationObserver=="undefined"&&(window.MutationObserver=function(e){this.observe=function(n,r){n.addEventListener("DOMNodeInserted",e,!1)},this.disconnect=function(n,r){},this.takeRecords=function(){return[]}}),Object.hasOwn||(Object.hasOwn=function(e,n){return e.hasOwnProperty(n)}),typeof Object.create!="function"&&(Object.create=function(e){if(e===null||typeof e!="object"&&typeof e!="function")throw new TypeError("Object prototype may only be an Object or null");function n(){}return n.prototype=e,new n}),typeof Object.keys!="function"&&(Object.keys=function(e){var n=[],r;if(e===null||typeof e!="object"&&typeof e!="function")throw new TypeError("Object.keys called on non-object");for(r in e)Object.prototype.hasOwnProperty.call(e,r)&&n.push(r);return n}),typeof Object.assign!="function"&&(Object.assign=function(e){if(e==null)throw new TypeError("Cannot convert undefined or null to object");for(var n=Object(e),r=1;r<arguments.length;r++){var t=arguments[r];if(t!=null)for(var o in t)Object.prototype.hasOwnProperty.call(t,o)&&(n[o]=t[o])}return n});var forEachIndexed=function(e,n){for(var r=0;r<this.length;++r)e.call(n,this[r],r,this)};Array.prototype.forEach||(Array.prototype.forEach=forEachIndexed);var nodeListPrototype=typeof NodeList!="undefined"?NodeList.prototype:null;if(nodeListPrototype&&!nodeListPrototype.forEach&&(nodeListPrototype.forEach=forEachIndexed),!(document.documentMode&&document.documentMode<9))if(!Object.defineProperty)Object.defineProperty=function(e,n,r){!r||!(e instanceof Object)||(r.get&&e.__defineGetter__(n,r.get),r.set&&e.__defineSetter__(n,r.set))};else try{Object.defineProperty({},"__test__",{value:!0})}catch(e){Object.defineProperty=function(n,r,t){!t||!(n instanceof Object)||"value"in t&&(n[r]=t.value)}}document.querySelectorAll||(document.querySelectorAll=function(e){return document.getElementsByTagName(e)}),document.querySelector||(document.querySelector=function(e){return document.querySelectorAll(e)[0]});var getElementsByClassName=function(){return function(e){for(var n=[],r=this.getElementsByTagName("*"),t=new RegExp("(^|\\s)"+e+"(\\s|$)"),o=0;o<r.length;o++)t.test(r[o].className)&&n.push(r[o]);return n}};if(typeof document!="undefined"&&!document.getElementsByClassName&&(document.getElementsByClassName=getElementsByClassName()),typeof Document!="undefined"&&Document.prototype&&!Document.prototype.getElementsByClassName&&(Document.prototype.getElementsByClassName=getElementsByClassName()),typeof Element!="undefined"&&!Element.prototype.getElementsByClassName&&(Element.prototype.getElementsByClassName=function(e){for(var n=[],r=this.getElementsByTagName("*"),t=new RegExp("(^|\\s)"+e+"(\\s|$)"),o=0;o<r.length;o++)t.test(r[o].className)&&n.push(r[o]);return n}),Function.prototype.bind||(Function.prototype.bind=function(e){var n=this,r=Array.prototype.slice,t=r.call(arguments,1);return function(){var o=t.concat(r.call(arguments));return n.apply(e,o)}}),typeof console=="undefined")try{console={log:function(e){},warn:function(e){},error:function(e){alert("Error: "+e)}}}catch(e){}try{typeof console.log!="function"&&(console.log=function(e){}),typeof console.warn!="function"&&(console.warn=function(e){})}catch(e){}typeof HTMLElement!="undefined"&&!("classList"in document.documentElement)&&Object.defineProperty(HTMLElement.prototype,"classList",{get:function(){var e=this;function n(){return e.className.split(" ").filter(function(t){return t.length>0})}var r={add:function(t){r.contains(t)||(e.className+=(e.className?" ":"")+t)},remove:function(t){var o=new RegExp("(\\s|^)"+t+"(\\s|$)");e.className=e.className.replace(o," ").replace(/^\s+|\s+$/g,"")},contains:function(t){return new RegExp("(\\s|^)"+t+"(\\s|$)").test(e.className)},toggle:function(t){r.contains(t)?r.remove(t):r.add(t)}};return Object.defineProperty(r,"length",{get:function(){return n().length},configurable:!0,enumerable:!0}),r},configurable:!0,enumerable:!0});try{Object.defineProperty(Object.prototype,"forEach",{value:forEachIndexed})}catch(e){Object.prototype.forEach=forEachIndexed}Array.prototype.find||(Array.prototype.find=find,nodeListPrototype&&(nodeListPrototype.find=find));var find=function(e){for(var n in this)if(this.hasOwnProperty(n)&&e(this[n],n,this))return this[n]};if(Array.prototype.indexOf||(Array.prototype.indexOf=function(e,n){var r=this.length>>>0,t=n|0,o;if(r===0||t>=r)return-1;for(o=Math.max(t>=0?t:r-Math.abs(t),0);o<r;o++)if(o in this&&this[o]===e)return o;return-1}),typeof Document!="undefined"&&Document.prototype&&!Document.prototype.elementsFromPoint&&(Document.prototype.elementsFromPoint=Document.prototype.msElementsFromPoint||function(e,n){return this.msElementsFromPoint?this.msElementsFromPoint(e,n):[]}),navigator.getUserMedia||(navigator.getUserMedia=navigator.webkitGetUserMedia),String.prototype.repeat||(String.prototype.repeat=function(e){if(typeof this=="undefined")throw new TypeError("String.prototype.repeat called on null or undefined");for(var n="",r=0;r<e;r++)n+=this;return n}),(function(){if(typeof window.Map=="function"&&typeof window.Map.prototype.values=="function")return;function e(t,o){return t===o||t!==t&&o!==o}function n(t,o){var i=0,a={next:function(){if(i>=t.length)return{value:void 0,done:!0};var s=t[i++];return o==="keys"?{value:s.key,done:!1}:o==="values"?{value:s.value,done:!1}:{value:[s.key,s.value],done:!1}}};return typeof Symbol=="function"&&Symbol.iterator&&(a[Symbol.iterator]=function(){return a}),a}function r(t){if(!(this instanceof r))throw new TypeError("Constructor Map requires 'new'");if(this._items=[],this.size=0,t!=null){if(Array.isArray(t))for(var o=0;o<t.length;o++){var i=t[o];if(typeof i!="object"||i===null)throw new TypeError("Iterator value is not an entry object");this.set(i[0],i[1])}else if(typeof t.forEach=="function"){var a=this;t.forEach(function(s,f){a.set(f,s)})}}}r.prototype._findIndex=function(t){for(var o=0;o<this._items.length;o++)if(e(this._items[o].key,t))return o;return-1},r.prototype.get=function(t){var o=this._findIndex(t);return o===-1?void 0:this._items[o].value},r.prototype.set=function(t,o){t===0&&(t=0);var i=this._findIndex(t);return i===-1?(this._items.push({key:t,value:o}),this.size=this._items.length):this._items[i].value=o,this},r.prototype.has=function(t){return this._findIndex(t)!==-1},r.prototype.delete=function(t){var o=this._findIndex(t);return o===-1?!1:(this._items.splice(o,1),this.size=this._items.length,!0)},r.prototype.clear=function(){this._items.length=0,this.size=0},r.prototype.forEach=function(t,o){if(typeof t!="function")throw new TypeError(t+" is not a function");for(var i=0;i<this._items.length;i++){var a=this._items[i];t.call(o,a.value,a.key,this)}},r.prototype.keys=function(){return n(this._items.slice(),"keys")},r.prototype.values=function(){return n(this._items.slice(),"values")},r.prototype.entries=function(){return n(this._items.slice(),"entries")},typeof Symbol=="function"&&Symbol.iterator&&(r.prototype[Symbol.iterator]=r.prototype.entries),window.Map=r})(),typeof URLSearchParams=="undefined"){window.URLSearchParams=function(e){var n=e.replace("?","").split("&");this._data=new Map;var r=this;n.forEach(function(t){var o=t.split("=");if(o.length==2){var i=o[0],a=o[1];r._data.set(i,a)}})},URLSearchParams.prototype.get=function(e){return this._data.get(e)};try{Object.defineProperty&&Object.defineProperty(URLSearchParams.prototype,"size",{get:function(){return this._data.size}})}catch(e){}}if(document.elementsFromPoint||(document.elementsFromPoint=function(e){console.log("Point",e)}),typeof Array.from!="function"){var arrayFromPolyfill=function(e){var n=[];if(!e||typeof e.length!="number")return n;for(var r=0;r<e.length;r++)n.push(e[r]);return n};Array.from=arrayFromPolyfill;try{Object.defineProperty(Array,"from",{value:arrayFromPolyfill,configurable:!0,writable:!0})}catch(e){console.warn("have to warn or the minifier takes out the param whch breaks ie8",e),Array.from=arrayFromPolyfill}}(function(){var e=0;window.requestAnimationFrame||(window.requestAnimationFrame=function(n,r){var t=new Date().getTime(),o=60,i=Math.max(0,1e3/o-(t-e)),a=window.setTimeout(function(){n(t+i)},i);return e=t+i,a})})(),(function(){if(typeof window.Promise!="function"){var e=0,n=1,r=2,t=function(o){if(typeof o!="function")throw new TypeError("Promise resolver is geen functie");var i=this;i._state=e,i._value=void 0,i._deferreds=[];var a=function(f){try{if(f&&(typeof f=="object"||typeof f=="function")){var c=f.then;if(typeof c=="function"){c.call(f,a,s);return}}if(i._state!==e)return;i._state=n,i._value=f,i._handleDeferreds()}catch(u){s(u)}},s=function(f){i._state===e&&(i._state=r,i._value=f,i._handleDeferreds())};try{o(a,s)}catch(f){s(f)}};t.prototype._handleDeferreds=function(){var o=this;o._state!==e&&setTimeout(function(){for(;o._deferreds.length>0;){var i=o._deferreds.shift(),a=o._state===n?i.onFulfilled:i.onRejected;if(typeof a!="function"){o._state===n?i.resolve(o._value):i.reject(o._value);continue}try{var s=a(o._value);i.resolve(s)}catch(f){i.reject(f)}}},0)},t.prototype.then=function(o,i){var a=this;return new t(function(s,f){a._deferreds.push({onFulfilled:o,onRejected:i,resolve:s,reject:f}),a._handleDeferreds()})},t.prototype.catch=function(o){return this.then(null,o)},t.resolve=function(o){return new t(function(i){i(o)})},t.reject=function(o){return new t(function(i,a){a(o)})},window.Promise=t}})(),(function(e,n){if(e.addEventListener)return;function r(s,f,c){return function(u){u=u||e.event,u.target||(u.target=u.srcElement||n),u.preventDefault||(u.preventDefault=function(){u.returnValue=!1}),u.stopPropagation||(u.stopPropagation=function(){u.cancelBubble=!0}),u.stopImmediatePropagation||(u.stopImmediatePropagation=function(){u._isImmediatePropagationStopped=!0,u.cancelBubble=!0});try{return c.call(s,u)}catch(l){}}}function t(s,f){var c=this;c._events||(c._events={}),c._events[s]||(c._events[s]=[]);var u=r(c,s,f);c._events[s].push({original:f,wrapper:u}),c.attachEvent&&c.attachEvent("on"+s,u)}function o(s,f){var c=this;if(!(!c._events||!c._events[s])){for(var u=c._events[s],l=0;l<u.length;l++)if(u[l].original===f){c.detachEvent&&c.detachEvent("on"+s,u[l].wrapper),u.splice(l,1);break}}}var i=[e,n];typeof Element!="undefined"&&i.push(Element.prototype),typeof HTMLDocument!="undefined"&&i.push(HTMLDocument.prototype),typeof HTMLDocument!="undefined"&&i.push(HTMLDocument.prototype);for(var a=0;a<i.length;a++)i[a]&&(i[a].addEventListener=t,i[a].removeEventListener=o)})(window,document),(function(){function e(){}"Element"in window||(window.Element=e)})(),(function(){if(!window.addEventListener){var e=function(n){n&&(n._ieListeners||(n._ieListeners=[]),n.addEventListener=function(r,t){var o=this,i="on"+r,a=function(){var s=window.event;s.target||(s.target=s.srcElement),s.preventDefault||(s.preventDefault=function(){s.returnValue=!1}),s.stopPropagation||(s.stopPropagation=function(){s.cancelBubble=!0}),typeof t=="function"?t.apply(o,[s]):(o._currentListener=t,o._currentListener(s),o._currentListener=null)};this._ieListeners.push({type:r,original:t,wrapped:a}),this.attachEvent(i,a)},n.removeEventListener=function(r,t){var o="on"+r;if(this._ieListeners)for(var i=0;i<this._ieListeners.length;i++){var a=this._ieListeners[i];if(a.type===r&&a.original===t){this.detachEvent(o,a.wrapped),this._ieListeners.splice(i,1);return}}})};e(window),e(document),e(Element.prototype)}})(),(function(){if(!Element.prototype.getBoundingClientRect){var e=function(n){for(var r=0,t=0,o=n.offsetWidth||0,i=n.offsetHeight||0,a=n;a;)r+=a.offsetLeft||0,t+=a.offsetTop||0,a=a.offsetParent;return r-=document.body.scrollLeft||document.documentElement.scrollLeft||0,t-=document.body.scrollTop||document.documentElement.scrollTop||0,{left:r,top:t,right:r+o,bottom:t+i,width:o,height:i}};Element.prototype.getBoundingClientRect=function(){return e(this)}}})(),typeof window.HTMLElement=="undefined"&&(window.HTMLElement=Element),typeof window.HTMLInputElement=="undefined"&&(window.HTMLInputElement=Element),typeof window.HTMLTemplateElement=="undefined"&&(window.HTMLTemplateElement=function(){});var STORAGE_FILE="app_storage.json";(function(){try{var e=function(){if(!window.ActiveXObject)throw new Error("ActiveX not supported!");this.fso=new window.ActiveXObject("Scripting.FileSystemObject")};e.prototype.setItem=function(n,r){var t={};if(this.fso.FileExists(STORAGE_FILE))try{var o=this.fso.OpenTextFile(STORAGE_FILE,1);t=JSON.parse(o.ReadAll()),o.Close()}catch(a){t={}}t[n]=r;var i=this.fso.OpenTextFile(STORAGE_FILE,2,!0);i.Write(JSON.stringify(t)),i.Close()},e.prototype.getItem=function(n){if(!this.fso.FileExists(STORAGE_FILE))return null;try{var r=this.fso.OpenTextFile(STORAGE_FILE,1),t=JSON.parse(r.ReadAll());return r.Close(),t[n]!==void 0?t[n]:null}catch(o){return null}}}catch(n){console.log("ActiveX",n)}})(),(function(){if(typeof window.CSS=="undefined"){var e=function(){};e.prototype.supports=function(){return!1},e.supports=function(){return!1},window.CSS=e}})(),(function(){if(typeof window.BroadcastChannel=="undefined"){var e=[],n=String(new Date().getTime())+String(Math.random()).slice(2),r=0,t="__lvbc__",o=function(f){if(f===null||typeof f!="object")return f;try{return JSON.parse(JSON.stringify(f))}catch(c){return null}},i=function(f,c){f.closed||typeof f.onmessage!="function"||f.onmessage({type:"message",data:o(c),target:f})},a=function(f){this.name=String(f),this.onmessage=null,this.closed=!1,this._key=t+this.name,this._id=n+":"+ ++r,e.push(this)};a.prototype.postMessage=function(f){if(!this.closed){var c,u;for(c=0;c<e.length;c++)u=e[c],u!==this&&!u.closed&&u.name===this.name&&i(u,f);try{window.localStorage&&window.localStorage.setItem(this._key,JSON.stringify({id:this._id,data:f}))}catch(l){}}},a.prototype.close=function(){this.closed=!0;var f=e.indexOf(this);f>-1&&e.splice(f,1)};var s=function(f){if(!(!f||!f.key||f.key.indexOf(t)!==0||f.newValue==null)){var c=f.key.slice(t.length),u;try{u=JSON.parse(f.newValue)}catch(p){return}if(!(!u||u.id===n))for(var l=0;l<e.length;l++)!e[l].closed&&e[l].name===c&&i(e[l],u.data)}};window.addEventListener?window.addEventListener("storage",s,!1):window.attachEvent&&window.attachEvent("onstorage",s),window.BroadcastChannel=a}})(),(function(){if(typeof window.Map=="undefined"){var e=function(){this.object={}};e.prototype.get=function(n){return this.object[n]},e.prototype.set=function(n,r){return this.object[n]=r},window.Map=e}})(),window.cancelAnimationFrame||(window.cancelAnimationFrame=function(){}),typeof Event!="undefined"&&Event.prototype&&(Event.prototype.stopImmediatePropagation||(Event.prototype.stopImmediatePropagation=function(){this.isImmediatePropagationStopped=function(){return!0},this.cancelBubble=!0,this.stopPropagation&&this.stopPropagation()})),(function(e,n){if(typeof e.hasFocus=="function")return;var r=!0;function t(){r=!0}function o(){r=!1}e.hasFocus=function(){return e.activeElement&&e.activeElement.nodeType===1?e.activeElement.tagName.toLowerCase()!=="body":r},n.attachEvent?(n.attachEvent("onfocus",t),n.attachEvent("onblur",o),e.attachEvent("onfocusin",t),e.attachEvent("onfocusout",o)):n.addEventListener&&(n.addEventListener("focus",t,!1),n.addEventListener("blur",o,!1))})(document,window),Array.prototype.find||(Array.prototype.find=function(e){for(var n=0;n<this.length;n++)if(e(this[n],n,this))return this[n]}),(function(){function e(){for(;this.firstChild;)this.removeChild(this.firstChild);for(var n=document.createDocumentFragment(),r=0;r<arguments.length;r++){var t=arguments[r];n.appendChild(t instanceof Node?t:document.createTextNode(String(t)))}this.appendChild(n)}window.Element&&!Element.prototype.replaceChildren&&(Element.prototype.replaceChildren=e),window.DocumentFragment&&!DocumentFragment.prototype.replaceChildren&&(DocumentFragment.prototype.replaceChildren=e)})();
+//    Simple replacements for missing prototypes in Internet Explorer 11 due to it still using ES5. I tried my best to make my own prototypes to fill the missing functions so I can at least use some modern functions.
+//    Loaded through `nomodule` (or directly from a legacy page), so modern browsers never download or execute any of it.
+//    Lasse Lauwerys © 2023
+//    23/12/2023
+
+'use strict';
+
+// alert( "OKKK")
+
+if (typeof HTMLElement != 'undefined') {
+	if (!HTMLElement.prototype.createAttribute) HTMLElement.prototype.createAttribute = function (attribute) {
+		this.setAttribute(attribute, null);
+	};
+
+	// Bug fix, "force == null" --> "typeof force == 'undefined'".
+	if (!HTMLElement.prototype.toggleAttribute) HTMLElement.prototype.toggleAttribute = function (attribute, force) {
+		if (typeof force == 'undefined' ? force = !this.hasAttribute(attribute) : force) this.createAttribute(attribute);
+		else this.removeAttribute(attribute);
+		return !force;
+	};
+}
+
+// This one was a little bit more difficult to get working right but I tested most values like numbers, null, true, false, undefined and it all gave the same results as the Array.fill method in Chrome does so I expect this polyfill to work the same for my applications.
+if (!Array.prototype.fill) Array.prototype.fill = function (value, from, to) {
+	for (/*let*/var index = typeof from != 'undefined' ? Number(from) : 0; index < Number(typeof to != 'undefined' ? to : this.length); index++) this[index] = value;
+	return this;
+};
+
+if (typeof MutationObserver == "undefined") window.MutationObserver = function (callback) {
+	/**
+	 * @param {Node} target
+	 * @param {MutationObserverInit} [options]
+	 */
+	this.observe = function (target, options) {
+		target.addEventListener('DOMNodeInserted', callback, false);
+	};
+	this.disconnect = function (target, options) { };
+	/** @returns {MutationRecord[]} */
+	this.takeRecords = function () { return []; };
+};
+
+if (!Object.hasOwn) Object.hasOwn = function (o, v) { return o.hasOwnProperty(v); };
+
+if (typeof Object.create != "function") Object.create = function (proto) {
+	if (proto === null || (typeof proto !== "object" && typeof proto !== "function")) throw new TypeError("Object prototype may only be an Object or null");
+	function F() { }
+	F.prototype = proto;
+	return new F();
+};
+
+if (typeof Object.keys != "function") Object.keys = function (obj) {
+	var keys = [];
+	var key;
+	if (obj === null || (typeof obj !== "object" && typeof obj !== "function")) throw new TypeError("Object.keys called on non-object");
+	for (key in obj) if (Object.prototype.hasOwnProperty.call(obj, key)) keys.push(key);
+	return keys;
+};
+
+if (typeof Object.assign != "function") Object.assign = function (target) {
+	if (target == null) throw new TypeError("Cannot convert undefined or null to object");
+	var to = Object(target);
+	for (var i = 1; i < arguments.length; i++) {
+		var source = arguments[i];
+		if (source == null) continue;
+		for (var key in source) if (Object.prototype.hasOwnProperty.call(source, key)) to[key] = source[key];
+	}
+	return to;
+};
+
+/**
+ * @template T
+ * @param {(value: T, key: number, array: T[]) => void} callbackfn 
+ * @param {any} thisArg
+ */
+var forEachIndexed = function (callbackfn, thisArg) {
+	for (var i = 0; i < this.length; ++i) callbackfn.call(thisArg, this[i], i, this);
+};
+
+
+// Deze is niet volledig, ik moet nog de thisArguments toevoegen, wat ook afhangt van de stricte modus. Ik gebruik hier wel hasOwnProperty om te verifiëren dat we geen sleutels binnen krijgen die niet in ons object bestaan (gebeurt normaal niet).
+if (!Array.prototype.forEach) Array.prototype.forEach = forEachIndexed;
+// IE9 does not expose a global NodeList constructor, so only patch it when it exists.
+var nodeListPrototype = typeof NodeList != "undefined" ? NodeList.prototype : null;
+if (nodeListPrototype && !nodeListPrototype.forEach) nodeListPrototype.forEach = forEachIndexed;
+
+if (!(document.documentMode && document.documentMode < 9))
+	if (!Object.defineProperty) {
+		Object.defineProperty = function (o, key, attributes) {
+			if (!attributes || !(o instanceof Object)) return;
+			if (attributes.get) o.__defineGetter__(key, attributes.get);
+			if (attributes.set) o.__defineSetter__(key, attributes.set);
+		};
+	} else {
+		try {
+			Object.defineProperty({}, "__test__", { value: true });
+		} catch (ex) {
+			Object.defineProperty = function (o, key, attributes) {
+				if (!attributes || !(o instanceof Object)) return;
+				if ('value' in attributes) o[key] = attributes.value;
+				// Getters/setters are not supported on plain objects in this environment.
+			};
+		}
+	}
+
+if (!document.querySelectorAll) document.querySelectorAll = function (selector) {
+	return document.getElementsByTagName(selector);
+};
+
+if (!document.querySelector) document.querySelector = function (selector) {
+	return document.querySelectorAll(selector)[0];
+};
+
+var getElementsByClassName = function () {
+	return function (className) {
+		var results = [];
+		var all = this.getElementsByTagName('*');
+		var pattern = new RegExp('(^|\\s)' + className + '(\\s|$)');
+		for (var i = 0; i < all.length; i++) {
+			if (pattern.test(all[i].className)) results.push(all[i]);
+		}
+		return results;
+	};
+};
+
+if (typeof document != 'undefined' && !document.getElementsByClassName) {
+	document.getElementsByClassName = getElementsByClassName();
+}
+
+if (typeof Document != 'undefined' && Document.prototype && !Document.prototype.getElementsByClassName) {
+	Document.prototype.getElementsByClassName = getElementsByClassName();
+}
+
+if (typeof Element != 'undefined' && !Element.prototype.getElementsByClassName) {
+	Element.prototype.getElementsByClassName = function (className) {
+		var results = [];
+		var all = this.getElementsByTagName('*');
+		var pattern = new RegExp('(^|\\s)' + className + '(\\s|$)');
+		for (var i = 0; i < all.length; i++) {
+			if (pattern.test(all[i].className)) results.push(all[i]);
+		}
+		return results;
+	};
+}
+
+// if (!document.body.getBoundingClientRect) document.body.getBoundingClientRect = function() {}
+
+// Function.prototype.bind =
+if (!Function.prototype.bind) Function.prototype.bind = function (thisArg) {
+	var fn = this;
+	var slice = Array.prototype.slice;
+	var args = slice.call(arguments, 1);
+
+	return function () {
+		var finalArgs = args.concat(slice.call(arguments));
+		return fn.apply(thisArg, finalArgs);
+	};
+};
+
+// if (!Console.prototype.log)
+if (typeof console == "undefined") try {
+	// Assign through `window`: a bare `console = ...` is a ReferenceError in strict mode.
+	console = {
+		log: function (message) {
+			// alert(message);
+		},
+		warn: function (message) {
+			// alert("Warning: " + message);
+		},
+		error: function (message) {
+			alert("Error: " + message);
+		}
+	};
+} catch (ex) { }
+
+try {
+	if (typeof console.log !== "function")
+		console.log = function (awa) { };
+	if (typeof console.warn !== "function")
+		console.warn = function (awa) { };
+} catch (ex) { }
+
+if (typeof HTMLElement != 'undefined' && !("classList" in document.documentElement)) {
+	Object.defineProperty(HTMLElement.prototype, "classList", {
+		get: function () {
+			var self = this;
+
+			function getClassesArray() {
+				return self.className.split(" ").filter(function (value) {
+					return value.length > 0;
+				});
+			}
+
+			var api = {
+				add: function (className) {
+					if (!api.contains(className)) {
+						self.className += (self.className ? " " : "") + className;
+					}
+				},
+				remove: function (className) {
+					var reg = new RegExp('(\\s|^)' + className + '(\\s|$)');
+					self.className = self.className.replace(reg, ' ').replace(/^\s+|\s+$/g, "");
+				},
+				contains: function (className) {
+					return new RegExp('(\\s|^)' + className + '(\\s|$)').test(self.className);
+				},
+				toggle: function (className) {
+					if (api.contains(className)) {
+						api.remove(className);
+					} else {
+						api.add(className);
+					}
+				}
+			};
+
+			Object.defineProperty(api, "length", {
+				get: function () {
+					return getClassesArray().length;
+				},
+				configurable: true,
+				enumerable: true
+			});
+
+			return api;
+		},
+		configurable: true,
+		enumerable: true
+	});
+}
+
+//Object.prototype.forEach = forEach; //Geeft problemen met normale lussen die geen hasOwnProperty bevatten.
+try {
+	Object.defineProperty(Object.prototype, 'forEach', { value: forEachIndexed }); // Not enumerable, so we don't mess up forin loops that don't check hasOwnProperty();
+} catch (ex) {
+	// IE9 refuses defineProperty on Object.prototype; fall back to a plain assignment.
+	Object.prototype.forEach = forEachIndexed;
+}
+
+//HTMLCollection.prototype.forEach = forForEach;
+
+if (!Array.prototype.find) {
+	Array.prototype.find = find;
+	if (nodeListPrototype) nodeListPrototype.find = find;
+}
+
+var find = function (callback) {
+	for (var index in this) if (this.hasOwnProperty(index) && callback(this[index], index, this)) return this[index];
+};
+
+if (!Array.prototype.indexOf) {
+	Array.prototype.indexOf = function (searchElement, fromIndex) {
+		var len = this.length >>> 0;
+		var n = fromIndex | 0;
+		var k;
+		if (len === 0) return -1;
+		if (n >= len) return -1;
+		k = Math.max(n >= 0 ? n : len - Math.abs(n), 0);
+		for (; k < len; k++) if (k in this && this[k] === searchElement) return k;
+		return -1;
+	};
+}
+
+if (typeof Document != 'undefined' && Document.prototype && !Document.prototype.elementsFromPoint) {
+	Document.prototype.elementsFromPoint = Document.prototype.msElementsFromPoint || function (x, y) {
+		return this.msElementsFromPoint ? this.msElementsFromPoint(x, y) : [];
+	};
+}
+
+if (!navigator.getUserMedia) navigator.getUserMedia = navigator.webkitGetUserMedia;
+
+// I tested this one with "String.prototype.repeat.bind("hey", 2)()", this gives me the same result with polyfill as the native code!
+if (!String.prototype.repeat) String.prototype.repeat = function (e) {
+	if (typeof this == 'undefined') throw new TypeError("String.prototype.repeat called on null or undefined"); // To correspond to String.prototype.repeat.bind(null, undefined)() in Google Chrome
+    /*let*/var result = "";
+	for (/*let*/var i = 0; i < e; i++) result += this;
+	return result;
+};
+
+(function () {
+	// IE11 has a partial Map, so check for .values() to detect full ES6 support
+	if (typeof window.Map === "function" && typeof window.Map.prototype.values === "function") {
+		return;
+	}
+
+	function sameValueZero(a, b) {
+		return a === b || (a !== a && b !== b); // Handles NaN === NaN
+	}
+
+	function createIterator(items, kind) {
+		var index = 0;
+		var iterator = {
+			next: function () {
+				if (index >= items.length) {
+					return { value: undefined, done: true };
+				}
+				var item = items[index++];
+				if (kind === "keys") return { value: item.key, done: false };
+				if (kind === "values") return { value: item.value, done: false };
+				return { value: [item.key, item.value], done: false };
+			}
+		};
+		if (typeof Symbol === "function" && Symbol.iterator) {
+			iterator[Symbol.iterator] = function () { return iterator; };
+		}
+		return iterator;
+	}
+
+	function MapPolyfill(iterable) {
+		if (!(this instanceof MapPolyfill)) {
+			throw new TypeError("Constructor Map requires 'new'");
+		}
+		this._items = [];
+		this.size = 0;
+
+		if (iterable != null) {
+			if (Array.isArray(iterable)) {
+				for (var i = 0; i < iterable.length; i++) {
+					var pair = iterable[i];
+					if (typeof pair !== "object" || pair === null) {
+						throw new TypeError("Iterator value is not an entry object");
+					}
+					this.set(pair[0], pair[1]);
+				}
+			} else if (typeof iterable.forEach === "function") {
+				var self = this;
+				iterable.forEach(function (val, key) {
+					self.set(key, val);
+				});
+			}
+		}
+	}
+
+	MapPolyfill.prototype._findIndex = function (key) {
+		for (var i = 0; i < this._items.length; i++) {
+			if (sameValueZero(this._items[i].key, key)) {
+				return i;
+			}
+		}
+		return -1;
+	};
+
+	MapPolyfill.prototype.get = function (key) {
+		var idx = this._findIndex(key);
+		return idx === -1 ? undefined : this._items[idx].value;
+	};
+
+	MapPolyfill.prototype.set = function (key, value) {
+		if (key === 0) key = 0; // Normalize -0 to +0 per ES6 spec
+		var idx = this._findIndex(key);
+		if (idx === -1) {
+			this._items.push({ key: key, value: value });
+			this.size = this._items.length;
+		} else {
+			this._items[idx].value = value;
+		}
+		return this;
+	};
+
+	MapPolyfill.prototype.has = function (key) {
+		return this._findIndex(key) !== -1;
+	};
+
+	MapPolyfill.prototype["delete"] = function (key) {
+		var idx = this._findIndex(key);
+		if (idx === -1) return false;
+		this._items.splice(idx, 1);
+		this.size = this._items.length;
+		return true;
+	};
+
+	MapPolyfill.prototype.clear = function () {
+		this._items.length = 0;
+		this.size = 0;
+	};
+
+	MapPolyfill.prototype.forEach = function (callback, thisArg) {
+		if (typeof callback !== "function") {
+			throw new TypeError(callback + " is not a function");
+		}
+		for (var i = 0; i < this._items.length; i++) {
+			var item = this._items[i];
+			callback.call(thisArg, item.value, item.key, this);
+		}
+	};
+
+	MapPolyfill.prototype.keys = function () {
+		return createIterator(this._items.slice(), "keys");
+	};
+
+	MapPolyfill.prototype.values = function () {
+		return createIterator(this._items.slice(), "values");
+	};
+
+	MapPolyfill.prototype.entries = function () {
+		return createIterator(this._items.slice(), "entries");
+	};
+
+	if (typeof Symbol === "function" && Symbol.iterator) {
+		MapPolyfill.prototype[Symbol.iterator] = MapPolyfill.prototype.entries;
+	}
+
+	window.Map = MapPolyfill;
+})();
+
+
+if (typeof URLSearchParams == "undefined") {
+	window.URLSearchParams = function (search) {
+        /*const*/var items = search.replace("?", "").split("&");
+		// /*const*/var kv = items[0].split("=");
+		// /*const*/var key = kv[0], value = kv[1];
+		this._data = new Map();
+        /*const*/var self = this;
+		items.forEach(function (item) {
+            /*const*/var kv = item.split("=");
+			if (kv.length != 2) return;
+            /*const*/var key = kv[0];
+            /*const*/var value = kv[1];
+
+			self._data.set(key, value);
+		});
+	};
+
+	URLSearchParams.prototype.get = function (key) {
+		return this._data.get(key);
+	};
+	try {
+		if (Object.defineProperty) Object.defineProperty(URLSearchParams.prototype, 'size', { get: function () { return this._data.size; } });
+
+	} catch (ex) { }
+
+	// URLSearchParams.prototype.__defineGetter__('size', function() {
+	//     return this._data.size;
+	// });
+}
+// function searchParams(params) {
+//     try {
+//         return new URL(window.location).searchParams;
+//     } finally {
+//         window.location.href.split("?")[0];
+//         return {
+//             search: params,
+//             // searchParams: ,
+//             get: function (key) {
+
+//             }
+//         }
+//     }
+// }
+
+// // Kan ook in één lijn met arrowfunctie maar dit heeft geen nut aangezien arrowfuncties in Internet Explorer zowieso niet ondersteund worden. Aangepast this object kan ook niet met arrow functie door gebrek aan bindingsfunctionaliteit.
+// if(!Array.prototype.forEach) Array.prototype.forEach = callback => { for(/*let*/var index in this) if(this.hasOwnProperty(index)) callback(this[index], index) }
+
+if (!document.elementsFromPoint) document.elementsFromPoint = function (point) {
+	// if (typeof point == "undefined")
+	//     point = document.createElement("div");
+	// point.style.position = "absolute";
+	console.log("Point", point);
+};
+
+if (typeof Array.from != "function") {
+	var arrayFromPolyfill = function (arrayLike) {
+		var newArray = [];
+		if (!arrayLike || typeof arrayLike.length != "number") return newArray;
+		for (var i = 0; i < arrayLike.length; i++) newArray.push(arrayLike[i]);
+		return newArray;
+	};
+
+	Array.from = arrayFromPolyfill;
+
+	try {
+		Object.defineProperty(Array, "from", {
+			value: arrayFromPolyfill,
+			configurable: true,
+			writable: true
+		});
+	} catch (ex) {
+		console.warn("have to warn or the minifier takes out the param whch breaks ie8", ex);
+		Array.from = arrayFromPolyfill;
+	}
+}
+
+(function () {
+	var lastTime = 0;
+
+	if (!window.requestAnimationFrame) window.requestAnimationFrame = function (callback, element) {
+		var currTime = new Date().getTime();
+		var fps = 60;
+		var timeToCall = Math.max(0, 1000 / fps - (currTime - lastTime));
+		var id = window.setTimeout(function () { callback(currTime + timeToCall); }, timeToCall);
+		lastTime = currTime + timeToCall;
+		return id;
+	};
+}());
+
+(function () {
+	if (typeof window.Promise === 'function')
+		return;
+
+	var PENDING = 0;
+	var FULFILLED = 1;
+	var REJECTED = 2;
+
+	var ES3Promise = function (executor) {
+		if (typeof executor != 'function') {
+			throw new TypeError('Promise resolver is geen functie');
+		}
+
+		var self = this;
+		self._state = PENDING;
+		self._value = undefined;
+		self._deferreds = [];
+
+		var resolve = function (newValue) {
+			try {
+				if (newValue && (typeof newValue == 'object' || typeof newValue == 'function')) {
+					var then = newValue.then;
+					if (typeof then == 'function') {
+						then.call(newValue, resolve, reject);
+						return;
+					}
+				}
+
+				if (self._state !== PENDING) return;
+				self._state = FULFILLED;
+				self._value = newValue;
+				self._handleDeferreds();
+			} catch (e) {
+				reject(e);
+			}
+		};
+
+		var reject = function (reason) {
+			if (self._state !== PENDING) return;
+			self._state = REJECTED;
+			self._value = reason;
+			self._handleDeferreds();
+		};
+
+		try {
+			executor(resolve, reject);
+		} catch (err) {
+			reject(err);
+		}
+	};
+
+	ES3Promise.prototype._handleDeferreds = function () {
+		var self = this;
+		if (self._state === PENDING) return;
+
+		setTimeout(function () {
+			while (self._deferreds.length > 0) {
+				var deferred = self._deferreds.shift();
+				var callback = self._state === FULFILLED ? deferred.onFulfilled : deferred.onRejected;
+
+				if (typeof callback != 'function') {
+					if (self._state === FULFILLED) {
+						deferred.resolve(self._value);
+					} else {
+						deferred.reject(self._value);
+					}
+					continue;
+				}
+
+				try {
+					var ret = callback(self._value);
+					deferred.resolve(ret);
+				} catch (err) {
+					deferred.reject(err);
+				}
+			}
+		}, 0);
+	};
+
+	ES3Promise.prototype['then'] = function (onFulfilled, onRejected) {
+		var self = this;
+		return new ES3Promise(function (resolve, reject) {
+			self._deferreds.push({
+				onFulfilled: onFulfilled,
+				onRejected: onRejected,
+				resolve: resolve,
+				reject: reject
+			});
+			self._handleDeferreds();
+		});
+	};
+
+	ES3Promise.prototype['catch'] = function (onRejected) {
+		return this['then'](null, onRejected);
+	};
+
+	ES3Promise.resolve = function (value) {
+		return new ES3Promise(function (resolve) {
+			resolve(value);
+		});
+	};
+
+	ES3Promise.reject = function (reason) {
+		return new ES3Promise(function (resolve, reject) {
+			reject(reason);
+		});
+	};
+
+	window.Promise = ES3Promise;
+})();
+
+/* Global Event Listener Polyfill for IE8 and IE7 */
+(function (win, doc) {
+	if (win.addEventListener) return; // Native support exists
+
+	function createCustomEvent(element, eventType, handler) {
+		return function (e) {
+			e = e || win.event;
+
+			// Normalize target
+			if (!e.target) e.target = e.srcElement || doc;
+
+			// Polyfill preventDefault
+			if (!e.preventDefault) {
+				e.preventDefault = function () {
+					e.returnValue = false;
+				};
+			}
+
+			// Polyfill stopPropagation & stopImmediatePropagation
+			if (!e.stopPropagation) {
+				e.stopPropagation = function () {
+					e.cancelBubble = true;
+				};
+			}
+			if (!e.stopImmediatePropagation) {
+				e.stopImmediatePropagation = function () {
+					e._isImmediatePropagationStopped = true;
+					e.cancelBubble = true;
+				};
+			}
+
+			// Bind correct `this` context to the DOM node
+			try {
+				return handler.call(element, e);
+			} catch (ex) { }
+		};
+	}
+
+	function addEventListenerPolyfill(type, handler) {
+		var element = this;
+		if (!element._events) element._events = {};
+		if (!element._events[type]) element._events[type] = [];
+
+		var wrapper = createCustomEvent(element, type, handler);
+		element._events[type].push({ original: handler, wrapper: wrapper });
+
+		if (element.attachEvent) {
+			element.attachEvent("on" + type, wrapper);
+		}
+	}
+
+	function removeEventListenerPolyfill(type, handler) {
+		var element = this;
+		if (!element._events || !element._events[type]) return;
+
+		var list = element._events[type];
+		for (var i = 0; i < list.length; i++) {
+			if (list[i].original === handler) {
+				if (element.detachEvent) {
+					element.detachEvent("on" + type, list[i].wrapper);
+				}
+				list.splice(i, 1);
+				break;
+			}
+		}
+	}
+
+	// Apply polyfill globally to Element, Document, and Window
+	var targets = [win, doc];
+	if (typeof Element !== "undefined") targets.push(Element.prototype);
+	if (typeof HTMLDocument !== "undefined") targets.push(HTMLDocument.prototype);
+	if (typeof HTMLDocument !== "undefined") targets.push(HTMLDocument.prototype);
+
+	for (var i = 0; i < targets.length; i++) {
+		if (targets[i]) {
+			targets[i].addEventListener = addEventListenerPolyfill;
+			targets[i].removeEventListener = removeEventListenerPolyfill;
+		}
+	}
+})(window, document);
+
+(function () {
+	function Element() { }
+
+	if (!("Element" in window)) {
+		window.Element = Element;
+	}
+})();
+
+(function () {
+
+	if (window.addEventListener) return;
+
+	var patch = function (target) {
+		if (!target) return;
+
+		if (!target._ieListeners) {
+			target._ieListeners = [];
+		}
+
+		target.addEventListener = function (type, listener) {
+			var self = this;
+			var eventType = "on" + type;
+
+			var wrapped = function () {
+				var event = window.event;
+
+				if (!event.target) {
+					event.target = event.srcElement;
+				}
+
+				if (!event.preventDefault) {
+					event.preventDefault = function () {
+						event.returnValue = false;
+					};
+				}
+
+				if (!event.stopPropagation) {
+					event.stopPropagation = function () {
+						event.cancelBubble = true;
+					};
+				}
+
+				// SAFE CALL (IE8 FIX)
+				if (typeof listener == "function") {
+					listener.apply(self, [event]);
+				} else {
+					self._currentListener = listener;
+					self._currentListener(event);
+					self._currentListener = null;
+				}
+			};
+
+			this._ieListeners.push({
+				type: type,
+				original: listener,
+				wrapped: wrapped
+			});
+
+			this.attachEvent(eventType, wrapped);
+		};
+
+		target.removeEventListener = function (type, listener) {
+			var eventType = "on" + type;
+
+			if (!this._ieListeners) return;
+
+			for (var i = 0; i < this._ieListeners.length; i++) {
+				var item = this._ieListeners[i];
+
+				if (item.type === type && item.original === listener) {
+					this.detachEvent(eventType, item.wrapped);
+					this._ieListeners.splice(i, 1);
+					return;
+				}
+			}
+		};
+	};
+
+	patch(window);
+	patch(document);
+	patch(Element.prototype);
+
+})();
+
+
+(function () {
+
+	if (Element.prototype.getBoundingClientRect) {
+		return; // already supported
+	}
+
+	var getRect = function (el) {
+		var x = 0;
+		var y = 0;
+		var w = el.offsetWidth || 0;
+		var h = el.offsetHeight || 0;
+
+		var node = el;
+
+		while (node) {
+			x += node.offsetLeft || 0;
+			y += node.offsetTop || 0;
+			node = node.offsetParent;
+		}
+
+		// include scroll offsets (important in old browsers)
+		x -= document.body.scrollLeft || document.documentElement.scrollLeft || 0;
+		y -= document.body.scrollTop || document.documentElement.scrollTop || 0;
+
+		return {
+			left: x,
+			top: y,
+			right: x + w,
+			bottom: y + h,
+			width: w,
+			height: h
+		};
+	};
+
+	Element.prototype.getBoundingClientRect = function () {
+		return getRect(this);
+	};
+
+})();
+
+// if (typeof module != "undefined" && module.)
+if (typeof window.HTMLElement == "undefined") window.HTMLElement = Element;
+if (typeof window.HTMLInputElement == "undefined") window.HTMLInputElement = Element;
+if (typeof window.HTMLTemplateElement == "undefined") window.HTMLTemplateElement = function () { };
+
+// IE / HTA settings storage. Settings.js falls back to this when localStorage is missing.
+var STORAGE_FILE = "app_storage.json";
+
+(function () {
+	try {
+
+		var ActiveXStorage = function () {
+			if (!window.ActiveXObject) throw new Error("ActiveX not supported!");
+			this.fso = new window.ActiveXObject("Scripting.FileSystemObject");
+		};
+
+		/** @param {string} key @param {*} value */
+		ActiveXStorage.prototype.setItem = function (key, value) {
+			var data = {};
+			if (this.fso.FileExists(STORAGE_FILE)) try {
+				var readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
+				data = JSON.parse(readFile.ReadAll());
+				readFile.Close();
+			} catch (e) { data = {}; }
+			data[key] = value;
+			var writeFile = this.fso.OpenTextFile(STORAGE_FILE, 2, true);
+			writeFile.Write(JSON.stringify(data));
+			writeFile.Close();
+		};
+
+		ActiveXStorage.prototype.getItem = function (key) {
+			if (!this.fso.FileExists(STORAGE_FILE)) return null;
+			try {
+				var readFile = this.fso.OpenTextFile(STORAGE_FILE, 1);
+				var data = JSON.parse(readFile.ReadAll());
+				readFile.Close();
+				return data[key] !== undefined ? data[key] : null;
+			} catch (e) {
+				return null;
+			}
+		};
+
+	} catch (ex) { console.log("ActiveX", ex); }
+
+})();
+
+(function () {
+	if (typeof window.CSS !== "undefined") return;
+
+	var CSS = function () {
+
+	};
+
+	CSS.prototype.supports = function () { return false; };
+
+	// ScrollTabs.js calls the *static* CSS.supports(...), not an instance method.
+	CSS.supports = function () { return false; };
+
+	window.CSS = CSS;
+})();
+
+(function () {
+	if (typeof window.BroadcastChannel !== "undefined") return;
+
+	var instances = [];
+	var originId = String(new Date().getTime()) + String(Math.random()).slice(2);
+	var counter = 0;
+	var KEY_PREFIX = "__lvbc__";
+
+	var clone = function (value) {
+		if (value === null || typeof value !== "object") return value;
+		try { return JSON.parse(JSON.stringify(value)); } catch (ex) { return null; }
+	};
+
+	var deliver = function (channel, data) {
+		if (channel.closed || typeof channel.onmessage !== "function") return;
+		channel.onmessage({ type: "message", data: clone(data), target: channel });
+	};
+
+	/** @param {string} name */
+	var BroadcastChannel = function (name) {
+		this.name = String(name);
+		this.onmessage = null;
+		this.closed = false;
+		this._key = KEY_PREFIX + this.name;
+		this._id = originId + ":" + (++counter);
+		instances.push(this);
+	};
+
+	BroadcastChannel.prototype.postMessage = function (message) {
+		if (this.closed) return;
+		var i, other;
+		// Same document: hand the message straight to the other channels on this name.
+		for (i = 0; i < instances.length; i++) {
+			other = instances[i];
+			if (other !== this && !other.closed && other.name === this.name) deliver(other, message);
+		}
+		// Other tabs/windows of the same origin: IE11 has no BroadcastChannel but it
+		// does fire `storage` events in every document except the one that wrote.
+		try {
+			if (window.localStorage) window.localStorage.setItem(this._key, JSON.stringify({ id: this._id, data: message }));
+		} catch (ex) { }
+	};
+
+	BroadcastChannel.prototype.close = function () {
+		this.closed = true;
+		var index = instances.indexOf(this);
+		if (index > -1) instances.splice(index, 1);
+	};
+
+	var onStorageEvent = function (ev) {
+		if (!ev || !ev.key || ev.key.indexOf(KEY_PREFIX) !== 0 || ev.newValue == null) return;
+		var name = ev.key.slice(KEY_PREFIX.length);
+		var payload;
+		try { payload = JSON.parse(ev.newValue); } catch (ex) { return; }
+		if (!payload || payload.id === originId) return;
+		for (var i = 0; i < instances.length; i++)
+			if (!instances[i].closed && instances[i].name === name) deliver(instances[i], payload.data);
+	};
+
+	if (window.addEventListener) window.addEventListener("storage", onStorageEvent, false);
+	else if (window.attachEvent) window.attachEvent("onstorage", onStorageEvent);
+
+	window.BroadcastChannel = BroadcastChannel;
+
+})();
+
+(function () {
+	if (typeof window.Map !== "undefined") return;
+
+	var Map = function () {
+		this.object = {};
+	};
+
+	Map.prototype.get = function (key) { return this.object[key]; };
+	Map.prototype.set = function (key, value) { return this.object[key] = value; };
+
+	window.Map = Map;
+})();
+
+if (!window.cancelAnimationFrame) window.cancelAnimationFrame = function () { };
+
+if (typeof Event !== "undefined" && Event.prototype) {
+	if (!Event.prototype.stopImmediatePropagation) {
+		Event.prototype.stopImmediatePropagation = function () {
+			this.isImmediatePropagationStopped = function () { return true; };
+			this.cancelBubble = true;
+			if (this.stopPropagation) this.stopPropagation();
+		};
+	}
+}
+
+/* document.hasFocus() Polyfill for IE7 / IE8 */
+(function (doc, win) {
+	if (typeof doc.hasFocus === "function") return; // Native support exists
+
+	// Track document focus state manually
+	var isFocused = true;
+
+	function onFocus() {
+		isFocused = true;
+	}
+
+	function onBlur() {
+		isFocused = false;
+	}
+
+	// 1. Check IE's legacy activeElement property as an initial indicator
+	doc.hasFocus = function () {
+		// In IE7/IE8, document.activeElement is set when an element inside the page is focused
+		if (doc.activeElement && doc.activeElement.nodeType === 1) {
+			return doc.activeElement.tagName.toLowerCase() !== "body";
+		}
+		return isFocused;
+	};
+
+	// 2. Attach focus/blur listeners to window & document for state tracking
+	if (win.attachEvent) {
+		win.attachEvent("onfocus", onFocus);
+		win.attachEvent("onblur", onBlur);
+		doc.attachEvent("onfocusin", onFocus);
+		doc.attachEvent("onfocusout", onBlur);
+	} else if (win.addEventListener) {
+		win.addEventListener("focus", onFocus, false);
+		win.addEventListener("blur", onBlur, false);
+	}
+})(document, window);
+
+
+if (!Array.prototype.find) {
+	/** @param {Parameters<typeof Array.prototype.find>[0]} predicate */
+	Array.prototype.find = function (predicate) {
+		for (var i = 0; i < this.length; i++) {
+			if (predicate(this[i], i, this)) {
+				return this[i];
+			}
+		}
+		return undefined;
+	};
+}
+
+(function () {
+	function replaceChildrenPolyfill() {
+		while (this.firstChild) {
+			this.removeChild(this.firstChild);
+		}
+		var frag = document.createDocumentFragment();
+		for (var i = 0; i < arguments.length; i++) {
+			var arg = arguments[i];
+			frag.appendChild(arg instanceof Node ? arg : document.createTextNode(String(arg)));
+		}
+		this.appendChild(frag);
+	}
+
+	if (window.Element && !Element.prototype.replaceChildren) {
+		Element.prototype.replaceChildren = replaceChildrenPolyfill;
+	}
+	if (window.DocumentFragment && !DocumentFragment.prototype.replaceChildren) {
+		DocumentFragment.prototype.replaceChildren = replaceChildrenPolyfill;
+	}
+})();

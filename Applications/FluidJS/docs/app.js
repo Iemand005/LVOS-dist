@@ -1,1 +1,1127 @@
-const USE_GAUSS_SEIDEL=!0,lerp=(f,e,t)=>f+(e-f)*t;class Fluid{constructor(e,t){this.viscosity=0,this.W=e,this.H=t,this.u=this.makeArray(),this.v=this.makeArray(),this.nextU=this.makeArray(),this.nextV=this.makeArray(),this.divergence=this.makeArray(),this.pressure=this.makeArray(),this.nextPressure=this.makeArray()}makeArray=()=>new Float32Array(this.W*this.H);resize(e,t){this.W=e,this.H=t,this.u=this.makeArray(),this.nextU=this.makeArray(),this.v=this.makeArray(),this.nextV=this.makeArray(),this.divergence=this.makeArray(),this.pressure=this.makeArray(),this.nextPressure=this.makeArray()}get(e,t,s){return this.isInBounds(t,s)?e[s*this.W+t]:0}isInBounds=(e,t)=>e>=0&&e<this.W&&t>=0&&t<this.H;sample(e,t,s){const o=this.W,n=this.H,a=Math.floor(t),i=Math.floor(s),l=t-a,r=s-i,d=a>=0&&a<o&&i>=0&&i<n?e[i*o+a]:0,u=a+1>=0&&a+1<o&&i>=0&&i<n?e[i*o+(a+1)]:0,c=a>=0&&a<o&&i+1>=0&&i+1<n?e[(i+1)*o+a]:0,h=a+1>=0&&a+1<o&&i+1>=0&&i+1<n?e[(i+1)*o+(a+1)]:0,p=d+(u-d)*l,g=c+(h-c)*l;return p+(g-p)*r}forEach(e){for(let t=0,s=0;t<this.H;t++)for(let o=0;o<this.W;o++,s++)e(o,t,s)}diffuseVelocity(){const e=this.u,t=this.v,s=this.nextU,o=this.nextV,n=this.W,a=this.H,i=this.viscosity;if(i>0){for(let d=0,u=0;d<a;d++)for(let c=0;c<n;c++,u++)if(c===0||c===n-1||d===0||d===a-1)s[u]=e[u],o[u]=t[u];else{const h=(e[u-1]+e[u+1]+e[u-n]+e[u+n])*.25,p=(t[u-1]+t[u+1]+t[u-n]+t[u+n])*.25;s[u]=e[u]+(h-e[u])*i,o[u]=t[u]+(p-t[u])*i}this.u=s,this.nextU=e,this.v=o,this.nextV=t}const l=this.u,r=this.v;for(let d=0,u=0;d<a;d++)for(let c=0;c<n;c++,u++)(c===0||c===n-1)&&(l[u]=0),(d===0||d===a-1)&&(r[u]=0)}calculateDivergence(){const e=this.u,t=this.v,s=this.divergence,o=this.W,n=this.H;for(let a=0,i=0;a<n;a++)for(let l=0;l<o;l++,i++){const r=l===0?e[i]:e[i-1],d=l===o-1?e[i]:e[i+1],u=a===0?t[i]:t[i-o],c=a===n-1?t[i]:t[i+o];s[i]=(d-r)*.5+(c-u)*.5}}jacobiStep(){const e=this.pressure,t=this.W,s=this.H,o=this.divergence,n=this.nextPressure;for(let i=0,l=0;i<s;i++)for(let r=0;r<t;r++,l++){const d=r===0?e[l]:e[l-1],u=r===t-1?e[l]:e[l+1],c=i===0?e[l]:e[l-t],h=i===s-1?e[l]:e[l+t];n[l]=(d+u+h+c-o[l])*.25}const a=this.pressure;this.pressure=this.nextPressure,this.nextPressure=a}solvePressure(e=24){const{W:t,H:s}=this;let o=this.pressure,n=this.nextPressure;const a=this.divergence;for(let i=0;i<o.length;i++)o[i]*=.8;for(let i=0;i<e;i++){for(let r=0,d=0;r<s;r++){const u=r>0?-t:0,c=r<s-1?t:0;for(let h=0;h<t;h++,d++)n[d]=(o[h>0?d-1:d]+o[h<t-1?d+1:d]+o[d+u]+o[d+c]-a[d])*.25}const l=o;o=n,n=l}this.pressure=o,this.nextPressure=n}solvePressureGaussSeidel(e=10){const t=this.pressure,s=this.divergence,o=this.W,n=this.H;for(let a=0;a<t.length;a++)t[a]*=.8;for(let a=0;a<e;a++)for(let i=0,l=0;i<n;i++)for(let r=0;r<o;r++,l++){const d=r===0?t[l]:t[l-1],u=r===o-1?t[l]:t[l+1],c=i===0?t[l]:t[l-o],h=i===n-1?t[l]:t[l+o];t[l]=(d+u+c+h-s[l])*.25}}projectVelocity(){const e=this.pressure,t=this.u,s=this.v,o=this.nextU,n=this.nextV,a=this.W,i=this.H;for(let l=0,r=0;l<i;l++)for(let d=0;d<a;d++,r++){const u=d===0?e[r]:e[r-1],c=d===a-1?e[r]:e[r+1],h=l===0?e[r]:e[r-a],p=l===i-1?e[r]:e[r+a];o[r]=t[r]-(c-u)*.5,n[r]=s[r]-(p-h)*.5}this.u=o,this.nextU=t,this.v=n,this.nextV=s}step(){const e=this.u,t=this.v,s=this.nextU,o=this.nextV,n=this.W,a=this.H;for(let i=0,l=0;i<a;i++)for(let r=0;r<n;r++,l++){let d=r-e[l]*.5,u=i-t[l]*.5,c=Math.floor(d),h=Math.floor(u),p=d-c,g=u-h,v=c>=0&&c<n&&h>=0&&h<a?e[h*n+c]:0,x=c+1>=0&&c+1<n&&h>=0&&h<a?e[h*n+(c+1)]:0,y=c>=0&&c<n&&h+1>=0&&h+1<a?e[(h+1)*n+c]:0,m=c+1>=0&&c+1<n&&h+1>=0&&h+1<a?e[(h+1)*n+(c+1)]:0,A=v+(x-v)*p,F=y+(m-y)*p,M=A+(F-A)*g,w=c>=0&&c<n&&h>=0&&h<a?t[h*n+c]:0,C=c+1>=0&&c+1<n&&h>=0&&h<a?t[h*n+(c+1)]:0,U=c>=0&&c<n&&h+1>=0&&h+1<a?t[(h+1)*n+c]:0,D=c+1>=0&&c+1<n&&h+1>=0&&h+1<a?t[(h+1)*n+(c+1)]:0,L=w+(C-w)*p,k=U+(D-U)*p,H=L+(k-L)*g,W=r-M,_=i-H,E=Math.floor(W),b=Math.floor(_),P=W-E,S=_-b,z=E>=0&&E<n&&b>=0&&b<a?e[b*n+E]:0,R=E+1>=0&&E+1<n&&b>=0&&b<a?e[b*n+(E+1)]:0,T=E>=0&&E<n&&b+1>=0&&b+1<a?e[(b+1)*n+E]:0,V=E+1>=0&&E+1<n&&b+1>=0&&b+1<a?e[(b+1)*n+(E+1)]:0,B=z+(R-z)*P,I=T+(V-T)*P;s[l]=(B+(I-B)*S)*.999;let N=E>=0&&E<n&&b>=0&&b<a?t[b*n+E]:0,j=E+1>=0&&E+1<n&&b>=0&&b<a?t[b*n+(E+1)]:0,G=E>=0&&E<n&&b+1>=0&&b+1<a?t[(b+1)*n+E]:0,q=E+1>=0&&E+1<n&&b+1>=0&&b+1<a?t[(b+1)*n+(E+1)]:0,O=N+(j-N)*P,X=G+(q-G)*P;o[l]=(O+(X-O)*S)*.999}this.u=s,this.nextU=e,this.v=o,this.nextV=t,this.diffuseVelocity(),this.calculateDivergence(),this.solvePressureGaussSeidel(10),this.projectVelocity()}maxDivergence(){this.calculateDivergence();let e=0;const t=this.divergence;for(let s=0;s<t.length;s++){const o=t[s]<0?-t[s]:t[s];o>e&&(e=o)}return e}}class DyedFluid extends Fluid{constructor(e,t,s=3,o=2,n=.99){super(e,t),this.scale=o,this.fade=n,this.splatRadius=6;const a=()=>new Float32Array(e*o*t*o);this.dye=Array.from({length:s},a),this.spare=Array.from({length:s},a),this.curl=this.makeArray()}resize(e,t){super.resize(e,t);const s=()=>new Float32Array(e*this.scale*t*this.scale);this.dye=this.dye.map(s),this.spare=this.spare.map(s)}step(){super.step(),this.moveDye()}swirl(e=.15){const{u:t,v:s,curl:o,W:n,H:a}=this;for(let i=1;i<a-1;i++)for(let l=1;l<n-1;l++){const r=i*n+l;o[r]=(s[r+1]-s[r-1]-t[r+n]+t[r-n])*.5}for(let i=2;i<a-2;i++)for(let l=2;l<n-2;l++){const r=i*n+l,d=(Math.abs(o[r+1])-Math.abs(o[r-1]))*.5,u=(Math.abs(o[r+n])-Math.abs(o[r-n]))*.5,c=e*o[r]/(Math.hypot(d,u)+1e-5);t[r]+=u*c,s[r]-=d*c}}splat(e,t,s,o,n,a=6){const i=this.W,l=this.H,r=this.scale,d=a*2;{const u=i,c=l,h=Math.max(0,Math.floor(e-d)),p=Math.min(u-1,Math.floor(e+d)),g=Math.max(0,Math.floor(t-d)),v=Math.min(c-1,Math.floor(t+d)),x=new Float32Array(p-h+1),y=new Float32Array(v-g+1);for(let m=0;m<x.length;m++){const A=h+m-e;x[m]=Math.exp(-(A*A)/(a*a))}for(let m=0;m<y.length;m++){const A=g+m-t;y[m]=Math.exp(-(A*A)/(a*a))}for(let m=0;m<y.length;m++){const A=y[m],F=g+m;for(let M=0;M<x.length;M++){const w=x[M]*A,C=h+M,U=F*u+C;this.u[U]+=s*w,this.v[U]+=o*w}}}{const u=i*r,c=l*r,h=e*r,p=t*r,g=a*r,v=g*2,x=Math.max(0,Math.floor(h-v)),y=Math.min(u-1,Math.floor(h+v)),m=Math.max(0,Math.floor(p-v)),A=Math.min(c-1,Math.floor(p+v)),F=new Float32Array(y-x+1),M=new Float32Array(A-m+1);for(let w=0;w<F.length;w++){const C=x+w-h;F[w]=Math.exp(-(C*C)/(g*g))}for(let w=0;w<M.length;w++){const C=m+w-p;M[w]=Math.exp(-(C*C)/(g*g))}for(let w=0;w<M.length;w++){const C=M[w],U=m+w;for(let D=0;D<F.length;D++){const L=F[D]*C,k=x+D,H=U*u+k;for(let W=0;W<this.dye.length;W++)this.dye[W][H]=Math.min(2,this.dye[W][H]+n[W]*L)}}}}moveDye(){const{u:e,v:t,W:s,H:o,dye:n,spare:a,scale:i,fade:l}=this,r=n.length;if(i===1){for(let p=0,g=0;p<o;p++)for(let v=0;v<s;v++,g++){let x=v-e[g],y=p-t[g];x=x<0?0:x>s-1.001?s-1.001:x,y=y<0?0:y>o-1.001?o-1.001:y;const m=x|0,A=y|0,F=x-m,M=y-A,w=A*s+m,C=(1-F)*(1-M)*l,U=F*(1-M)*l,D=(1-F)*M*l,L=F*M*l;for(let k=0;k<r;k++){const H=n[k];a[k][g]=H[w]*C+H[w+1]*U+H[w+s]*D+H[w+s+1]*L}}this.dye=a,this.spare=n;return}const d=s*i,u=o*i,c=d-1.001,h=u-1.001;for(let p=0,g=0;p<u;p++){const v=Math.max(0,Math.min(o-1.001,(p+.5)/i-.5)),x=v|0,y=v-x,m=x*s;for(let A=0;A<d;A++,g++){const F=Math.max(0,Math.min(s-1.001,(A+.5)/i-.5)),M=F|0,w=F-M,C=m+M,U=(1-w)*(1-y),D=w*(1-y),L=(1-w)*y,k=w*y;let H=A-(e[C]*U+e[C+1]*D+e[C+s]*L+e[C+s+1]*k)*i,W=p-(t[C]*U+t[C+1]*D+t[C+s]*L+t[C+s+1]*k)*i;H=H<0?0:H>c?c:H,W=W<0?0:W>h?h:W;const _=H|0,E=W|0,b=H-_,P=W-E,S=E*d+_,z=(1-b)*(1-P)*l,R=b*(1-P)*l,T=(1-b)*P*l,V=b*P*l;for(let B=0;B<r;B++){const I=n[B];a[B][g]=I[S]*z+I[S+1]*R+I[S+d]*T+I[S+d+1]*V}}}this.dye=a,this.spare=n}}typeof module<"u"&&(module.exports=DyedFluid);function GraphicsBase(f,e){var t=null;if(f instanceof HTMLCanvasElement)t=f;else if(typeof f=="string"){var s=document.getElementById(f);s instanceof HTMLCanvasElement&&(t=s)}else t=document.createElement("canvas");if(!t)throw new Error("Object does not resolve to a canvas!");this.canvas=t;var o=this;this.canvas.onresize=function(){o.resize()},this.ctx=e?t.getContext(e):null}Object.defineProperty(GraphicsBase.prototype,"width",{get:function(){return this.canvas.width},set:function(f){typeof f=="number"&&(this.canvas.width=f)}}),Object.defineProperty(GraphicsBase.prototype,"height",{get:function(){return this.canvas.height},set:function(f){typeof f=="number"&&(this.canvas.height=f)}}),GraphicsBase.prototype.resize=function(f,e){if(typeof f>"u"||typeof e>"u"){var t=this.canvas.getBoundingClientRect();f=t.width,e=t.height}var s=window.devicePixelRatio||1;return this.width=f*s,this.height=e*s,s},GraphicsBase.prototype.downloadImage=function(f,e){var t=document.createElement("a");t.href=f,t.download=e||"untitled.jpeg",document.body.appendChild(t),t.click()},GraphicsBase.prototype.getDataUrl=function(f,e){return this.canvas.toDataURL("image/"+(f||"png"),e||1)},GraphicsBase.prototype.downloadCanvas=function(f){this.downloadImage(this.getDataUrl(),f)};function Graphics2D(f,e){GraphicsBase.call(this,f,e);var t=this.canvas.getContext("2d");if(!t)throw new Error("No 2d graphics??");this.ctx=t}Graphics2D.prototype=Object.create(GraphicsBase.prototype),Graphics2D.prototype.constructor=Graphics2D,Graphics2D.prototype.resize=function(f,e){var t=GraphicsBase.prototype.resize.call(this,f,e);return this.ctx.scale(t,t),t};const GRID=96,PASSES=24,SWIRL=.15,FADE=.99,IE=typeof document<"u"&&!!document.documentMode,DYE=IE?1:2,GLOW=.15;class ColorFluid extends DyedFluid{}class FluidRenderer extends Graphics2D{constructor(){super(),this.canvas.className="fluid-canvas",this.fluid=new ColorFluid(1,1,3,DYE),this.lumBuffer=new Float32Array(1);const e=1024,t=8;this.expLUT=new Float32Array(e+1);for(let s=0;s<=e;s++)this.expLUT[s]=Math.exp(-(s*t/e));this.expLUTScale=e/t,this.expLUTMax=t,this.resize()}resize(e,t){const s=Math.max(1,window.innerWidth),o=Math.max(1,window.innerHeight),n=Math.min(s,o),a=Math.round(GRID*Math.min(s/n,2.5)),i=Math.round(GRID*Math.min(o/n,2.5));if(this.fluid&&this.fluid.W===a&&this.fluid.H===i)return 1;this.fluid=new ColorFluid(a,i,3,DYE);const l=a*DYE,r=i*DYE;return this.canvas.width=l,this.canvas.height=r,this.imageData=this.ctx.createImageData(l,r),this.lumBuffer=new Float32Array(l*r),1}draw(){const{dye:e}=this.fluid,t=this.fluid.W*DYE,s=this.fluid.H*DYE,[o,n,a]=e,i=this.imageData.data,l=this.lumBuffer;for(let c=0;c<t*s;c++)l[c]=o[c]+n[c]+a[c];const r=this.expLUT,d=this.expLUTScale,u=this.expLUTMax;for(let c=0;c<s;c++)for(let h=0;h<t;h++){const p=c*t+h,g=(h>0?l[p-1]:0)-(h<t-1?l[p+1]:0)+(c>0?l[p-t]:0)-(c<s-1?l[p+t]:0),v=Math.max(.6,Math.min(1.4,1+g*.25));for(let x=0;x<3;x++){const y=e[x][p]*v*1.6;let m;y<=0?m=1:y>=u?m=r[r.length-1]:m=r[y*d|0],i[p*4+x]=255*(1-m)}i[p*4+3]=255}if(this.ctx.putImageData(this.imageData,0,0),typeof window<"u"&&window.__fluidGlow){const c=this.ctx;c.globalCompositeOperation="lighter",c.globalAlpha=GLOW,c.drawImage(this.canvas,0,0),c.globalAlpha=1,c.globalCompositeOperation="source-over"}}}const renderer=new FluidRenderer,canvas=renderer.canvas;document.body.appendChild(canvas);let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer),resizeTimer=setTimeout(()=>renderer.resize(),200)});const pointers=Object.create(null);let hue=0;const toGrid=f=>{const e=canvas.getBoundingClientRect();return[(f.clientX-e.left)/e.width*renderer.fluid.W,(f.clientY-e.top)/e.height*renderer.fluid.H]},colour=f=>[0,2,4].map(e=>(.5+.5*Math.cos(f+e))**2);function pointerId(f){return f&&f.pointerId!=null?f.pointerId:"mouse"}function onPointerDown(f){const e=pointerId(f);if(typeof canvas.setPointerCapture=="function"&&f.pointerId!=null)try{canvas.setPointerCapture(f.pointerId)}catch{}hue+=1.7;const[t,s]=toGrid(f);pointers[e]={x:t,y:s,hue},renderer.fluid.splat(t,s,0,0,colour(hue),renderer.fluid.splatRadius)}function onPointerMove(f){const e=pointerId(f),t=pointers[e];if(!t)return;const[s,o]=toGrid(f),n=s-t.x,a=o-t.y;if(Math.hypot(n,a)<.75){t.x=s,t.y=o;return}const i=Math.max(1,Math.ceil(Math.hypot(n,a)/2)),l=colour(t.hue+=.03).map(r=>r*.25);for(let r=1;r<=i;r++)renderer.fluid.splat(t.x+n*r/i,t.y+a*r/i,n*.5/i,a*.5/i,l,renderer.fluid.splatRadius);t.x=s,t.y=o}function onPointerUp(f){delete pointers[pointerId(f)]}canvas.addEventListener("pointerdown",onPointerDown),canvas.addEventListener("pointermove",onPointerMove),canvas.addEventListener("pointerup",onPointerUp),canvas.addEventListener("pointercancel",onPointerUp),window.fluidPointerDown=onPointerDown,window.fluidPointerMove=onPointerMove,window.fluidPointerUp=onPointerUp;const dt=1/60;let accumulator=0,lastTime=performance.now(),changed=!1;function render(f){for(accumulator=Math.min(accumulator+(f-lastTime)/1e3,dt*3),lastTime=f;accumulator>=dt;){for(const e in pointers){const t=pointers[e];if(!t)continue;t.hue+=.01;const s=colour(t.hue).map(o=>o*.25);renderer.fluid.splat(t.x,t.y,0,0,s,renderer.fluid.splatRadius)}renderer.fluid.step(),accumulator-=dt,changed=!0}changed&&renderer.draw(),requestAnimationFrame(render)}requestAnimationFrame(render);class AdvancedFluid{constructor(e){this.renderer=e,this.fluid=e.fluid,this.settings={force:.2,viscosity:.45,buoyancy:.1,accelScale:.1,glow:typeof window<"u"&&!!window.__fluidGlow,flames:!1,accelEnabled:!1,decay:.9,swirliness:.29,flameSize:5,turbulence:.35},this.accel={x:0,y:0},this.menuOpen=!1,this._wrapRenderer(),this._buildUI(),this._setupAccelerometer()}_wrapRenderer(){const e=this,t=this.renderer,s=t.resize.bind(t);t.resize=function(){const n=s.apply(t,arguments);return e.fluid=t.fluid,e._wrapFluid(),n},this._wrapFluid();const o=t.draw.bind(t);t.draw=function(){e.settings.flames?e.drawFlames():o()}}_wrapFluid(){const e=this,t=this.fluid,s=t.step.bind(t);t.step=function(){e.settings.swirliness&&(e.settings.accelEnabled||e.settings.flames)&&e.fluid.swirl(e.settings.swirliness),e.applyForces(),s()}}applyForces(){const e=this.fluid;if(!e)return;if(e.viscosity=this.settings.viscosity,e.fade=this.settings.decay,e.splatRadius=this.settings.flameSize,this.settings.flames&&this.settings.turbulence>0){const c=(typeof performance<"u"?performance.now():Date.now())*.001,h=this.settings.turbulence*.04,p=e.W,g=e.H;for(let v=0,x=0;v<g;v++)for(let y=0;y<p;y++,x++)e.u[x]+=Math.sin(y*.17+c*1.3)*Math.cos(v*.13-c*.9)*h,e.v[x]+=Math.sin(y*.11-c*.7+v*.15)*Math.cos(v*.09+c*1.1)*h}const t=this.settings.accelEnabled?this.accel.x:0,s=this.settings.accelEnabled?this.accel.y:0;if(!this.settings.accelEnabled)return;const o=Math.hypot(t,s);let n,a;this.settings.flames?o<.001?(n=0,a=-1):(n=-t/o,a=-s/o):o<.001?(n=0,a=1):(n=t/o,a=s/o);const i=this.settings.buoyancy,l=this.settings.flames?0:this.settings.force*t*this.settings.accelScale,r=this.settings.flames?0:this.settings.force*s*this.settings.accelScale,d=n*i,u=a*i;for(let c=0;c<e.u.length;c++)e.u[c]+=l+d,e.v[c]+=r+u}drawFlames(){const e=this.renderer,t=e.fluid;if(!t||!e.imageData)return;const s=t.W*DYE,o=t.H*DYE,[n,a,i]=t.dye,l=e.imageData.data,r=e.lumBuffer;for(let d=0;d<s*o;d++)r[d]=n[d]+a[d]+i[d];for(let d=0;d<o;d++)for(let u=0;u<s;u++){const c=d*s+u,h=Math.min(1,Math.max(0,r[c]));let p=0,g=0,v=0;if(h<.15){const m=h/.15;p=20*m,g=26*m,v=40*m}else if(h<.25){const m=(h-.15)/.1;p=20+235*m,g=26*(1-m),v=40*(1-m)}else h<.5?(p=255,g=(h-.25)*4*255):h<.75?(p=255,g=255,v=(h-.5)*4*255):(p=255,g=255,v=255);const x=(u>0?r[c-1]:0)-(u<s-1?r[c+1]:0)+(d>0?r[c-s]:0)-(d<o-1?r[c+s]:0),y=Math.max(.6,Math.min(1.4,1+x*.25));l[c*4]=Math.min(255,p*y)|0,l[c*4+1]=Math.min(255,g*y)|0,l[c*4+2]=Math.min(255,v*y)|0,l[c*4+3]=255}if(e.ctx.putImageData(e.imageData,0,0),typeof window<"u"&&window.__fluidGlow){const d=e.ctx;d.globalCompositeOperation="lighter",d.globalAlpha=.15,d.drawImage(e.canvas,0,0),d.globalAlpha=1,d.globalCompositeOperation="source-over"}}reset(){const e=this.fluid;if(e){for(let t=0;t<e.dye.length;t++)e.dye[t].fill(0);e.u.fill(0),e.v.fill(0)}}_buildUI(){const e=this,t=document.createElement("button");t.type="button",t.className="fluid-menu-btn",t.setAttribute("aria-label","Open settings"),t.innerHTML="&#9776;",document.body.appendChild(t),this.menuButton=t;const s=document.createElement("div");s.className="fluid-overlay",document.body.appendChild(s),this.overlay=s;const o=document.createElement("div");o.className="fluid-card",s.appendChild(o);const n=document.createElement("div");n.className="fluid-header";const a=document.createElement("h2");a.className="fluid-title",a.textContent="Settings";const i=document.createElement("button");i.type="button",i.className="fluid-close",i.innerHTML="&times;",n.appendChild(a),n.appendChild(i),o.appendChild(n);const l=(h,p,g,v,x)=>{const y=document.createElement("div");y.className="fluid-range-wrap";const m=document.createElement("div");m.className="fluid-range-lab";const A=document.createElement("span");A.className="fluid-range-name",A.textContent=h;const F=document.createElement("span");F.className="fluid-range-val",F.textContent=this.settings[p],m.appendChild(A),m.appendChild(F);const M=document.createElement("input");M.type="range",M.className="fluid-range",M.min=g,M.max=v,M.step=x,M.value=this.settings[p],M.oninput=w=>{this.settings[p]=parseFloat(w.target.value),F.textContent=this.settings[p],p==="viscosity"&&this.fluid&&(this.fluid.viscosity=this.settings.viscosity)},y.appendChild(m),y.appendChild(M),o.appendChild(y)},r=(h,p,g)=>{const v=document.createElement("label");v.className="fluid-toggle-wrap";const x=document.createElement("span");x.className="fluid-toggle-name",x.textContent=h;const y=document.createElement("input");y.type="checkbox",y.className="fluid-toggle",y.checked=!!this.settings[p],y.onchange=m=>{this.settings[p]=m.target.checked,g&&g(m.target.checked)},v.appendChild(x),v.appendChild(y),o.appendChild(v)};r("Flame mode","flames",h=>{h&&(this.settings.buoyancy=this.settings.buoyancy||.5)}),r("Glow","glow",h=>{window.__fluidGlow=h}),l("Viscosity","viscosity",0,1,.01),l("Force","force",0,5,.1),l("Buoyancy","buoyancy",0,2,.1),l("Accel scale","accelScale",0,5,.1),l("Decay","decay",.9,.999,.001),l("Swirliness","swirliness",0,.5,.01),l("Flame size","flameSize",1,8,.5),l("Turbulence","turbulence",0,1,.01);const d=document.createElement("div");d.className="fluid-accel-wrap",this.accelButton=document.createElement("button"),this.accelButton.type="button",this.accelButton.className="fluid-accel-btn",this.accelButton.textContent="Enable accelerometer",d.appendChild(this.accelButton),o.appendChild(d);const u=document.createElement("button");u.type="button",u.className="fluid-reset-btn",u.textContent="Reset simulation",u.onclick=()=>this.reset(),o.appendChild(u);const c=h=>{this.menuOpen=h,s.classList.toggle("open",h)};t.onclick=()=>c(!0),i.onclick=()=>c(!1),s.addEventListener("click",h=>{h.target===s&&c(!1)})}_setupAccelerometer(){const e=this,t=this.accelButton,s=typeof navigator<"u"&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),o=i=>{const l=i&&(i.accelerationIncludingGravity||i.acceleration);if(!l)return;let r=s?-1:1;Math.abs(l.z||0)>2&&(r=(l.z||0)>0?1:-1),e.accel.x=-r*(l.x||0)/9.81,e.accel.y=r*(l.y||0)/9.81};let n=!1;const a=i=>{i?(window.addEventListener("devicemotion",o),e.settings.accelEnabled=!0,t.textContent="Accelerometer on"):(window.removeEventListener("devicemotion",o),e.settings.accelEnabled=!1,e.accel.x=0,e.accel.y=0,t.textContent="Enable accelerometer"),n=i,t.disabled=!1};typeof DeviceMotionEvent<"u"&&typeof DeviceMotionEvent.requestPermission=="function"?t.onclick=async()=>{if(n){a(!1);return}try{await DeviceMotionEvent.requestPermission()==="granted"?a(!0):t.textContent="Permission denied"}catch{t.textContent="Accelerometer error"}}:typeof window<"u"&&"DeviceMotionEvent"in window?(t.onclick=()=>a(!n),a(!0)):(t.textContent="No accelerometer",t.disabled=!0)}}const CanvasFluidAdvanced=AdvancedFluid,FluidAdvanced=AdvancedFluid;typeof renderer<"u"&&(window.advancedFluid=new AdvancedFluid(renderer),window.canvasFluidAdvanced=window.advancedFluid);
+// ---- Fluid.js ----
+const USE_GAUSS_SEIDEL = true;
+
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} s
+ */
+const lerp = (a, b, s) => a + (b - a) * s
+
+class Fluid {
+	/**
+	 * @param {number} w
+	 * @param {number} h
+	 */
+	constructor(w, h) {
+		this.viscosity = 0;
+		this.W = w;
+		this.H = h;
+		this.u = this.makeArray();
+		this.v = this.makeArray();
+		this.nextU = this.makeArray();
+		this.nextV = this.makeArray();
+		this.divergence = this.makeArray();
+		this.pressure = this.makeArray();
+		this.nextPressure = this.makeArray();
+	}
+
+	makeArray = () => new Float32Array(this.W * this.H);
+
+	/**
+	 * @param {number} w
+	 * @param {number} h
+	 */
+	resize(w, h) {
+		this.W = w;
+		this.H = h;
+		this.u = this.makeArray();
+		this.nextU = this.makeArray();
+		this.v = this.makeArray();
+		this.nextV = this.makeArray();
+		this.divergence = this.makeArray();
+		this.pressure = this.makeArray();
+		this.nextPressure = this.makeArray();
+	}
+
+	/**
+	 * @param {Float32Array} a
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	get(a, x, y) {
+		if (!this.isInBounds(x, y)) return 0;
+		return a[y * this.W + x]
+	}
+
+	/**
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	isInBounds = (x, y) => x >= 0 && x < this.W && y >= 0 && y < this.H;
+
+	/**
+	 * @param {Float32Array} a
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	sample(a, x, y) {
+		const W = this.W, H = this.H;
+		const x0 = Math.floor(x);
+		const y0 = Math.floor(y);
+		const s = x - x0;
+		const t = y - y0;
+		const g00 = (x0 >= 0 && x0 < W && y0 >= 0 && y0 < H) ? a[y0 * W + x0] : 0;
+		const g10 = (x0 + 1 >= 0 && x0 + 1 < W && y0 >= 0 && y0 < H) ? a[y0 * W + (x0 + 1)] : 0;
+		const g01 = (x0 >= 0 && x0 < W && y0 + 1 >= 0 && y0 + 1 < H) ? a[(y0 + 1) * W + x0] : 0;
+		const g11 = (x0 + 1 >= 0 && x0 + 1 < W && y0 + 1 >= 0 && y0 + 1 < H) ? a[(y0 + 1) * W + (x0 + 1)] : 0;
+		const top = g00 + (g10 - g00) * s;
+		const bottom = g01 + (g11 - g01) * s;
+		return top + (bottom - top) * t;
+	}
+
+	/** @param {(x: number, y: number, i: number)=>void} callback */
+	forEach(callback) {
+		for (let y = 0, i = 0; y < this.H; y++)
+			for (let x = 0; x < this.W; x++, i++)
+				callback(x, y, i);
+	}
+
+	diffuseVelocity() {
+		const u = this.u, v = this.v, nextU = this.nextU, nextV = this.nextV;
+		const W = this.W, H = this.H, viscosity = this.viscosity;
+
+		if (viscosity > 0) {
+			for (let y = 0, i = 0; y < H; y++) {
+				for (let x = 0; x < W; x++, i++) {
+					if (x === 0 || x === W - 1 || y === 0 || y === H - 1) {
+						nextU[i] = u[i];
+						nextV[i] = v[i];
+					} else {
+						const ua = (u[i - 1] + u[i + 1] + u[i - W] + u[i + W]) * 0.25;
+						const va = (v[i - 1] + v[i + 1] + v[i - W] + v[i + W]) * 0.25;
+						nextU[i] = u[i] + (ua - u[i]) * viscosity;
+						nextV[i] = v[i] + (va - v[i]) * viscosity;
+					}
+				}
+			}
+			this.u = nextU; this.nextU = u;
+			this.v = nextV; this.nextV = v;
+		}
+
+		const uu = this.u, vv = this.v;
+		for (let y = 0, i = 0; y < H; y++) {
+			for (let x = 0; x < W; x++, i++) {
+				if (x === 0 || x === W - 1) uu[i] = 0;
+				if (y === 0 || y === H - 1) vv[i] = 0;
+			}
+		}
+	}
+
+	calculateDivergence() {
+		const u = this.u, v = this.v, div = this.divergence;
+		const W = this.W, H = this.H;
+		for (let y = 0, i = 0; y < H; y++) {
+			for (let x = 0; x < W; x++, i++) {
+				const uleft = x === 0 ? u[i] : u[i - 1];
+				const uright = x === W - 1 ? u[i] : u[i + 1];
+				const vtop = y === 0 ? v[i] : v[i - W];
+				const vbottom = y === H - 1 ? v[i] : v[i + W];
+				div[i] = (uright - uleft) * 0.5 + (vbottom - vtop) * 0.5;
+			}
+		}
+	}
+
+	jacobiStep() {
+		const pressure = this.pressure;
+		const W = this.W, H = this.H;
+		const div = this.divergence;
+		const next = this.nextPressure;
+		for (let y = 0, i = 0; y < H; y++) {
+			for (let x = 0; x < W; x++, i++) {
+				const pLeft = x === 0 ? pressure[i] : pressure[i - 1];
+				const pRight = x === W - 1 ? pressure[i] : pressure[i + 1];
+				const pTop = y === 0 ? pressure[i] : pressure[i - W];
+				const pBottom = y === H - 1 ? pressure[i] : pressure[i + W];
+				next[i] = (pLeft + pRight + pBottom + pTop - div[i]) * 0.25;
+			}
+		}
+		const tmp = this.pressure;
+		this.pressure = this.nextPressure;
+		this.nextPressure = tmp;
+	}
+
+	solvePressure(iterations = 24) {
+		const { W, H } = this;
+		let p = this.pressure, q = this.nextPressure;
+		const div = this.divergence;
+		for (let i = 0; i < p.length; i++) p[i] *= 0.8;
+		for (let n = 0; n < iterations; n++) {
+			for (let y = 0, i = 0; y < H; y++) {
+				const up = y > 0 ? -W : 0, down = y < H - 1 ? W : 0;
+				for (let x = 0; x < W; x++, i++) {
+					q[i] = (p[x > 0 ? i - 1 : i] + p[x < W - 1 ? i + 1 : i] + p[i + up] + p[i + down] - div[i]) * 0.25;
+				}
+			}
+			const tmp = p; p = q; q = tmp;
+		}
+		this.pressure = p;
+		this.nextPressure = q;
+	}
+
+	solvePressureGaussSeidel(iterations = 10) {
+		const p = this.pressure;
+		const div = this.divergence;
+		const W = this.W, H = this.H;
+		for (let i = 0; i < p.length; i++) p[i] *= 0.8;
+		for (let n = 0; n < iterations; n++) {
+			for (let y = 0, i = 0; y < H; y++) {
+				for (let x = 0; x < W; x++, i++) {
+					const pLeft = x === 0 ? p[i] : p[i - 1];
+					const pRight = x === W - 1 ? p[i] : p[i + 1];
+					const pTop = y === 0 ? p[i] : p[i - W];
+					const pBottom = y === H - 1 ? p[i] : p[i + W];
+					p[i] = (pLeft + pRight + pTop + pBottom - div[i]) * 0.25;
+				}
+			}
+		}
+	}
+
+	projectVelocity() {
+		const pressure = this.pressure, u = this.u, v = this.v, nextU = this.nextU, nextV = this.nextV;
+		const W = this.W, H = this.H;
+
+		for (let y = 0, i = 0; y < H; y++) {
+			for (let x = 0; x < W; x++, i++) {
+				const pLeft = x === 0 ? pressure[i] : pressure[i - 1];
+				const pRight = x === W - 1 ? pressure[i] : pressure[i + 1];
+				const pTop = y === 0 ? pressure[i] : pressure[i - W];
+				const pBottom = y === H - 1 ? pressure[i] : pressure[i + W];
+
+				nextU[i] = u[i] - (pRight - pLeft) * 0.5;
+				nextV[i] = v[i] - (pBottom - pTop) * 0.5;
+			}
+		}
+
+		this.u = nextU; this.nextU = u;
+		this.v = nextV; this.nextV = v;
+	}
+
+	step() {
+		const u = this.u, v = this.v, nextU = this.nextU, nextV = this.nextV;
+		const W = this.W, H = this.H;
+
+		for (let y = 0, i = 0; y < H; y++) {
+			for (let x = 0; x < W; x++, i++) {
+				let mx = x - u[i] * 0.5;
+				let my = y - v[i] * 0.5;
+
+				let ux0 = Math.floor(mx), uy0 = Math.floor(my);
+				let us = mx - ux0, ut = my - uy0;
+				let u00 = (ux0 >= 0 && ux0 < W && uy0 >= 0 && uy0 < H) ? u[uy0 * W + ux0] : 0;
+				let u10 = (ux0 + 1 >= 0 && ux0 + 1 < W && uy0 >= 0 && uy0 < H) ? u[uy0 * W + (ux0 + 1)] : 0;
+				let u01 = (ux0 >= 0 && ux0 < W && uy0 + 1 >= 0 && uy0 + 1 < H) ? u[(uy0 + 1) * W + ux0] : 0;
+				let u11 = (ux0 + 1 >= 0 && ux0 + 1 < W && uy0 + 1 >= 0 && uy0 + 1 < H) ? u[(uy0 + 1) * W + (ux0 + 1)] : 0;
+				let topU = u00 + (u10 - u00) * us;
+				let botU = u01 + (u11 - u01) * us;
+				let midU = topU + (botU - topU) * ut;
+
+				let v00 = (ux0 >= 0 && ux0 < W && uy0 >= 0 && uy0 < H) ? v[uy0 * W + ux0] : 0;
+				let v10 = (ux0 + 1 >= 0 && ux0 + 1 < W && uy0 >= 0 && uy0 < H) ? v[uy0 * W + (ux0 + 1)] : 0;
+				let v01 = (ux0 >= 0 && ux0 < W && uy0 + 1 >= 0 && uy0 + 1 < H) ? v[(uy0 + 1) * W + ux0] : 0;
+				let v11 = (ux0 + 1 >= 0 && ux0 + 1 < W && uy0 + 1 >= 0 && uy0 + 1 < H) ? v[(uy0 + 1) * W + (ux0 + 1)] : 0;
+				let topV = v00 + (v10 - v00) * us;
+				let botV = v01 + (v11 - v01) * us;
+				let midV = topV + (botV - topV) * ut;
+
+				let fromX = x - midU;
+				let fromY = y - midV;
+
+				let fx0 = Math.floor(fromX), fy0 = Math.floor(fromY);
+				let fs = fromX - fx0, ft = fromY - fy0;
+				let fu00 = (fx0 >= 0 && fx0 < W && fy0 >= 0 && fy0 < H) ? u[fy0 * W + fx0] : 0;
+				let fu10 = (fx0 + 1 >= 0 && fx0 + 1 < W && fy0 >= 0 && fy0 < H) ? u[fy0 * W + (fx0 + 1)] : 0;
+				let fu01 = (fx0 >= 0 && fx0 < W && fy0 + 1 >= 0 && fy0 + 1 < H) ? u[(fy0 + 1) * W + fx0] : 0;
+				let fu11 = (fx0 + 1 >= 0 && fx0 + 1 < W && fy0 + 1 >= 0 && fy0 + 1 < H) ? u[(fy0 + 1) * W + (fx0 + 1)] : 0;
+				let topFU = fu00 + (fu10 - fu00) * fs;
+				let botFU = fu01 + (fu11 - fu01) * fs;
+				nextU[i] = (topFU + (botFU - topFU) * ft) * 0.999;
+
+				let fv00 = (fx0 >= 0 && fx0 < W && fy0 >= 0 && fy0 < H) ? v[fy0 * W + fx0] : 0;
+				let fv10 = (fx0 + 1 >= 0 && fx0 + 1 < W && fy0 >= 0 && fy0 < H) ? v[fy0 * W + (fx0 + 1)] : 0;
+				let fv01 = (fx0 >= 0 && fx0 < W && fy0 + 1 >= 0 && fy0 + 1 < H) ? v[(fy0 + 1) * W + fx0] : 0;
+				let fv11 = (fx0 + 1 >= 0 && fx0 + 1 < W && fy0 + 1 >= 0 && fy0 + 1 < H) ? v[(fy0 + 1) * W + (fx0 + 1)] : 0;
+				let topFV = fv00 + (fv10 - fv00) * fs;
+				let botFV = fv01 + (fv11 - fv01) * fs;
+				nextV[i] = (topFV + (botFV - topFV) * ft) * 0.999;
+			}
+		}
+
+		this.u = nextU; this.nextU = u;
+		this.v = nextV; this.nextV = v;
+
+		this.diffuseVelocity();
+
+		this.calculateDivergence();
+		if (USE_GAUSS_SEIDEL) this.solvePressureGaussSeidel(10);
+		else this.solvePressure(20);
+		this.projectVelocity();
+	}
+
+	maxDivergence() {
+		this.calculateDivergence();
+		let max = 0;
+		const d = this.divergence;
+		for (let i = 0; i < d.length; i++) {
+			const a = d[i] < 0 ? -d[i] : d[i];
+			if (a > max) max = a;
+		}
+		return max;
+	}
+}
+
+class DyedFluid extends Fluid {
+	/**
+	 * @param {number} width
+	 * @param {number} height
+	 * @param {number} channels
+	 */
+	constructor(width, height, channels = 3, scale = 2, fade = 0.99) {
+		super(width, height);
+		this.scale = scale;
+		this.fade = fade;
+		this.splatRadius = 6;
+		const make = () => new Float32Array(width * scale * height * scale);
+		this.dye = Array.from({ length: channels }, make);
+		this.spare = Array.from({ length: channels }, make);
+		this.curl = this.makeArray();
+	}
+
+	/**
+	 * @param {number} w
+	 * @param {number} h
+	 */
+	resize(w, h) {
+		super.resize(w, h);
+		const make = () => new Float32Array(w * this.scale * h * this.scale);
+		this.dye = this.dye.map(make);
+		this.spare = this.spare.map(make);
+	}
+
+	step() {
+		super.step();
+		this.moveDye();
+	}
+
+	swirl(amount = 0.15) {
+		const { u, v, curl: c, W, H } = this;
+		for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+			const i = y * W + x;
+			c[i] = (v[i + 1] - v[i - 1] - u[i + W] + u[i - W]) * 0.5;
+		}
+		for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+			const i = y * W + x;
+			const gx = (Math.abs(c[i + 1]) - Math.abs(c[i - 1])) * 0.5;
+			const gy = (Math.abs(c[i + W]) - Math.abs(c[i - W])) * 0.5;
+			const k = amount * c[i] / (Math.hypot(gx, gy) + 1e-5);
+			u[i] += gy * k;
+			v[i] -= gx * k;
+		}
+	}
+
+	/**
+	 * @param {number} x
+	 * @param {number} y
+	 * @param {number} dx
+	 * @param {number} dy
+	 * @param {number[]} color
+	 * @param {number} radius
+	 */
+	splat(x, y, dx, dy, color, radius = 6) {
+		const W = this.W, H = this.H, scale = this.scale;
+		const r = radius * 2;
+
+		{
+			const w = W, h = H;
+			const cx0 = Math.max(0, Math.floor(x - r));
+			const cx1 = Math.min(w - 1, Math.floor(x + r));
+			const cy0 = Math.max(0, Math.floor(y - r));
+			const cy1 = Math.min(h - 1, Math.floor(y + r));
+			const wX = new Float32Array(cx1 - cx0 + 1);
+			const wY = new Float32Array(cy1 - cy0 + 1);
+			for (let i = 0; i < wX.length; i++) {
+				const d = (cx0 + i) - x;
+				wX[i] = Math.exp(-(d * d) / (radius * radius));
+			}
+			for (let i = 0; i < wY.length; i++) {
+				const d = (cy0 + i) - y;
+				wY[i] = Math.exp(-(d * d) / (radius * radius));
+			}
+			for (let j = 0; j < wY.length; j++) {
+				const wy = wY[j];
+				const cy = cy0 + j;
+				for (let i = 0; i < wX.length; i++) {
+					const k = wX[i] * wy;
+					const cx = cx0 + i;
+					const idx = cy * w + cx;
+					this.u[idx] += dx * k;
+					this.v[idx] += dy * k;
+				}
+			}
+		}
+
+		{
+			const w = W * scale, h = H * scale;
+			const cx = x * scale, cy = y * scale;
+			const rr = radius * scale;
+			const r2 = rr * 2;
+			const cx0 = Math.max(0, Math.floor(cx - r2));
+			const cx1 = Math.min(w - 1, Math.floor(cx + r2));
+			const cy0 = Math.max(0, Math.floor(cy - r2));
+			const cy1 = Math.min(h - 1, Math.floor(cy + r2));
+			const wX = new Float32Array(cx1 - cx0 + 1);
+			const wY = new Float32Array(cy1 - cy0 + 1);
+			for (let i = 0; i < wX.length; i++) {
+				const d = (cx0 + i) - cx;
+				wX[i] = Math.exp(-(d * d) / (rr * rr));
+			}
+			for (let i = 0; i < wY.length; i++) {
+				const d = (cy0 + i) - cy;
+				wY[i] = Math.exp(-(d * d) / (rr * rr));
+			}
+			for (let j = 0; j < wY.length; j++) {
+				const wy = wY[j];
+				const yy = cy0 + j;
+				for (let i = 0; i < wX.length; i++) {
+					const k = wX[i] * wy;
+					const xx = cx0 + i;
+					const idx = yy * w + xx;
+					for (let n = 0; n < this.dye.length; n++)
+						this.dye[n][idx] = Math.min(2, this.dye[n][idx] + color[n] * k);
+				}
+			}
+		}
+	}
+
+	moveDye() {
+		const { u, v, W, H, dye, spare, scale, fade } = this;
+		const nChannels = dye.length;
+
+		if (scale === 1) {
+			for (let y = 0, i = 0; y < H; y++) {
+				for (let x = 0; x < W; x++, i++) {
+					let fx = x - u[i];
+					let fy = y - v[i];
+					fx = fx < 0 ? 0 : fx > W - 1.001 ? W - 1.001 : fx;
+					fy = fy < 0 ? 0 : fy > H - 1.001 ? H - 1.001 : fy;
+
+					const x0 = fx | 0, y0 = fy | 0;
+					const s = fx - x0, t = fy - y0;
+					const p = y0 * W + x0;
+					const a = (1 - s) * (1 - t) * fade;
+					const b = s * (1 - t) * fade;
+					const c = (1 - s) * t * fade;
+					const d = s * t * fade;
+
+					for (let n = 0; n < nChannels; n++) {
+						const from = dye[n];
+						spare[n][i] = from[p] * a + from[p + 1] * b + from[p + W] * c + from[p + W + 1] * d;
+					}
+				}
+			}
+			this.dye = spare;
+			this.spare = dye;
+			return;
+		}
+
+		const w = W * scale, h = H * scale;
+		const maxX = w - 1.001, maxY = h - 1.001;
+
+		for (let y = 0, i = 0; y < h; y++) {
+			const vy = Math.max(0, Math.min(H - 1.001, (y + 0.5) / scale - 0.5));
+			const j = vy | 0, tv = vy - j, row = j * W;
+
+			for (let x = 0; x < w; x++, i++) {
+				const vx = Math.max(0, Math.min(W - 1.001, (x + 0.5) / scale - 0.5));
+				const k = vx | 0, sv = vx - k, q = row + k;
+				const wa = (1 - sv) * (1 - tv), wb = sv * (1 - tv);
+				const wc = (1 - sv) * tv, wd = sv * tv;
+
+				let fx = x - (u[q] * wa + u[q + 1] * wb + u[q + W] * wc + u[q + W + 1] * wd) * scale;
+				let fy = y - (v[q] * wa + v[q + 1] * wb + v[q + W] * wc + v[q + W + 1] * wd) * scale;
+				fx = fx < 0 ? 0 : fx > maxX ? maxX : fx;
+				fy = fy < 0 ? 0 : fy > maxY ? maxY : fy;
+
+				const x0 = fx | 0, y0 = fy | 0, s = fx - x0, t = fy - y0;
+				const p = y0 * w + x0;
+				const a = (1 - s) * (1 - t) * fade, b = s * (1 - t) * fade;
+				const c = (1 - s) * t * fade, d = s * t * fade;
+
+				for (let n = 0; n < nChannels; n++) {
+					const from = dye[n];
+					spare[n][i] = from[p] * a + from[p + 1] * b + from[p + w] * c + from[p + w + 1] * d;
+				}
+			}
+		}
+		this.dye = spare;
+		this.spare = dye;
+	}
+}
+
+if (typeof module !== 'undefined') {
+	module.exports = DyedFluid
+}
+
+// ---- WebGraphics/Graphics.js ----
+/**
+ * @class
+ * @class
+ * @param {CanvasLike} [element]
+ * @param {CanvasContext} [context]
+ */
+function GraphicsBase(element, context) {
+	/** @type {HTMLCanvasElement | null} */
+	var canvas = null;
+
+	if (element instanceof HTMLCanvasElement) canvas = element;
+	else if (typeof element === "string") {
+		var c = document.getElementById(element);
+		if (c instanceof HTMLCanvasElement) canvas = c;
+	} else canvas = document.createElement("canvas");
+
+	if (!canvas) throw new Error("Object does not resolve to a canvas!");
+
+	/** @type {HTMLCanvasElement} */
+	this.canvas = canvas;
+
+	var self = this;
+
+	this.canvas.onresize = function() { self.resize(); };
+
+	/** @type {RenderingContext | CanvasRenderingContext2D | WebGL2RenderingContext | WebGLRenderingContext | null} */
+	this.ctx = context ? canvas.getContext(context) : null;
+}
+
+Object.defineProperty(GraphicsBase.prototype, "width", {
+	get: function() { return this.canvas.width; },
+	set: function(width) {
+		if (typeof width === "number")
+			this.canvas.width = width;
+	}
+});
+
+Object.defineProperty(GraphicsBase.prototype, "height", {
+	get: function() { return this.canvas.height; },
+	set: function(height) {
+		if (typeof height === "number")
+			this.canvas.height = height;
+	}
+});
+
+/**
+ * @param {number} [width]
+ * @param {number} [height]
+ */
+GraphicsBase.prototype.resize = function(width, height) {
+	if (typeof width === "undefined" || typeof height === "undefined") {
+		var rect = this.canvas.getBoundingClientRect();
+		width = rect.width;
+		height = rect.height;
+	}
+
+	var dpr = window.devicePixelRatio || 1;
+	this.width = width * dpr;
+	this.height = height * dpr;
+	return dpr;
+};
+
+/**
+ * @param {string} data
+ * @param {string} [filename]
+ */
+GraphicsBase.prototype.downloadImage = function(data, filename) {
+	var a = document.createElement("a");
+	a.href = data;
+	a.download = filename || "untitled.jpeg";
+	document.body.appendChild(a);
+	a.click();
+};
+
+
+/**
+ * @param {"png" | "jpeg" | "webp"} [type]  'png' | 'jpeg' | 'jpg' | 'webp' or a full mime type
+ * @param {number} [quality]  0 to 1, used by jpeg and webp only
+ */
+GraphicsBase.prototype.getDataUrl = function(type, quality) {
+	return this.canvas.toDataURL("image/" + (type || "png"), quality || 1);
+};
+
+/**
+ * @param {string} [filename]
+ */
+GraphicsBase.prototype.downloadCanvas = function(filename) {
+	this.downloadImage(this.getDataUrl(), filename);
+};
+
+// ---- WebGraphics/Graphics2D.js ----
+
+/**
+ * @constructor
+ * @class
+ * @param {CanvasLike} [element]
+ * @param {CanvasContext} [context]
+ */
+function Graphics2D(element, context) {
+	GraphicsBase.call(this, element, context);
+	var ctx = this.canvas.getContext("2d");
+	if (!ctx) throw new Error("No 2d graphics??");
+	this.ctx = ctx;
+}
+
+Graphics2D.prototype = Object.create(GraphicsBase.prototype);
+Graphics2D.prototype.constructor = Graphics2D;
+
+/**
+ * @param {number} [width]
+ * @param {number} [height]
+ */
+Graphics2D.prototype.resize = function (width, height) {
+	var dpr = GraphicsBase.prototype.resize.call(this, width, height);
+	this.ctx.scale(dpr, dpr);
+	return dpr;
+};
+
+// ---- CanvasFluid.js ----
+
+const GRID = 96, PASSES = 24, SWIRL = 0.15, FADE = 0.99;
+const IE = (typeof document !== "undefined" && !!document.documentMode);
+const DYE = IE ? 1 : 2;   // colour cells per velocity cell: 1 = fastest, 3 = sharpest
+const GLOW = 0.15;
+// Glow is disabled by default (expensive full-canvas compositing pass).
+// Set window.__fluidGlow = true before load to enable it.
+
+class ColorFluid extends DyedFluid {}
+
+class FluidRenderer extends Graphics2D {
+	constructor() {
+		super();
+		this.canvas.className = "fluid-canvas";
+		/** @type {DyedFluid} */
+		this.fluid = new ColorFluid(1, 1, 3, DYE);
+		// reused luminance buffer
+		this.lumBuffer = new Float32Array(1);
+		// exp lookup table covering full input range
+		const LUT_SIZE = 1024, LUT_MAX = 8;
+		this.expLUT = new Float32Array(LUT_SIZE + 1);
+		for (let i = 0; i <= LUT_SIZE; i++) this.expLUT[i] = Math.exp(-(i * LUT_MAX / LUT_SIZE));
+		this.expLUTScale = LUT_SIZE / LUT_MAX;
+		this.expLUTMax = LUT_MAX;
+		this.resize();
+	}
+
+	/**
+	 * @param {number} [width]
+	 * @param {number} [height]
+	 */
+	resize(width, height) {
+		const sw = Math.max(1, window.innerWidth), sh = Math.max(1, window.innerHeight);
+		const short = Math.min(sw, sh);
+		const w = Math.round(GRID * Math.min(sw / short, 2.5));
+		const h = Math.round(GRID * Math.min(sh / short, 2.5));
+		if (this.fluid && this.fluid.W === w && this.fluid.H === h) return 1;
+		this.fluid = new ColorFluid(w, h, 3, DYE);
+		const dw = w * DYE, dh = h * DYE;
+		// bitmap at native simulation resolution; CSS scales to the window
+		this.canvas.width = dw;
+		this.canvas.height = dh;
+		this.imageData = this.ctx.createImageData(dw, dh);
+		this.lumBuffer = new Float32Array(dw * dh);
+		return 1;
+	}
+
+	draw() {
+		const { dye } = this.fluid;
+		const W = this.fluid.W * DYE, H = this.fluid.H * DYE;
+		const [r, g, b] = dye;
+		const px = this.imageData.data;
+		const lumArr = this.lumBuffer;
+		for (let i = 0; i < W * H; i++) lumArr[i] = r[i] + g[i] + b[i];
+		const lut = this.expLUT, lutScale = this.expLUTScale, lutMax = this.expLUTMax;
+		for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+			const i = y * W + x;
+			// fake lighting from the slope of the dye
+			const slope = (x > 0 ? lumArr[i - 1] : 0) - (x < W - 1 ? lumArr[i + 1] : 0)
+				+ (y > 0 ? lumArr[i - W] : 0) - (y < H - 1 ? lumArr[i + W] : 0);
+			const light = Math.max(0.6, Math.min(1.4, 1 + slope * 0.25));
+			for (let c = 0; c < 3; c++) {
+				const xin = dye[c][i] * light * 1.6;
+				let e;
+				if (xin <= 0) e = 1;
+				else if (xin >= lutMax) e = lut[lut.length - 1];
+				else e = lut[(xin * lutScale) | 0];
+				px[i * 4 + c] = 255 * (1 - e);
+			}
+			px[i * 4 + 3] = 255;
+		}
+		this.ctx.putImageData(this.imageData, 0, 0);
+		if (typeof window !== "undefined" && window.__fluidGlow) {
+			const ctx = this.ctx;
+			ctx.globalCompositeOperation = "lighter";
+			ctx.globalAlpha = GLOW;
+			ctx.drawImage(this.canvas, 0, 0);
+			ctx.globalAlpha = 1;
+			ctx.globalCompositeOperation = "source-over";
+		}
+	}
+}
+
+const renderer = new FluidRenderer();
+const canvas = renderer.canvas;
+document.body.appendChild(canvas);
+
+let resizeTimer;
+window.addEventListener("resize", () => {
+	clearTimeout(resizeTimer);
+	resizeTimer = setTimeout(() => renderer.resize(), 200);
+});
+
+const pointers = Object.create(null);
+let hue = 0;
+
+const toGrid = (ev) => {
+	const box = canvas.getBoundingClientRect();
+	return [(ev.clientX - box.left) / box.width * renderer.fluid.W,
+	(ev.clientY - box.top) / box.height * renderer.fluid.H];
+};
+const colour = (h) => [0, 2, 4].map((k) => (0.5 + 0.5 * Math.cos(h + k)) ** 2);
+
+/** @param {MouseEvent | PointerEvent} ev  */
+function pointerId(ev) {
+	return ev && ev.pointerId != null ? ev.pointerId : "mouse";
+}
+
+function onPointerDown(ev) {
+	const id = pointerId(ev);
+	if (typeof canvas.setPointerCapture === "function" && ev.pointerId != null) {
+		try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* IE/HTA */ }
+	}
+	hue += 1.7;
+	const [x, y] = toGrid(ev);
+	pointers[id] = { x, y, hue };
+	renderer.fluid.splat(x, y, 0, 0, colour(hue), renderer.fluid.splatRadius);
+}
+
+function onPointerMove(ev) {
+	const id = pointerId(ev);
+	const p = pointers[id];
+	if (!p) return;
+	const [x, y] = toGrid(ev);
+	const dx = x - p.x, dy = y - p.y;
+	if (Math.hypot(dx, dy) < 0.75) { p.x = x; p.y = y; return; }   // ignore tiny movement
+	const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));   // no gaps in fast strokes
+	const color = colour(p.hue += 0.03).map((c) => c * 0.25);
+	for (let s = 1; s <= steps; s++)
+		renderer.fluid.splat(p.x + dx * s / steps, p.y + dy * s / steps,
+			dx * 0.5 / steps, dy * 0.5 / steps, color, renderer.fluid.splatRadius);
+	p.x = x;
+	p.y = y;
+}
+
+function onPointerUp(ev) {
+	delete pointers[pointerId(ev)];
+}
+
+// Standard pointer events
+canvas.addEventListener("pointerdown", onPointerDown);
+canvas.addEventListener("pointermove", onPointerMove);
+canvas.addEventListener("pointerup", onPointerUp);
+canvas.addEventListener("pointercancel", onPointerUp);
+
+// Expose for HTA/mouse-event shim builds.
+window.fluidPointerDown = onPointerDown;
+window.fluidPointerMove = onPointerMove;
+window.fluidPointerUp = onPointerUp;
+
+const dt = 1 / 60;
+let accumulator = 0;
+let lastTime = performance.now();
+let changed = false;
+
+function render(now) {
+	accumulator = Math.min(accumulator + (now - lastTime) / 1000, dt * 3);
+	lastTime = now;
+	while (accumulator >= dt) {
+		// keep emitting smoke for pointers that are held still
+		for (const id in pointers) {
+			const p = pointers[id];
+			if (!p) continue;
+			p.hue += 0.01;
+			const color = colour(p.hue).map((c) => c * 0.25);
+			renderer.fluid.splat(p.x, p.y, 0, 0, color, renderer.fluid.splatRadius);
+		}
+		renderer.fluid.step();
+		accumulator -= dt;
+		changed = true;
+	}
+	if (changed) renderer.draw();
+	requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+// ---- CanvasFluidAdvanced.js ----
+// Advanced layer on top of CanvasFluid.js.
+// Load this file after CanvasFluid.js.
+
+class AdvancedFluid {
+	constructor(renderer) {
+		this.renderer = renderer;
+		this.fluid = renderer.fluid;
+		this.settings = {
+			force: 0.2,
+			viscosity: 0.45,
+			buoyancy: 0.1,
+			accelScale: 0.1,
+			glow: (typeof window !== "undefined" && !!window.__fluidGlow),
+			flames: false,
+			accelEnabled: false,
+			decay: 0.9,
+			swirliness: 0.29,
+			flameSize: 5,
+			turbulence: 0.35
+		};
+		this.accel = { x: 0, y: 0 };
+		this.menuOpen = false;
+		this._wrapRenderer();
+		this._buildUI();
+		this._setupAccelerometer();
+	}
+
+	_wrapRenderer() {
+		const self = this;
+		const r = this.renderer;
+
+		const originalResize = r.resize.bind(r);
+		r.resize = function () {
+			const result = originalResize.apply(r, arguments);
+			self.fluid = r.fluid;
+			self._wrapFluid();
+			return result;
+		};
+		this._wrapFluid();
+
+		const originalDraw = r.draw.bind(r);
+		r.draw = function () {
+			if (self.settings.flames) self.drawFlames();
+			else originalDraw();
+		};
+	}
+
+	_wrapFluid() {
+		const self = this;
+		const f = this.fluid;
+		const originalStep = f.step.bind(f);
+		f.step = function () {
+			if (self.settings.swirliness && (self.settings.accelEnabled || self.settings.flames))
+				self.fluid.swirl(self.settings.swirliness);
+			self.applyForces();
+			originalStep();
+		};
+	}
+
+	applyForces() {
+		const f = this.fluid;
+		if (!f) return;
+		f.viscosity = this.settings.viscosity;
+		f.fade = this.settings.decay;
+		f.splatRadius = this.settings.flameSize;
+		if (this.settings.flames && this.settings.turbulence > 0) {
+			const t = (typeof performance !== "undefined" ? performance.now() : Date.now()) * 0.001;
+			const amp = this.settings.turbulence * 0.04;
+			const W = f.W, H = f.H;
+			for (let y = 0, i = 0; y < H; y++) {
+				for (let x = 0; x < W; x++, i++) {
+					f.u[i] += Math.sin(x * 0.17 + t * 1.3) * Math.cos(y * 0.13 - t * 0.9) * amp;
+					f.v[i] += Math.sin(x * 0.11 - t * 0.7 + y * 0.15) * Math.cos(y * 0.09 + t * 1.1) * amp;
+				}
+			}
+		}
+		const ax = this.settings.accelEnabled ? this.accel.x : 0;
+		const ay = this.settings.accelEnabled ? this.accel.y : 0;
+		if (!this.settings.accelEnabled) return;
+		const gmag = Math.hypot(ax, ay);
+		let dx, dy;
+		if (this.settings.flames) {
+			// Flame rises opposite gravity.
+			if (gmag < 1e-3) { dx = 0; dy = -1; }
+			else { dx = -ax / gmag; dy = -ay / gmag; }
+		} else {
+			// Smoke falls with gravity.
+			if (gmag < 1e-3) { dx = 0; dy = 1; }
+			else { dx = ax / gmag; dy = ay / gmag; }
+		}
+		const b = this.settings.buoyancy;
+		const fx = this.settings.flames ? 0 : this.settings.force * ax * this.settings.accelScale;
+		const fy = this.settings.flames ? 0 : this.settings.force * ay * this.settings.accelScale;
+		const bx = dx * b;
+		const by = dy * b;
+		for (let i = 0; i < f.u.length; i++) {
+			f.u[i] += fx + bx;
+			f.v[i] += fy + by;
+		}
+	}
+
+	drawFlames() {
+		const r = this.renderer;
+		const f = r.fluid;
+		if (!f || !r.imageData) return;
+		const W = f.W * DYE, H = f.H * DYE;
+		const [rr, gg, bb] = f.dye;
+		const px = r.imageData.data;
+		const lumArr = r.lumBuffer;
+		for (let i = 0; i < W * H; i++) lumArr[i] = rr[i] + gg[i] + bb[i];
+		for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+			const i = y * W + x;
+			const val = Math.min(1, Math.max(0, lumArr[i]));
+			let R = 0, G = 0, B = 0;
+			if (val < 0.15) {
+				const k = val / 0.15;
+				R = 20 * k;
+				G = 26 * k;
+				B = 40 * k;
+			} else if (val < 0.25) {
+				const k = (val - 0.15) / 0.1;
+				R = 20 + 235 * k;
+				G = 26 * (1 - k);
+				B = 40 * (1 - k);
+			} else if (val < 0.5) {
+				R = 255;
+				G = (val - 0.25) * 4 * 255;
+			} else if (val < 0.75) {
+				R = 255;
+				G = 255;
+				B = (val - 0.5) * 4 * 255;
+			} else {
+				R = 255;
+				G = 255;
+				B = 255;
+			}
+			const slope = (x > 0 ? lumArr[i - 1] : 0) - (x < W - 1 ? lumArr[i + 1] : 0)
+				+ (y > 0 ? lumArr[i - W] : 0) - (y < H - 1 ? lumArr[i + W] : 0);
+			const light = Math.max(0.6, Math.min(1.4, 1 + slope * 0.25));
+			px[i * 4] = Math.min(255, R * light) | 0;
+			px[i * 4 + 1] = Math.min(255, G * light) | 0;
+			px[i * 4 + 2] = Math.min(255, B * light) | 0;
+			px[i * 4 + 3] = 255;
+		}
+		r.ctx.putImageData(r.imageData, 0, 0);
+		if (typeof window !== "undefined" && window.__fluidGlow) {
+			const ctx = r.ctx;
+			ctx.globalCompositeOperation = "lighter";
+			ctx.globalAlpha = 0.15;
+			ctx.drawImage(r.canvas, 0, 0);
+			ctx.globalAlpha = 1;
+			ctx.globalCompositeOperation = "source-over";
+		}
+	}
+
+	reset() {
+		const f = this.fluid;
+		if (!f) return;
+		for (let n = 0; n < f.dye.length; n++) f.dye[n].fill(0);
+		f.u.fill(0);
+		f.v.fill(0);
+	}
+
+	_buildUI() {
+		const self = this;
+
+		// Hamburger button (touch friendly, bottom right)
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "fluid-menu-btn";
+		btn.setAttribute("aria-label", "Open settings");
+		btn.innerHTML = "&#9776;";
+		document.body.appendChild(btn);
+		this.menuButton = btn;
+
+		// Overlay
+		const overlay = document.createElement("div");
+		overlay.className = "fluid-overlay";
+		document.body.appendChild(overlay);
+		this.overlay = overlay;
+
+		// Card
+		const card = document.createElement("div");
+		card.className = "fluid-card";
+		overlay.appendChild(card);
+
+		const header = document.createElement("div");
+		header.className = "fluid-header";
+		const title = document.createElement("h2");
+		title.className = "fluid-title";
+		title.textContent = "Settings";
+		const closeBtn = document.createElement("button");
+		closeBtn.type = "button";
+		closeBtn.className = "fluid-close";
+		closeBtn.innerHTML = "&times;";
+		header.appendChild(title);
+		header.appendChild(closeBtn);
+		card.appendChild(header);
+
+		const makeRange = (label, key, min, max, step) => {
+			const wrap = document.createElement("div");
+			wrap.className = "fluid-range-wrap";
+			const lab = document.createElement("div");
+			lab.className = "fluid-range-lab";
+			const name = document.createElement("span");
+			name.className = "fluid-range-name";
+			name.textContent = label;
+			const val = document.createElement("span");
+			val.className = "fluid-range-val";
+			val.textContent = this.settings[key];
+			lab.appendChild(name);
+			lab.appendChild(val);
+			const input = document.createElement("input");
+			input.type = "range";
+			input.className = "fluid-range";
+			input.min = min;
+			input.max = max;
+			input.step = step;
+			input.value = this.settings[key];
+			input.oninput = (e) => {
+				this.settings[key] = parseFloat(e.target.value);
+				val.textContent = this.settings[key];
+				if (key === "viscosity" && this.fluid) this.fluid.viscosity = this.settings.viscosity;
+			};
+			wrap.appendChild(lab);
+			wrap.appendChild(input);
+			card.appendChild(wrap);
+		};
+
+		const makeToggle = (label, key, onChange) => {
+			const wrap = document.createElement("label");
+			wrap.className = "fluid-toggle-wrap";
+			const name = document.createElement("span");
+			name.className = "fluid-toggle-name";
+			name.textContent = label;
+			const input = document.createElement("input");
+			input.type = "checkbox";
+			input.className = "fluid-toggle";
+			input.checked = !!this.settings[key];
+			input.onchange = (e) => {
+				this.settings[key] = e.target.checked;
+				if (onChange) onChange(e.target.checked);
+			};
+			wrap.appendChild(name);
+			wrap.appendChild(input);
+			card.appendChild(wrap);
+		};
+
+		makeToggle("Flame mode", "flames", (v) => {
+			if (v) this.settings.buoyancy = this.settings.buoyancy || 0.5;
+		});
+		makeToggle("Glow", "glow", (v) => {
+			window.__fluidGlow = v;
+		});
+		makeRange("Viscosity", "viscosity", 0, 1, 0.01);
+		makeRange("Force", "force", 0, 5, 0.1);
+		makeRange("Buoyancy", "buoyancy", 0, 2, 0.1);
+		makeRange("Accel scale", "accelScale", 0, 5, 0.1);
+		makeRange("Decay", "decay", 0.9, 0.999, 0.001);
+		makeRange("Swirliness", "swirliness", 0, 0.5, 0.01);
+		makeRange("Flame size", "flameSize", 1, 8, 0.5);
+		makeRange("Turbulence", "turbulence", 0, 1, 0.01);
+
+		// Accelerometer
+		const accelWrap = document.createElement("div");
+		accelWrap.className = "fluid-accel-wrap";
+		this.accelButton = document.createElement("button");
+		this.accelButton.type = "button";
+		this.accelButton.className = "fluid-accel-btn";
+		this.accelButton.textContent = "Enable accelerometer";
+		accelWrap.appendChild(this.accelButton);
+		card.appendChild(accelWrap);
+
+		// Reset
+		const resetBtn = document.createElement("button");
+		resetBtn.type = "button";
+		resetBtn.className = "fluid-reset-btn";
+		resetBtn.textContent = "Reset simulation";
+		resetBtn.onclick = () => this.reset();
+		card.appendChild(resetBtn);
+
+		const toggleMenu = (open) => {
+			this.menuOpen = open;
+			overlay.classList.toggle("open", open);
+		};
+		btn.onclick = () => toggleMenu(true);
+		closeBtn.onclick = () => toggleMenu(false);
+		overlay.addEventListener("click", (e) => {
+			if (e.target === overlay) toggleMenu(false);
+		});
+	}
+
+	_setupAccelerometer() {
+		const self = this;
+		const button = this.accelButton;
+		const isApple = typeof navigator !== "undefined" && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+		const handler = (e) => {
+			const a = (e && (e.accelerationIncludingGravity || e.acceleration));
+			if (!a) return;
+			// Normalize to the Android/W3C sign convention (proper acceleration).
+			let sign = isApple ? -1 : 1;
+			if (Math.abs(a.z || 0) > 2) sign = (a.z || 0) > 0 ? 1 : -1;
+			// Store gravity in screen-plane coords: x right, y down.
+			self.accel.x = -sign * (a.x || 0) / 9.81;
+			self.accel.y = sign * (a.y || 0) / 9.81;
+		};
+
+		let enabled = false;
+		const setEnabled = (on) => {
+			if (on) {
+				window.addEventListener("devicemotion", handler);
+				self.settings.accelEnabled = true;
+				button.textContent = "Accelerometer on";
+			} else {
+				window.removeEventListener("devicemotion", handler);
+				self.settings.accelEnabled = false;
+				self.accel.x = 0;
+				self.accel.y = 0;
+				button.textContent = "Enable accelerometer";
+			}
+			enabled = on;
+			button.disabled = false;
+		};
+
+		if (typeof DeviceMotionEvent !== "undefined" &&
+			typeof DeviceMotionEvent.requestPermission === "function") {
+			button.onclick = async () => {
+				if (enabled) {
+					setEnabled(false);
+					return;
+				}
+				try {
+					const result = await DeviceMotionEvent.requestPermission();
+					if (result === "granted") setEnabled(true);
+					else button.textContent = "Permission denied";
+				} catch (err) {
+					button.textContent = "Accelerometer error";
+				}
+			};
+		} else if (typeof window !== "undefined" && "DeviceMotionEvent" in window) {
+			button.onclick = () => setEnabled(!enabled);
+			setEnabled(true);
+		} else {
+			button.textContent = "No accelerometer";
+			button.disabled = true;
+		}
+	}
+}
+
+const CanvasFluidAdvanced = AdvancedFluid;
+const FluidAdvanced = AdvancedFluid;
+
+if (typeof renderer !== "undefined") {
+	window.advancedFluid = new AdvancedFluid(renderer);
+	window.canvasFluidAdvanced = window.advancedFluid;
+}

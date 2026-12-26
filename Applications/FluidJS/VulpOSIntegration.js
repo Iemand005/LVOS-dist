@@ -1,1 +1,27 @@
-Loader.onVulpOS(n=>{const o={_listeners:{},on(e,s){(this._listeners[e]=this._listeners[e]||[]).push(s)},_emit(e,s){(this._listeners[e]||[]).forEach(i=>{try{i(s)}catch(l){console.error("Galaxy wallpaper event listener failed:",l)}})}};typeof LVMessenger<"u"&&LVMessenger.receive((e,s)=>{e==="wallpaper-event"&&s&&s.event&&o._emit(s.event,s.payload)}),o.on("visibility",e=>{}),o.on("mousemove",e=>{console.log("yup it moved")}),console.log("hihi",o)});
+Loader.onVulpOS(() => {
+	window.addEventListener('message', function (e) {
+		var d = e.data;
+		if (!d || d.type !== 'os-event' || !d.name) return;
+		var ev;
+		try {
+			if (d.name === 'mousemove' || d.name === 'click' || d.name === 'mousedown' || d.name === 'mouseup')
+				ev = new MouseEvent(d.name, { bubbles: true, clientX: d.detail && d.detail.clientX || 0, clientY: d.detail && d.detail.clientY || 0, button: d.detail && d.detail.button || 0, buttons: d.detail && d.detail.buttons || 0 });
+			else
+				ev = new CustomEvent(d.name, { detail: d.detail });
+		} catch (ex) {
+			ev = document.createEvent('Event');
+			ev.initEvent(d.name, true, false);
+			if (d.detail) for (var k in d.detail) { try { ev[k] = d.detail[k]; } catch (e2) { } }
+		}
+		window.dispatchEvent(ev);
+	});
+
+	window.addEventListener('mousemove', function (e) {
+		if (typeof window.fluidPointerMove === 'function')
+			window.fluidPointerMove({ clientX: e.clientX, clientY: e.clientY, buttons: e.buttons });
+	});
+	window.addEventListener('click', function (e) {
+		if (typeof window.fluidPointerDown === 'function')
+			window.fluidPointerDown({ clientX: e.clientX, clientY: e.clientY });
+	});
+});

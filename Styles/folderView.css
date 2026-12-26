@@ -1,1 +1,128 @@
-.folder-content{width:100%;pointer-events:all}.folder-content ul{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:8px;height:auto;margin:0;padding:8px;border-radius:0;background:transparent;overflow:visible;list-style:none}.file-item,.file-item:not(:last-of-type){display:flex;flex:0 0 auto;flex-direction:column;align-self:flex-start;justify-content:flex-start;align-items:center;gap:6px;box-sizing:border-box;width:80px;height:88px;padding:8px 0;border:1px solid transparent;text-align:center}.file-item label{max-width:100%;text-overflow:ellipsis;overflow:hidden;line-height:16px;font-size:smaller}.file-item img{width:48px;height:48px;object-fit:contain}.file-item{cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}.file-item:active{cursor:grabbing}.file-item.selected{background:#0078ff59;border-color:#0078ff}.file-item.dragging{opacity:.6}.file-item.placed{position:absolute;margin:0}.selector{position:absolute;border:1px dashed rgb(0,89,255);background-color:#007cff30;pointer-events:none}.list .file-item,.list-view .file-item,.view-list .file-item,.listview .file-item,.list .file-item.placed,.list-view .file-item.placed,.view-list .file-item.placed,.listview .file-item.placed{position:relative!important;top:auto!important;left:auto!important;margin:0!important}.list .file-item,.list-view .file-item,.view-list .file-item,.listview .file-item{width:100%;height:auto;flex-direction:row;justify-content:flex-start;align-items:center;text-align:left}.list ul,.list-view ul,.view-list ul,.listview ul,ul.list,ul.list-view,ul.view-list,ul.listview{flex-direction:column}.file-item img.pixelated,.file-item img.icon-pixelated,.file-item img.pixelated-icon{image-rendering:pixelated}
+.folder-content {
+	width: 100%;
+	pointer-events: all;
+}
+
+.folder-content ul {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	align-content: flex-start;
+	gap: 8px;
+	height: auto;
+	margin: 0;
+	padding: 8px;
+	border-radius: 0;
+	background: transparent;
+	overflow: visible;
+	list-style: none;
+}
+
+.file-item,
+.file-item:not(:last-of-type) {
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	align-self: flex-start;
+	justify-content: flex-start;
+	align-items: center;
+	gap: 6px;
+	box-sizing: border-box;
+	width: 80px;
+	height: 88px;
+	padding: 8px 0;
+	border: 1px solid transparent;
+	text-align: center;
+}
+
+.file-item label {
+	max-width: 100%;
+    text-overflow: ellipsis;
+    overflow: hidden;
+	
+	line-height: 16px;
+
+	font-size: smaller;
+}
+
+.file-item img {
+	width: 48px;
+	height: 48px;
+	object-fit: contain;
+}
+
+.file-item {
+	cursor: grab;
+	user-select: none;
+	-webkit-user-select: none;
+	overflow: hidden;
+}
+
+.file-item:active {
+	cursor: grabbing;
+}
+
+.file-item.selected {
+	background: rgba(0, 120, 255, 0.35);
+	border-color: #0078ff;
+}
+
+.file-item.dragging {
+	opacity: 0.6;
+}
+
+.file-item.placed {
+	position: absolute;
+	margin: 0;
+}
+
+.selector {
+	position: absolute;
+	border: 1px dashed rgb(0, 89, 255);
+	background-color: #007cff30;
+	pointer-events: none;
+}
+
+/* List view: override the inline absolute positioning with relative. */
+.list .file-item,
+.list-view .file-item,
+.view-list .file-item,
+.listview .file-item,
+.list .file-item.placed,
+.list-view .file-item.placed,
+.view-list .file-item.placed,
+.listview .file-item.placed {
+	position: relative !important;
+	top: auto !important;
+	left: auto !important;
+	margin: 0 !important;
+}
+
+.list .file-item,
+.list-view .file-item,
+.view-list .file-item,
+.listview .file-item {
+	width: 100%;
+	height: auto;
+	flex-direction: row;
+	justify-content: flex-start;
+	align-items: center;
+	text-align: left;
+}
+
+.list ul,
+.list-view ul,
+.view-list ul,
+.listview ul,
+ul.list,
+ul.list-view,
+ul.view-list,
+ul.listview {
+	flex-direction: column;
+}
+
+.file-item img.pixelated,
+.file-item img.icon-pixelated,
+.file-item img.pixelated-icon {
+	image-rendering: pixelated;
+}
