@@ -211,7 +211,7 @@ class Galaxy extends Graphics2D {
 			if (resizeTimer) clearTimeout(resizeTimer);
 			resizeTimer = setTimeout(() => this.resize(), 150);
 		});
-		var onMove = (e) => {
+		this.onPointerMove = (e) => {
 			this.mx = e.clientX / innerWidth - .5; this.my = e.clientY / innerHeight - .5;
 			if (e.buttons) {
 				if (this.lastTrailX === null || Math.hypot(e.clientX - this.lastTrailX, e.clientY - this.lastTrailY) > 18) {
@@ -220,10 +220,10 @@ class Galaxy extends Graphics2D {
 				}
 			} else { this.lastTrailX = null; this.lastTrailY = null; }
 		};
-		var onClick = (e) => { this.spawnClickStar(e.clientX, e.clientY); };
-		window.addEventListener('pointermove', onMove);
-		window.addEventListener('mousemove', onMove);
-		window.addEventListener('click', onClick);
+		this.onClick = (e) => { this.spawnClickStar(e.clientX, e.clientY); };
+		window.addEventListener('pointermove', this.onPointerMove);
+		window.addEventListener('mousemove', this.onPointerMove);
+		window.addEventListener('click', this.onClick);
 
 		this._syncPause = () => {
 			this._hiddenByDoc = (typeof document !== 'undefined' && document.visibilityState === 'hidden');
@@ -712,6 +712,11 @@ try {
 		Loader.onVulpOS(function (os) {
 			if (!os) return;
 			galaxyOs = os;
+			if (galaxy && typeof os.addEventListener === 'function') {
+				os.addEventListener('pointermove', galaxy.onPointerMove);
+				os.addEventListener('mousemove', galaxy.onPointerMove);
+				os.addEventListener('click', galaxy.onClick);
+			}
 			try {
 				if (typeof os.registerAudioVisualizer === 'function') {
 					os.registerAudioVisualizer(function (data) {
