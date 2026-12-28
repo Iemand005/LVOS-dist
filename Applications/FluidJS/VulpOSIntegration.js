@@ -1,7 +1,1 @@
-Loader.onVulpOS((os) => {
-	if (!os) return;
-	os.addEventListener('pointerdown', window.fluidPointerDown);
-	os.addEventListener('pointermove', window.fluidPointerMove);
-	os.addEventListener('pointerup', window.fluidPointerUp);
-	os.addEventListener('pointercancel', window.fluidPointerUp);
-});
+Loader.onVulpOS(e=>{e&&(e.addEventListener("pointerdown",window.fluidPointerDown),e.addEventListener("pointermove",window.fluidPointerMove),e.addEventListener("pointerup",window.fluidPointerUp),e.addEventListener("pointercancel",window.fluidPointerUp))});
